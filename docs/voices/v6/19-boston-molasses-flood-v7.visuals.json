@@ -338,17 +338,7 @@
   },
   {
    "quote": "One hundred and nineteen residents sued United States Industrial",
-   "scene": "gDate",
-   "actions": [
-    {
-     "a": "at",
-     "word": "in nineteen seventeen"
-    }
-   ],
-   "g": {
-    "year": 1917,
-    "deed": "build"
-   }
+   "scene": "none"
   },
   {
    "quote": "A big storage tank must be designed by calculation, with the thickest walls at the bottom, where the pressure is highest",
@@ -407,6 +397,484 @@
     }
    ],
    "g": {}
+  },
+  {
+   "quote": "It was used to sweeten food, but much of it",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "sweeten"
+    },
+    {
+     "a": "b",
+     "word": "fermented"
+    },
+    {
+     "a": "c",
+     "word": "industrial alcohol"
+    }
+   ],
+   "g": {
+    "steps": [
+     "molasses",
+     "fermented and distilled",
+     "industrial alcohol"
+    ]
+   }
+  },
+  {
+   "quote": "That alcohol was used to make munitions.",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "alcohol"
+    },
+    {
+     "a": "b",
+     "word": "munitions"
+    }
+   ],
+   "g": {
+    "steps": [
+     "alcohol",
+     "munitions"
+    ]
+   }
+  },
+  {
+   "quote": "A leaking seam or a bulging wall shows itself while",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "leak",
+     "word": "leaking seam"
+    }
+   ],
+   "g": {
+    "stuff": "water"
+   }
+  },
+  {
+   "quote": "The tank got too little water to show a leak,",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "fill",
+     "word": "molasses arrived"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "A gallon of water weighs about eight pounds.",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "eight pounds"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 8,
+      "value": "eight pounds",
+      "name": "water"
+     },
+     {
+      "n": 12,
+      "value": "twelve",
+      "name": "molasses"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "Molasses oozed from the seams and streaked down the sides.",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "leak",
+     "word": "oozed"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "It ran down into the street.",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "leak",
+     "word": "ran down"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "At least one employee warned that the tank was unsound.",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "warned"
+    }
+   ],
+   "g": {
+    "from": "employee",
+    "to": "company",
+    "what": "tank was unsound"
+   }
+  },
+  {
+   "quote": "Every time the tank was filled, it groaned and rumbled.",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "fill",
+     "word": "filled"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "The temperature rose into the low forties Fahrenheit.",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "temperature"
+    },
+    {
+     "a": "b",
+     "word": "rose"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 2,
+      "value": "2°F",
+      "name": ""
+     },
+     {
+      "n": 41,
+      "value": "41°F",
+      "name": ""
+     }
+    ]
+   }
+  },
+  {
+   "quote": "The wave comes out at the base, fast.",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "split",
+     "word": "comes out"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "Twenty-one people are dead, and they include children.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "Twenty-one people"
+    }
+   ],
+   "g": {
+    "n": 21,
+    "value": "Twenty-one people"
+   }
+  },
+  {
+   "quote": "About one hundred and fifty more are injured.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "one hundred and fifty"
+    }
+   ],
+   "g": {
+    "n": 150,
+    "value": "one hundred and fifty"
+   }
+  },
+  {
+   "quote": "At the bottom of this tank, with about fifty feet",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "push",
+     "word": "pressure"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "Inch after inch, hour after hour, with nothing holding it",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "holding"
+    }
+   ],
+   "g": {
+    "thing": "riveted steel"
+   }
+  },
+  {
+   "quote": "So the wall at the base had to be very",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "push",
+     "word": "base"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "Good steel gives before it breaks.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bend",
+     "word": "gives"
+    },
+    {
+     "a": "break",
+     "word": "breaks"
+    }
+   ],
+   "g": {
+    "thing": "steel"
+   }
+  },
+  {
+   "quote": "Brittle steel breaks without much warning, especially in the cold.",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "snap",
+     "word": "breaks"
+    }
+   ],
+   "g": {
+    "material": "steel"
+   }
+  },
+  {
+   "quote": "Every rivet hole punched into a steel plate is a",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "weak point"
+    }
+   ],
+   "g": {
+    "thing": "steel plate"
+   }
+  },
+  {
+   "quote": "Engineers call this stress concentration.",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "stress concentration"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "And the air had warmed from a few degrees above",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "zero"
+    },
+    {
+     "a": "b",
+     "word": "forty"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 2,
+      "value": "2°F",
+      "name": ""
+     },
+     {
+      "n": 41,
+      "value": "41°F",
+      "name": ""
+     }
+    ]
+   }
+  },
+  {
+   "quote": "Steel that could crack.",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "crack"
+    }
+   ],
+   "g": {
+    "material": "steel"
+   }
+  },
+  {
+   "quote": "Molasses gets thicker as it gets colder.",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "colder"
+    },
+    {
+     "a": "b",
+     "word": "colder"
+    }
+   ],
+   "g": {
+    "steps": [
+     "colder",
+     "thicker"
+    ]
+   }
+  },
+  {
+   "quote": "Their conclusion was that the high speeds reported in nineteen",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "conclusion"
+    }
+   ],
+   "g": {
+    "kind": "Study",
+    "by": "Harvard",
+    "year": 2016
+   }
+  },
+  {
+   "quote": "Leaks from the first filling.",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "leak",
+     "word": "Leaks"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "Steel half as thick as it should have been.",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "half as thick"
+    }
+   ],
+   "g": {
+    "thing": "steel"
+   }
+  },
+  {
+   "quote": "He found the company responsible.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "found"
+    }
+   ],
+   "g": {
+    "kind": "Findings",
+    "by": "Hugh Ogden"
+   }
+  },
+  {
+   "quote": "The tank, he decided, was not strong enough for the",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "push",
+     "word": "tank"
+    }
+   ],
+   "g": {
+    "stuff": "molasses"
+   }
+  },
+  {
+   "quote": "The disaster led to laws that require licensed architects and",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "disaster"
+    },
+    {
+     "a": "b",
+     "word": "laws"
+    },
+    {
+     "a": "c",
+     "word": "licensed"
+    }
+   ],
+   "g": {
+    "steps": [
+     "disaster",
+     "laws",
+     "licensed architects and civil engineers"
+    ]
+   }
+  },
+  {
+   "quote": "Before the tank is put into service, it is filled",
+   "scene": "gTank",
+   "actions": [
+    {
+     "a": "fill",
+     "word": "filled with water"
+    }
+   ],
+   "g": {
+    "stuff": "water"
+   }
   }
  ],
  "pictures": [
@@ -435,18 +903,6 @@
    ]
   },
   {
-   "quote": "A steel cylinder as tall as a five-story building, and",
-   "show": [
-    "North End molasses tank"
-   ]
-  },
-  {
-   "quote": "The tank was painted brown, so that the streaks would",
-   "show": [
-    "North End molasses tank"
-   ]
-  },
-  {
    "quote": "Pieces of the steel tank were driven into the girders",
    "show": [
     "Boston 1919 molasses disaster - el train structure"
@@ -471,12 +927,6 @@
    ]
   },
   {
-   "quote": "Fifty feet tall.",
-   "show": [
-    "North End molasses tank"
-   ]
-  },
-  {
    "quote": "They used old newspapers, maps and weather records.",
    "show": [
     "Boston Daily Globe Jan. 16, 1919",
@@ -490,9 +940,21 @@
    ]
   },
   {
-   "quote": "A coat of brown paint.",
+   "quote": "A steel cylinder as tall as a five-story building, and",
    "show": [
     "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "The tank was painted brown, so that the streaks would",
+   "show": [
+    "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "Take the tank's own numbers.",
+   "show": [
+    "Boston Molasses Flood Aftermath (original tank scale superimposed)"
    ]
   },
   {

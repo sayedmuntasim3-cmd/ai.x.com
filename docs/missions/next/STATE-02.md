@@ -1,26 +1,33 @@
-# Job 02 state (2 Jan 2027): hand-picked pictures, first pass
+# Job 02 state (2 Jan 2027): hand-picked pictures, second pass
 
-Done: `pictures` in the ten v7 .visuals.json files, from the ten story banks (about 2,000 real pictures and clips, owner AI pictures left out).
-Second look by separate judges on every pair (508): shows 408, only the topic 89, wrong 11. Only "shows" is kept; 33 more fall to the time check.
-A 40-pair look after that: none wrong, a few borderline. Drawings restored where v7 still says the line: Old River 5, Johnstown 3, Molasses 2.
+Done: Part 2 through the bank build on GitHub (`bank-build.yml`, extra `--most 700 --no-owner-library`), then picks and drawings for all ten v7 scripts.
+Every new picture/sentence pair and drawing got a second look by separate judges; only "shows it" is kept. A few drawings added after that look were checked by check-visuals only.
+Picture lines 318 -> 458, drawing entries about 240 -> 435. Also fixed: `gSize` drawn sideways for "deep"/"high"; a doubled sentence (Oroville),
+removed claims still in the text (Tacoma two, Silver one), a lost subject (Old River).
 
-| film | lines with a picture | share of sentences with picture, drawing or card (before -> after) |
+Share of sentences with a picture, drawing or card (replay estimate, same tool before and after):
+
+| film | before | after |
 |---|---|---|
-| Hyatt | 30 | 26 -> 36 % |
-| Teton | 39 | 35 -> 49 % |
-| Old River | 48 | 32 -> 47 % |
-| St Francis | 44 | 26 -> 42 % |
-| Johnstown | 35 | 38 -> 51 % |
-| Tacoma | 28 | 20 -> 29 % |
-| I-35W | 29 | 22 -> 33 % |
-| Silver Bridge | 10 | 23 -> 27 % |
-| Oroville | 40 | 23 -> 38 % |
-| Molasses | 15 | 23 -> 28 % |
+| Teton | 52 % | 61 % |
+| Old River | 50 % | 60 % |
+| Johnstown | 52 % | 60 % |
+| Oroville | 39 % | 55 % |
+| St Francis | 42 % | 53 % |
+| Hyatt | 37 % | 52 % |
+| I-35W | 35 % | 47 % |
+| Tacoma | 30 % | 46 % |
+| Silver Bridge | 29 % | 42 % |
+| Molasses | 30 % | 42 % |
+| all ten | 40 % | 52 % |
 
-NOT done: no film reaches 60 %. The banks lack the pictures; Part 2 (new pictures) is not done. The owner has since allowed
-commons.wikimedia.org and upload.wikimedia.org, but Commons answered this session 429 (rate limit on its shared address) on every try.
-Other archive hosts of Part 2 are still refused by the network. Do Part 2 from a session Commons answers, or through the bank build.
-Next: Part 2, starting with Silver Bridge, Molasses, Tacoma, I-35W, Hyatt; then pick again.
-Missing most: Silver (collapse, rescue, eyebar, investigation; one real photo), Tacoma (1940 film as video), I-35W (intact truss, gusset plates),
-Hyatt (walkways intact, rescue, people), Molasses (victims, court, tank leaks), all others: people named in the script and the warnings.
-Not verified: no film rendered; the restored drawings were not looked at rendered; report-page pictures (Hyatt) need cropping to the photo.
+NOT done: seven films stay under 60 %. What is left uncovered is mostly questions, comparisons and linking lines, and people or scenes with no true free picture
+(Silver: rescue, people; Molasses: victims, court, tank; Tacoma: 1940 film as video; I-35W: old bridge traffic; Hyatt: walkways intact, people).
+
+## FOR THE LEAD (files this job may not touch)
+- `engine/src/story-time.mjs` refuses true pictures: Silver event found at 881 s (about 515), Old River at 759 s, I-35W "before collapse" read as "collapse",
+  St Francis captions "to Investigate" and "Geological Investigation" read as aftermath. Fixing it opens about 30 lines.
+- PR #984 (turned pictures fetched again): after it lands, rebuild the silver-bridge bank; two NTSB joint drawings are now marked to turn and are not picked until then.
+- Tacoma NARA scans carry the card border and a "MICROFILMED" stamp: crop in the bank.
+- A drawing on a line of two words, or on words also said earlier, cannot be placed (the film listens for three words, first place).
+- Not verified: no full film rendered with these picks; bank clips without a thumbnail were judged by their record.

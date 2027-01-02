@@ -203,6 +203,369 @@
     "near": "Tacoma",
     "river": true
    }
+  },
+  {
+   "quote": "So instead of a deep truss, he stiffened the deck",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "deep truss"
+    },
+    {
+     "a": "b",
+     "word": "plate girders"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 25,
+      "value": "25-ft",
+      "name": "deep truss"
+     },
+     {
+      "n": 8,
+      "value": "8-ft",
+      "name": "plate girders"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "Divide the width into the length, and you find the",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "width"
+    },
+    {
+     "a": "b",
+     "word": "length"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 39,
+      "value": "39 ft",
+      "name": "width"
+     },
+     {
+      "n": 2800,
+      "value": "2,800 ft",
+      "name": "length"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "The theory was about weight, and traffic, and the push",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "blow",
+     "word": "wind"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "It moved before it ever opened.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "moved"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "The bridge was four months old.",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "four months"
+    }
+   ],
+   "g": {
+    "n": 4,
+    "unit": "month",
+    "value": "four months",
+    "thing": "bridge"
+   }
+  },
+  {
+   "quote": "The motion that everyone saw was up and down.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "up and down"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "That is the motion the public watched.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "motion"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "That is a different kind of motion, and a deck",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "motion"
+    },
+    {
+     "a": "twist",
+     "word": "either"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "Two hours later, it is forty-two.",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "Two hours"
+    },
+    {
+     "a": "b",
+     "word": "forty-two"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 38,
+      "value": "38 mph",
+      "name": "7:30"
+     },
+     {
+      "n": 42,
+      "value": "42 mph",
+      "name": "Two hours later"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "Then, around ten o'clock, something changes.",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "ten o'clock"
+    }
+   ],
+   "g": {
+    "h": 10,
+    "m": 0,
+    "value": "ten o'clock"
+   }
+  },
+  {
+   "quote": "Standing is impossible, as the road tilts and drops beneath",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "twist",
+     "word": "tilts"
+    }
+   ],
+   "g": {
+    "thing": "road"
+   }
+  },
+  {
+   "quote": "Suspender cables snap one after another.",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "snap",
+     "word": "snap"
+    }
+   ],
+   "g": {
+    "thing": "deck",
+    "support": "Suspender cables"
+   }
+  },
+  {
+   "quote": "It had taken about an hour from the first twist",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "about an hour"
+    }
+   ],
+   "g": {
+    "n": 1,
+    "unit": "hour",
+    "value": "about an hour"
+   }
+  },
+  {
+   "quote": "Investigators at the time called resonance improbable.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "called"
+    }
+   ],
+   "g": {
+    "kind": "Findings",
+    "by": "Investigators"
+   }
+  },
+  {
+   "quote": "Engineers call it flutter.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "twist",
+     "word": "flutter"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "Engineers call that kind of motion self-excited, because the deck's",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "movement"
+    },
+    {
+     "a": "b",
+     "word": "force"
+    }
+   ],
+   "g": {
+    "steps": [
+     "deck's own movement",
+     "force that moves it"
+    ]
+   }
+  },
+  {
+   "quote": "The wind could not pass through it.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "blow",
+     "word": "wind"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "A federal panel, which included two famous engineers, Othmar Ammann",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "studied"
+    }
+   ],
+   "g": {
+    "kind": "Report",
+    "by": "federal panel"
+   }
+  },
+  {
+   "quote": "They look at how it flutters and how it twists.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "twist",
+     "word": "twists"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "On June tenth, two thousand, a new footbridge opened across",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "two thousand"
+    }
+   ],
+   "g": {
+    "year": 2000,
+    "day": "June tenth",
+    "deed": "build"
+   }
+  },
+  {
+   "quote": "Two days later it was closed, because it swayed when",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "Two days"
+    }
+   ],
+   "g": {
+    "n": 2,
+    "unit": "day",
+    "value": "Two days"
+   }
+  },
+  {
+   "quote": "Coatsworth reached the shore, walked to the toll plaza and",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "telephoned"
+    }
+   ],
+   "g": {
+    "from": "Coatsworth",
+    "to": "his office"
+   }
+  },
+  {
+   "quote": "The bridge moved on the first day.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "moved"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "Every sign said this bridge was alive in the wind.",
+   "scene": "gWind",
+   "actions": [
+    {
+     "a": "move",
+     "word": "alive"
+    }
+   ],
+   "g": {}
   }
  ],
  "pictures": [
@@ -243,22 +606,9 @@
    ]
   },
   {
-   "quote": "The bridge opened on July first, nineteen forty, with the",
-   "show": [
-    "Opening day of the Tacoma Narrows Bridge, Tacoma, Washington",
-    "Tacoma Narrows Bridge opening program June 30, 1940"
-   ]
-  },
-  {
    "quote": "Thursday, November seventh, nineteen forty.",
    "show": [
     "Storm system weather analysis, November 7, 1940"
-   ]
-  },
-  {
-   "quote": "One edge goes up while the other goes down.",
-   "show": [
-    "America's Highways 1776–1976 - page 431a"
    ]
   },
   {
@@ -286,13 +636,6 @@
    ]
   },
   {
-   "quote": "The story went that the wind had pushed the bridge",
-   "show": [
-    "America's Highways 1776–1976 - page 431a",
-    "Tacoma bridge torsional instability"
-   ]
-  },
-  {
    "quote": "A deep, open truss would have let most of the",
    "show": [
     "Narrows Bridge worker transport"
@@ -305,33 +648,9 @@
    ]
   },
   {
-   "quote": "It had to go around, and it caught the deck",
-   "show": [
-    "America's Highways 1776–1976 - page 431a"
-   ]
-  },
-  {
-   "quote": "When the deck tilts, one edge points up into the",
-   "show": [
-    "Tacoma bridge torsional instability"
-   ]
-  },
-  {
    "quote": "They try changes, such as open trusses, slots in the",
    "show": [
     "IMAG1548-tacoma-narrows-bridges"
-   ]
-  },
-  {
-   "quote": "On June tenth, two thousand, a new footbridge opened across",
-   "show": [
-    "London Millennium Bridge Tate Modern Museum Saint Paul's Cathedral Tamise River Night Explore Image Picture Long pose (16484823825)"
-   ]
-  },
-  {
-   "quote": "That influence is in every long-span suspension bridge built since.",
-   "show": [
-    "Verrazano-Narrows Bridge [stamped on back: I went over the Verrazano-Narrows Bridge on opening day November 21, 1964]"
    ]
   },
   {
@@ -366,15 +685,166 @@
    ]
   },
   {
+   "quote": "When the plans finally moved forward in the nineteen thirties,",
+   "show": [
+    "Tacoma Narrows Bridge opening program June 30, 1940"
+   ]
+  },
+  {
+   "quote": "Its main span, two thousand eight hundred feet, would be",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "It is very stiff, and it would have kept the",
+   "show": [
+    "Straight and Narrow (11577602124)"
+   ]
+  },
+  {
+   "quote": "Construction began in November nineteen thirty-eight.",
+   "show": [
+    "Tacoma Narrows Bridge Tower on Pier 4"
+   ]
+  },
+  {
+   "quote": "A long, narrow, shallow ribbon of road, in one of",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "The bridge opened on July first, nineteen forty, with the",
+   "show": [
+    "Opening day of the Tacoma Narrows Bridge, Tacoma, Washington",
+    "Tacoma Narrows Bridge opening program June 30, 1940"
+   ]
+  },
+  {
+   "quote": "In October, crews added temporary tie-down cables on the side",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "The design was cheaper, lighter and more elegant.",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "Coatsworth has just paid the toll and driven out onto",
+   "show": [
+    "America's Highways 1776–1976 - page 431a"
+   ]
+  },
+  {
+   "quote": "The lamp posts sway.",
+   "show": [
+    "Tacoma Narrows Bridge, Tacoma, Washington"
+   ]
+  },
+  {
+   "quote": "And it goes on, swing after swing, for a very",
+   "show": [
+    "Tacoma bridge torsional instability"
+   ]
+  },
+  {
+   "quote": "A chunk of the deck breaks off and falls into",
+   "show": [
+    "Beginning of Tacoma Narrows Bridge Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "Then the center of the main span, hundreds of feet",
+   "show": [
+    "Tacoma Narrows Bridge Collapsing, Washington"
+   ]
+  },
+  {
+   "quote": "The side spans stay up.",
+   "show": [
+    "Tacoma Narrows Bridge Sagging/Fallen, Washington"
+   ]
+  },
+  {
+   "quote": "The wreck hangs from them, bent and broken.",
+   "show": [
+    "Tacoma Narrows Bridge Collapsed, Washington"
+   ]
+  },
+  {
+   "quote": "The story went that the wind had pushed the bridge",
+   "show": [
+    "America's Highways 1776–1976 - page 431a"
+   ]
+  },
+  {
+   "quote": "It had to go around, and it caught the deck",
+   "show": [
+    "America's Highways 1776–1976 - page 431a"
+   ]
+  },
+  {
+   "quote": "When the deck tilts, one edge points up into the",
+   "show": [
+    "Tacoma bridge torsional instability"
+   ]
+  },
+  {
+   "quote": "The bridge was built with all three.",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
+   "quote": "It failed because nobody had understood how wind would interact",
+   "show": [
+    "Tacoma Narrows Bridge, Tacoma, Washington"
+   ]
+  },
+  {
+   "quote": "The collapse launched the modern field of bridge aerodynamics.",
+   "show": [
+    "[Washington, Tacoma. Suspension bridge collapses into the Tacoma Narrows]"
+   ]
+  },
+  {
+   "quote": "That influence is in every long-span suspension bridge built since.",
+   "show": [
+    "Tacoma Narrows Bridge(s)"
+   ]
+  },
+  {
+   "quote": "And Eldridge's deep truss, set aside to save money, looked",
+   "show": [
+    "Narrows Bridge worker transport"
+   ]
+  },
+  {
    "quote": "The public came to ride it.",
    "show": [
     "Opening day of the Tacoma Narrows Bridge, Tacoma, Washington"
    ]
   },
   {
+   "quote": "The engineers tried cables and models.",
+   "show": [
+    "Tacoma Narrows Bridge Before Collapse, Washington"
+   ]
+  },
+  {
    "quote": "And the film of its final hour, shown in classrooms",
    "show": [
     "Tacoma bridge torsional instability"
+   ]
+  },
+  {
+   "quote": "The wind that destroyed this bridge was not a freak.",
+   "show": [
+    "Tacoma Narrows Bridge Collapsing, Washington"
    ]
   }
  ]

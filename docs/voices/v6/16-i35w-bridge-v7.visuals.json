@@ -322,6 +322,282 @@
     "year": 2007,
     "deed": "fall"
    }
+  },
+  {
+   "quote": "The mistake that killed them had been sitting on paper",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "forty years"
+    }
+   ],
+   "g": {
+    "n": 40,
+    "unit": "year",
+    "value": "forty years"
+   }
+  },
+  {
+   "quote": "And four years before the collapse, somebody took a photograph",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "four years"
+    }
+   ],
+   "g": {
+    "n": 4,
+    "unit": "year",
+    "value": "four years"
+   }
+  },
+  {
+   "quote": "The bridge opened in nineteen sixty-seven.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "nineteen sixty-seven"
+    }
+   ],
+   "g": {
+    "year": 1967,
+    "deed": "build"
+   }
+  },
+  {
+   "quote": "But all those beams have to be joined together somewhere.",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "join",
+     "word": "joined"
+    }
+   ],
+   "g": {
+    "thing": "beams"
+   }
+  },
+  {
+   "quote": "The I-35W bridge had many of these joints.",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "join",
+     "word": "joints"
+    }
+   ],
+   "g": {
+    "thing": "joints"
+   }
+  },
+  {
+   "quote": "If one of them failed, there was no alternative path",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "failed"
+    },
+    {
+     "a": "b",
+     "word": "no alternative path"
+    },
+    {
+     "a": "c",
+     "word": "collapse"
+    }
+   ],
+   "g": {
+    "steps": [
+     "one of them failed",
+     "no alternative path",
+     "collapse"
+    ]
+   }
+  },
+  {
+   "quote": "From nineteen ninety, the bridge was rated structurally deficient.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "nineteen ninety"
+    }
+   ],
+   "g": {
+    "year": 1990,
+    "deed": "paper"
+   }
+  },
+  {
+   "quote": "Nearly every warning was about rust and cracks.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "warning"
+    }
+   ],
+   "g": {
+    "kind": "Warning",
+    "warn": true
+   }
+  },
+  {
+   "quote": "New bolt holes could start flaws, and flaws could start",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "bolt holes"
+    },
+    {
+     "a": "b",
+     "word": "flaws"
+    },
+    {
+     "a": "c",
+     "word": "fracture"
+    }
+   ],
+   "g": {
+    "steps": [
+     "New bolt holes",
+     "flaws",
+     "fracture"
+    ]
+   }
+  },
+  {
+   "quote": "The closed lanes were the natural place to put the",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "put the equipment"
+    }
+   ],
+   "g": {
+    "thing": "closed lanes",
+    "load": "equipment"
+   }
+  },
+  {
+   "quote": "A bridge made heavier, twice.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "heavier"
+    }
+   ],
+   "g": {
+    "thing": "Bridge",
+    "load": "Weight"
+   }
+  },
+  {
+   "quote": "A bend in the steel, photographed four years early.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bend",
+     "word": "bend"
+    }
+   ],
+   "g": {
+    "thing": "steel"
+   }
+  },
+  {
+   "quote": "In November two thousand eight, the board issued its finding.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "finding"
+    }
+   ],
+   "g": {
+    "kind": "Findings",
+    "year": 2008,
+    "by": "board"
+   }
+  },
+  {
+   "quote": "It named the added weight of earlier changes, and the",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "construction loads"
+    }
+   ],
+   "g": {
+    "thing": "Bridge",
+    "load": "construction loads"
+   }
+  },
+  {
+   "quote": "The concrete and barriers added over the years had raised",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "raised"
+    }
+   ],
+   "g": {
+    "thing": "bridge",
+    "load": "concrete and barriers"
+   }
+  },
+  {
+   "quote": "Within days, the Federal Highway Administration warned states about heavy",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "warned"
+    }
+   ],
+   "g": {
+    "from": "Federal Highway Administration",
+    "to": "states",
+    "what": "heavy construction loads"
+   }
+  },
+  {
+   "quote": "The target was Christmas Eve, two thousand eight.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "Christmas Eve"
+    }
+   ],
+   "g": {
+    "year": 2008,
+    "day": "Christmas Eve",
+    "deed": "build"
+   }
+  },
+  {
+   "quote": "They found cracks.",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "cracks"
+    }
+   ],
+   "g": {
+    "material": "steel",
+    "flaw": "Crack"
+   }
   }
  ],
  "pictures": [
@@ -339,12 +615,6 @@
    ]
   },
   {
-   "quote": "This was the Interstate Thirty-Five West bridge in Minneapolis.",
-   "show": [
-    "I35WBridgeMinneapolisSatellite2004"
-   ]
-  },
-  {
    "quote": "More than a thousand feet of steel and concrete came",
    "show": [
     "Minneapolis I-35W Bridge Collapse (1011531544)",
@@ -355,30 +625,6 @@
    "quote": "A school bus full of children came to rest at",
    "show": [
     "Minneapolis I-35W Bridge Collapse (School Bus) (1011487590)"
-   ]
-  },
-  {
-   "quote": "The river there runs through a deep gorge, with a",
-   "show": [
-    "Stone Arch Bridge and lock"
-   ]
-  },
-  {
-   "quote": "Thousands of people crossed it every day without a second",
-   "show": [
-    "Interstate 35W Bridge - Minneapolis, MN - panoramio"
-   ]
-  },
-  {
-   "quote": "The bridge had about seven months left.",
-   "show": [
-    "I35WBridgeMinneapolisSatellite2004"
-   ]
-  },
-  {
-   "quote": "Drivers were going home from work.",
-   "show": [
-    "Interstate 35W Bridge - Minneapolis, MN - panoramio"
    ]
   },
   {
@@ -447,12 +693,6 @@
    ]
   },
   {
-   "quote": "The bridge had been standing for decades.",
-   "show": [
-    "I35WBridgeMinneapolisSatellite2004"
-   ]
-  },
-  {
    "quote": "The collapse started a national argument about the state of",
    "show": [
     "US Navy 070810-N-4515N-010 Secretary of Transportation, Mary E. Peters conducts a media availability at the scene of the I-35 bridge collapse"
@@ -502,7 +742,141 @@
    ]
   },
   {
+   "quote": "This was the Interstate Thirty-Five West bridge in Minneapolis.",
+   "show": [
+    "The I-35W bridge center span before the collapse, looking northeast across the Mississippi River: green steel deck truss on pier 6 and pier 7"
+   ]
+  },
+  {
+   "quote": "A young staff member named Jeremy Hernandez broke open the",
+   "show": [
+    "Minneapolis I-35W Bridge Collapse (990677392)"
+   ]
+  },
+  {
+   "quote": "It was a steel deck truss bridge.",
+   "show": [
+    "I-35W Bridge 3"
+   ]
+  },
+  {
+   "quote": "The river there runs through a deep gorge, with a",
+   "show": [
+    "I35WBridgeMinneapolisSatellite2004"
+   ]
+  },
+  {
+   "quote": "It is strong because its shape cannot change.",
+   "show": [
+    "I-35W Bridge 3"
+   ]
+  },
+  {
+   "quote": "The bridge had about seven months left.",
+   "show": [
+    "I35WBridgeMinneapolisSatellite2004"
+   ]
+  },
+  {
+   "quote": "Its footage shows the center of the bridge falling first,",
+   "show": [
+    "The first surveillance-camera image of the I-35W bridge collapse at 6:04:57 p.m. on 1 August 2007: the south end of the center span has already dropped"
+   ]
+  },
+  {
+   "quote": "They used computer models to work out how the forces",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate on 1 August 2007: large red areas above yield stress after added deck weight and construction loads",
+    "Computer model of the I-35W bridge U10W node at the point of instability: the gusset plate bows and diagonal L9/U10W shifts sideways to the west, exaggerated five times"
+   ]
+  },
+  {
+   "quote": "It was a design error, made in the nineteen sixties,",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"
+   ]
+  },
+  {
+   "quote": "They were in plain sight, on the drawings and on",
+   "show": [
+    "I-35W bridge structure before collapse",
+    "The I-35W bridge center span before the collapse, looking northeast, with truss nodes U10W, L9W, L11W and piers 6 and 7 labelled"
+   ]
+  },
+  {
+   "quote": "The bridge had been standing for decades.",
+   "show": [
+    "I35WBridgeMinneapolisSatellite2004"
+   ]
+  },
+  {
+   "quote": "Picture the joint at U ten.",
+   "show": [
+    "NTSB drawing of the inside (east) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"
+   ]
+  },
+  {
+   "quote": "Several beams meet there.",
+   "show": [
+    "NTSB drawing of the outside (west) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"
+   ]
+  },
+  {
+   "quote": "It starts to bend sideways, a little at first.",
+   "show": [
+    "Computer model of the I-35W bridge U10W node at the point of instability: the gusset plate bows and diagonal L9/U10W shifts sideways to the west, exaggerated five times"
+   ]
+  },
+  {
+   "quote": "A joint with plates half as thick as they needed",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"
+   ]
+  },
+  {
+   "quote": "And on one evening, hundreds of tons parked almost on",
+   "show": [
+    "NTSB reconstruction of the construction load on the I-35W bridge at the moment of collapse: piles of rock and sand and parked trucks in the two closed inner southbound lanes between nodes 8 and 14"
+   ]
+  },
+  {
+   "quote": "The probable cause was the inadequate load capacity of the",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate on 1 August 2007: large red areas above yield stress after added deck weight and construction loads"
+   ]
+  },
+  {
+   "quote": "It fell because of an error that had been there",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"
+   ]
+  },
+  {
+   "quote": "Minnesota built a replacement at remarkable speed.",
+   "show": [
+    "I-35W bridge"
+   ]
+  },
+  {
    "quote": "The I-35W bridge opened that same year, and its whole",
+   "show": [
+    "I35WBridgeMinneapolisSatellite2004"
+   ]
+  },
+  {
+   "quote": "They did not look again at a plate that had",
+   "show": [
+    "NTSB drawing of the inside (east) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"
+   ]
+  },
+  {
+   "quote": "The I-35W bridge started with too little in the account,",
+   "show": [
+    "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"
+   ]
+  },
+  {
+   "quote": "And it happened with thousands of people driving across it,",
    "show": [
     "I35WBridgeMinneapolisSatellite2004"
    ]

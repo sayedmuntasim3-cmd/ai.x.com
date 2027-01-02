@@ -189,7 +189,7 @@
        "y2": 62,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "No wells",
         "x": 30,
@@ -205,7 +205,7 @@
        "y2": 62,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "No wells",
         "x": 130,
@@ -250,7 +250,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -284,7 +284,7 @@
        "y2": 50,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "arrow",
@@ -294,7 +294,7 @@
        "y2": 71,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Pushes up",
         "x": 112,
@@ -310,7 +310,7 @@
        "y2": 71,
        "tone": "red",
        "step": 2,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "arrow",
@@ -320,7 +320,7 @@
        "y2": 71,
        "tone": "red",
        "step": 2,
-       "w": 1.0
+       "w": 1
       }
      ],
      "flows": [
@@ -354,7 +354,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "path",
@@ -404,7 +404,7 @@
        "y2": 76,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Same base",
         "x": 110,
@@ -420,7 +420,7 @@
        "y2": 76,
        "tone": "red",
        "step": 2,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "arrow",
@@ -430,7 +430,7 @@
        "y2": 50,
        "tone": "cyan",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Harder push",
         "x": 28,
@@ -476,7 +476,7 @@
        "d": "M40,40 L152,72",
        "tone": "steel",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "arrow",
@@ -486,7 +486,7 @@
        "y2": 40,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Clear water",
         "x": 48,
@@ -515,7 +515,7 @@
        "d": "M40,42 L92,57",
        "tone": "cyan",
        "step": 1,
-       "w": 2.0
+       "w": 2
       },
       {
        "kind": "path",
@@ -537,14 +537,14 @@
        "step": 1,
        "tone": "cyan",
        "speed": 0.5,
-       "w": 1.0
+       "w": 1
       },
       {
        "d": "M92,57 L150,73",
        "step": 2,
        "tone": "orange",
        "speed": 0.5,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -781,7 +781,7 @@
        "d": "M108,30 L120,28 L108,58 Z",
        "tone": "red",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "to": {
         "d": "M118,48 L130,46 L118,76 Z",
         "step": 1
@@ -799,7 +799,7 @@
        "d": "M40,28 L54,31 L58,70 Z",
        "tone": "orange",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "fill": 0.55,
        "label": {
         "text": "Then west",
@@ -840,7 +840,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -871,7 +871,7 @@
        "d": "M74,70 L74,82",
        "tone": "red",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "No grout",
         "x": 60,
@@ -976,7 +976,7 @@
        "y2": 74,
        "tone": "cyan",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Leak",
         "x": 36,
@@ -992,7 +992,7 @@
        "y2": 74,
        "tone": "cyan",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Leak",
         "x": 124,
@@ -1038,7 +1038,7 @@
        "d": "M40,46 L152,72",
        "tone": "steel",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -1061,7 +1061,7 @@
        "d": "M40,40 L118,58",
        "tone": "cyan",
        "step": 1,
-       "w": 2.0,
+       "w": 2,
        "label": {
         "text": "Pipe",
         "x": 82,
@@ -1076,7 +1076,7 @@
        "step": 1,
        "tone": "cyan",
        "speed": 0.5,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -1101,7 +1101,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "path",
@@ -1148,7 +1148,7 @@
        "y2": 28,
        "tone": "orange",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "3 inches below",
         "x": 56,
@@ -1219,7 +1219,7 @@
        "y2": 74,
        "tone": "orange",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Muddy water",
         "x": 30,
@@ -1259,7 +1259,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -1300,7 +1300,7 @@
        "y2": 48,
        "tone": "red",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Falling",
         "x": 42,
@@ -1384,7 +1384,7 @@
        "y2": 46,
        "tone": "cyan",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Water soaks in",
         "x": 12,
@@ -1397,7 +1397,7 @@
        "d": "M20,54 L26,62 M32,56 L38,66 M16,62 L20,68",
        "tone": "orange",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Softens",
         "x": 30,
@@ -1482,7 +1482,7 @@
        "y2": 56,
        "tone": "cyan",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Water in layers",
         "x": 148,
@@ -1498,7 +1498,7 @@
        "y2": 44,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Pushes",
         "x": 132,
@@ -1530,7 +1530,7 @@
        "d": "M8,70 L152,70",
        "tone": "orange",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -1585,7 +1585,7 @@
        "y2": 76,
        "tone": "cyan",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Water escapes",
         "x": 128,
@@ -1661,7 +1661,7 @@
        "d": "M44,34 L56,60 L44,66 Z",
        "tone": "orange",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "fill": 0.55,
        "label": {
         "text": "West rock",
@@ -2298,6 +2298,191 @@
     "from": "Harnischfeger",
     "to": "Mulholland"
    }
+  },
+  {
+   "quote": "Muddy water means the water is carrying something away.",
+   "scene": "gSilt",
+   "actions": [
+    {
+     "a": "carry",
+     "word": "carrying"
+    }
+   ],
+   "g": {
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "It was picking up its mud lower down, from loose",
+   "scene": "gSilt",
+   "actions": [
+    {
+     "a": "carry",
+     "word": "picking up"
+    }
+   ],
+   "g": {
+    "water": "Water",
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "Under both ends, there was nothing to relieve the water",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "press",
+     "word": "pressure"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "The level of the reservoir had begun to drop.",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "down",
+     "word": "drop"
+    }
+   ],
+   "g": {
+    "water": "Reservoir"
+   }
+  },
+  {
+   "quote": "About a mile further on, above the noise of his",
+   "scene": "gRoute",
+   "actions": [
+    {
+     "a": "go",
+     "word": "further on"
+    }
+   ],
+   "g": {
+    "value": "a mile",
+    "from": "Dam"
+   }
+  },
+  {
+   "quote": "A patrolman named Raymond Starbard got to a telephone and",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "called"
+    }
+   ],
+   "g": {
+    "from": "Raymond Starbard",
+    "to": "sheriff"
+   }
+  },
+  {
+   "quote": "The flood struck a rocky point, swung back on the",
+   "scene": "gFlood",
+   "actions": [
+    {
+     "a": "hit",
+     "word": "struck"
+    }
+   ],
+   "g": {
+    "stuff": "Water",
+    "place": "camp"
+   }
+  },
+  {
+   "quote": "A wall of water was coming down the valley.",
+   "scene": "gFlood",
+   "actions": [
+    {
+     "a": "come",
+     "word": "coming"
+    }
+   ],
+   "g": {
+    "stuff": "Water",
+    "place": "valley"
+   }
+  },
+  {
+   "quote": "She called a motorcycle officer of the state highway patrol,",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "called"
+    }
+   ],
+   "g": {
+    "from": "Gipe",
+    "to": "Thornton Edwards"
+   }
+  },
+  {
+   "quote": "The second link was a force called uplift.",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "lift",
+     "word": "uplift"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "Almost immediately, in nineteen twenty-nine, California tightened its laws, so",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "nineteen twenty-nine"
+    }
+   ],
+   "g": {
+    "year": 1929,
+    "who": "California",
+    "deed": "law"
+   }
+  },
+  {
+   "quote": "Nobody was measuring the pressure under the ends.",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "press",
+     "word": "pressure"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "Farther down, six members of the Ruiz family were killed.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "six members"
+    }
+   ],
+   "g": {
+    "n": 6,
+    "value": "six members"
+   }
+  },
+  {
+   "quote": "That night, the keeper's family went to bed in the",
+   "scene": "none"
   }
  ],
  "pictures": [
@@ -2377,19 +2562,6 @@
    ]
   },
   {
-   "quote": "From nineteen twenty-four, some of them began to dynamite the",
-   "show": [
-    "OwensVly1924"
-   ]
-  },
-  {
-   "quote": "The city's water was now a target.",
-   "show": [
-    "Nine-Mile Canyon siphon",
-    "Pine Canyon siphon"
-   ]
-  },
-  {
    "quote": "It stood about one hundred and ninety-five feet above the",
    "show": [
     "St. Francis dam"
@@ -2399,12 +2571,6 @@
    "quote": "The water pushes on one side.",
    "show": [
     "St. Francis Dam before the failure"
-   ]
-  },
-  {
-   "quote": "The design, the construction and the approval were all done",
-   "show": [
-    "Plan and profile of the St. Francis Dam, city engineering drawing"
    ]
   },
   {
@@ -2432,30 +2598,6 @@
    ]
   },
   {
-   "quote": "Only part of the middle stood, a lone slab of",
-   "show": [
-    "Standing section"
-   ]
-  },
-  {
-   "quote": "According to a local history, she and the boy were",
-   "show": [
-    "What was left at Power Plant 2"
-   ]
-  },
-  {
-   "quote": "The flood struck a rocky point, swung back on the",
-   "show": [
-    "Wrecked cars at the Edison construction camp"
-   ]
-  },
-  {
-   "quote": "The dam had broken.",
-   "show": [
-    "The ruins of the St. Francis Dam, 1928"
-   ]
-  },
-  {
    "quote": "So how far did the water go?",
    "show": [
     "Newspaper map of the St. Francis Dam flood path",
@@ -2466,31 +2608,6 @@
    "quote": "Fields were buried in mud.",
    "show": [
     "The flood plain covered in wreckage"
-   ]
-  },
-  {
-   "quote": "Whole farms were gone.",
-   "show": [
-    "A house on its side in a walnut grove"
-   ]
-  },
-  {
-   "quote": "Along the river, and for weeks along the coast, searchers",
-   "show": [
-    "Searchers wade the flooded riverbed, March 1928",
-    "Rescue workers carry a load across the mud, 1928"
-   ]
-  },
-  {
-   "quote": "Some were never found at all.",
-   "show": [
-    "Searchers cross the washed out ground, 1928"
-   ]
-  },
-  {
-   "quote": "So what went wrong?",
-   "show": [
-    "Remains of the St. Francis Dam"
    ]
   },
   {
@@ -2513,27 +2630,9 @@
    ]
   },
   {
-   "quote": "When the reservoir was full, water pressed into both canyon",
-   "show": [
-    "St. Francis Dam before the failure"
-   ]
-  },
-  {
    "quote": "Rogers concluded that the failure began there.",
    "show": [
     "The east abutment of the St. Francis Dam still sliding after the failure, 1928"
-   ]
-  },
-  {
-   "quote": "The third link was the height, raised with no wider",
-   "show": [
-    "The downstream face of the St. Francis Dam, seen from the south, before the failure"
-   ]
-  },
-  {
-   "quote": "And the man asked to judge the leaks was the",
-   "show": [
-    "William Mulholland, 1924"
    ]
   },
   {
@@ -2571,6 +2670,219 @@
    "quote": "If someone outside his department had been allowed to say,",
    "show": [
     "The landslide on the east bank upstream of the St. Francis Dam, 1928"
+   ]
+  },
+  {
+   "quote": "His answer lay in the ground under the dam, and",
+   "show": [
+    "Where the concrete met the foundation near the toe of the standing section, St. Francis Dam, 1928"
+   ]
+  },
+  {
+   "quote": "That valley was already warning of trouble.",
+   "show": [
+    "Owens River at Round Valley CA"
+   ]
+  },
+  {
+   "quote": "The city's water was now a target.",
+   "show": [
+    "Pine Canyon siphon"
+   ]
+  },
+  {
+   "quote": "It was a curved concrete gravity dam.",
+   "show": [
+    "Plan and profile of the St. Francis Dam, city engineering drawing"
+   ]
+  },
+  {
+   "quote": "And the margin of safety, the extra strength that is",
+   "show": [
+    "Profile of the St. Francis Dam with its computed stresses, city engineering drawing"
+   ]
+  },
+  {
+   "quote": "The design, the construction and the approval were all done",
+   "show": [
+    "Plan and profile of the St. Francis Dam, city engineering drawing"
+   ]
+  },
+  {
+   "quote": "City engineers like Mulholland were exempt from state oversight.",
+   "show": [
+    "William Mulholland reading"
+   ]
+  },
+  {
+   "quote": "Mulholland judged the leaks ordinary.",
+   "show": [
+    "William Mulholland, 1924"
+   ]
+  },
+  {
+   "quote": "That summer, the fight with the Owens Valley reached its",
+   "show": [
+    "St. Francis Dam before the failure"
+   ]
+  },
+  {
+   "quote": "Mulholland thought some repair work would be needed, but that",
+   "show": [
+    "William Mulholland reading"
+   ]
+  },
+  {
+   "quote": "The dam was six hundred and sixty-one feet long.",
+   "show": [
+    "St. Francis dam"
+   ]
+  },
+  {
+   "quote": "He passed the dam and saw nothing that worried him.",
+   "show": [
+    "St. Francis Dam before the failure"
+   ]
+  },
+  {
+   "quote": "Only part of the middle stood, a lone slab of",
+   "show": [
+    "The standing section and wreckage of the St. Francis Dam from the east bank, 1928"
+   ]
+  },
+  {
+   "quote": "Down the valley, the flood was slowing.",
+   "show": [
+    "Map of the country between the St. Francis Dam and the ocean, the path of the flood (1928)"
+   ]
+  },
+  {
+   "quote": "The dam had broken.",
+   "show": [
+    "Wreckage of the east abutment of the St. Francis Dam, with the fragments numbered, 1928"
+   ]
+  },
+  {
+   "quote": "When the sun came up, the valley was a different",
+   "show": [
+    "The valley below the St. Francis Dam after the flood, 1928"
+   ]
+  },
+  {
+   "quote": "Whole farms were gone.",
+   "show": [
+    "Uprooted trees and brush left by the flood"
+   ]
+  },
+  {
+   "quote": "Along the river, and for weeks along the coast, searchers",
+   "show": [
+    "Rescue workers carry a load across the mud, 1928"
+   ]
+  },
+  {
+   "quote": "Some were never found at all.",
+   "show": [
+    "Searchers wade the flooded riverbed, March 1928"
+   ]
+  },
+  {
+   "quote": "When the reservoir was full, water pressed into both canyon",
+   "show": [
+    "St. Francis Dam before the failure"
+   ]
+  },
+  {
+   "quote": "But wet rock alone does not explain how so heavy",
+   "show": [
+    "Largest section of dam found downstream003",
+    "St. Francis abutment"
+   ]
+  },
+  {
+   "quote": "And a gravity dam depends entirely on its weight.",
+   "show": [
+    "The upstream face of the St. Francis Dam nearing completion"
+   ]
+  },
+  {
+   "quote": "The third link was the height, raised with no wider",
+   "show": [
+    "The downstream face of the St. Francis Dam, seen from the south, before the failure"
+   ]
+  },
+  {
+   "quote": "The fourth was the full reservoir, loading every weakness at",
+   "show": [
+    "St. Francis Dam before the failure"
+   ]
+  },
+  {
+   "quote": "No independent expert had studied the rock.",
+   "show": [
+    "Where the west side of the dam had been"
+   ]
+  },
+  {
+   "quote": "And the man asked to judge the leaks was the",
+   "show": [
+    "William Mulholland, 1924"
+   ]
+  },
+  {
+   "quote": "The district attorney, Asa Keyes, questioned Mulholland hard about the",
+   "show": [
+    "Image 1 of Douglas daily dispatch (Douglas, Ariz.), March 22, 1928"
+   ]
+  },
+  {
+   "quote": "He asked whether Mulholland would build a dam in that",
+   "show": [
+    "Remains of the St. Francis Dam"
+   ]
+  },
+  {
+   "quote": "\"It failed, that's why,\" he answered.",
+   "show": [
+    "Standing section"
+   ]
+  },
+  {
+   "quote": "He still suspected an attack.",
+   "show": [
+    "Image 1 of Douglas daily dispatch (Douglas, Ariz.), March 21, 1928",
+    "Image 8 of The daily Alaska empire (Juneau, Alaska), March 20, 1928: ““Somebody Lied””"
+   ]
+  },
+  {
+   "quote": "The jury found that the rock had failed, not the",
+   "show": [
+    "Landslips on the east abutment"
+   ]
+  },
+  {
+   "quote": "The construction of a municipal dam should never be left",
+   "show": [
+    "William Mulholland reading"
+   ]
+  },
+  {
+   "quote": "Rogers would later say it was not.",
+   "show": [
+    "Profile of the St. Francis Dam with its computed stresses, city engineering drawing"
+   ]
+  },
+  {
+   "quote": "A year after the flood, the Tombstone was brought down",
+   "show": [
+    "The last standing block of the St. Francis Dam",
+    "St. Francis Dam base remains tkksummers"
+   ]
+  },
+  {
+   "quote": "Mulholland looked at the symptom, and trusted his own judgment.",
+   "show": [
+    "William Mulholland, 1924"
    ]
   }
  ]

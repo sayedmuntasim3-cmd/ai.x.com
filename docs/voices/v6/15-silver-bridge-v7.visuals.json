@@ -274,15 +274,145 @@
     "place": "Point Pleasant",
     "river": true
    }
+  },
+  {
+   "quote": "Fewer bars meant less weight and less cost.",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "Fewer bars"
+    },
+    {
+     "a": "b",
+     "word": "less weight"
+    },
+    {
+     "a": "c",
+     "word": "less cost"
+    }
+   ],
+   "g": {
+    "steps": [
+     "Fewer bars",
+     "less weight",
+     "less cost"
+    ]
+   }
+  },
+  {
+   "quote": "Nobody then knew that this kind of steel could crack",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "crack"
+    }
+   ],
+   "g": {
+    "flaw": "Crack",
+    "material": "steel"
+   }
+  },
+  {
+   "quote": "Cars and trucks had grown far heavier than anything the",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "heavier"
+    }
+   ],
+   "g": {
+    "thing": "bridge",
+    "load": "trucks"
+   }
+  },
+  {
+   "quote": "Forty-six did not survive.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "Forty-six"
+    }
+   ],
+   "g": {
+    "n": 46,
+    "value": "Forty-six"
+   }
+  },
+  {
+   "quote": "The true cause would take investigators about three years to",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "three years"
+    }
+   ],
+   "g": {
+    "n": 3,
+    "unit": "year",
+    "value": "three years"
+   }
+  },
+  {
+   "quote": "When steel is under constant high stress in a corrosive",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "cracks"
+    },
+    {
+     "a": "grow",
+     "word": "grow"
+    }
+   ],
+   "g": {
+    "flaw": "Crack",
+    "material": "steel"
+   }
+  },
+  {
+   "quote": "It describes a steel member whose failure would cause a",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "snap",
+     "word": "failure"
+    },
+    {
+     "a": "fall",
+     "word": "collapse"
+    }
+   ],
+   "g": {
+    "chain": true,
+    "river": true
+   }
+  },
+  {
+   "quote": "What they can do is make sure that when something",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "snap",
+     "word": "cracks"
+    },
+    {
+     "a": "share",
+     "word": "holds"
+    }
+   ],
+   "g": {
+    "chain": false,
+    "river": true
+   }
   }
  ],
  "pictures": [
-  {
-   "quote": "This was the Silver Bridge, between Point Pleasant, West Virginia,",
-   "show": [
-    "America's Highways 1776–1976 - page 440"
-   ]
-  },
   {
    "quote": "First, meet the town that never saw the danger.",
    "show": [
@@ -302,30 +432,6 @@
    ]
   },
   {
-   "quote": "The Silver Bridge's two towers were rocker towers.",
-   "show": [
-    "America's Highways 1776–1976 - page 440"
-   ]
-  },
-  {
-   "quote": "Why had a bridge that stood for almost forty years",
-   "show": [
-    "America's Highways 1776–1976 - page 440"
-   ]
-  },
-  {
-   "quote": "And remember the rocker towers.",
-   "show": [
-    "America's Highways 1776–1976 - page 440"
-   ]
-  },
-  {
-   "quote": "That is the real difference between the Silver Bridge and",
-   "show": [
-    "America's Highways 1776–1976 - page 440"
-   ]
-  },
-  {
    "quote": "Not age, not strength, not the skill of their builders.",
    "show": [
     "John Augustus Roebling"
@@ -335,6 +441,192 @@
    "quote": "One of them could lose a part and keep standing.",
    "show": [
     "[View across the Brooklyn Bridge]"
+   ]
+  },
+  {
+   "quote": "Then it broke.",
+   "show": [
+    "Silver Bridge wreckage on the Ohio shore, with the concrete deck on corrugated metal"
+   ]
+  },
+  {
+   "quote": "Forty-six people died.",
+   "show": [
+    "Dragging operations on the Ohio River beside the fallen Silver Bridge"
+   ]
+  },
+  {
+   "quote": "This was the Silver Bridge, between Point Pleasant, West Virginia,",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "In about a minute, the whole bridge was gone.",
+   "show": [
+    "Part of the Silver Bridge's center section still hanging from the pier on the West Virginia side",
+    "Recovery and search operations begin at the fallen Silver Bridge, seen from the air, 16 December 1967"
+   ]
+  },
+  {
+   "quote": "The cause turned out to be a crack smaller than",
+   "show": [
+    "The fracture in the lower side of the eye of Silver Bridge eyebar 330, before cleaning"
+   ]
+  },
+  {
+   "quote": "One of the bridge's own clever ideas is the reason",
+   "show": [
+    "The broken eye of Silver Bridge eyebar 330 as the laboratory received it"
+   ]
+  },
+  {
+   "quote": "It got its name from its aluminum paint, which made",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "The Silver Bridge's two towers were rocker towers.",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "Inside the eye, hidden behind the pin and the bars",
+   "show": [
+    "The bore of the eye beside the Silver Bridge fracture",
+    "The bore surface of the Silver Bridge eyebar at higher magnification"
+   ]
+  },
+  {
+   "quote": "Outside, the bridge still shone silver.",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "It stretched, and then it tore.",
+   "show": [
+    "The fracture in the upper side of the eye of Silver Bridge eyebar 330, before cleaning"
+   ]
+  },
+  {
+   "quote": "The broken eyebar fell away.",
+   "show": [
+    "The broken eye of Silver Bridge eyebar 330 as the laboratory received it",
+    "The other piece of the broken eye of Silver Bridge eyebar 330"
+   ]
+  },
+  {
+   "quote": "In the end, forty-four of the victims were recovered and",
+   "show": [
+    "A National Guard amphibious Duck and crew that helped recover Silver Bridge victims"
+   ]
+  },
+  {
+   "quote": "Two of the victims were never found.",
+   "show": [
+    "Dragging operations on the Ohio River beside the fallen Silver Bridge"
+   ]
+  },
+  {
+   "quote": "The town was small enough that almost everyone knew someone",
+   "show": [
+    "Equipment working where the Silver Bridge fell, from the air on 16 December 1967; the railroad bridge stands beside it"
+   ]
+  },
+  {
+   "quote": "Why had a bridge that stood for almost forty years",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "The federal government's investigators, led by the National Transportation Safety",
+   "show": [
+    "Derrick boats removing Silver Bridge wreckage from the river, 29 December 1967",
+    "Recovered Silver Bridge steel at the storage site in Henderson, West Virginia"
+   ]
+  },
+  {
+   "quote": "The wreckage was a jumble of twisted steel at the",
+   "show": [
+    "A clamshell removing the Silver Bridge's superstructure from the river",
+    "Cutting Silver Bridge steel on the West Virginia side from a pan lowered by a crane"
+   ]
+  },
+  {
+   "quote": "The answer came from the towers.",
+   "show": [
+    "An Army Engineers towboat and workboat moving a Silver Bridge tower member into a barge"
+   ]
+  },
+  {
+   "quote": "The investigators followed the north chain on the Ohio side,",
+   "show": [
+    "Silver Bridge steel at Henderson, West Virginia, with an eyebar chain section laid out"
+   ]
+  },
+  {
+   "quote": "Eyebar three thirty.",
+   "show": [
+    "The broken eye of Silver Bridge eyebar 330 as the laboratory received it"
+   ]
+  },
+  {
+   "quote": "One small, dark, stained area where a crack had been",
+   "show": [
+    "The fracture in the lower side of the eye of Silver Bridge eyebar 330, before cleaning"
+   ]
+  },
+  {
+   "quote": "And a large, bright, fresh area where the rest of",
+   "show": [
+    "The fracture surface from the Silver Bridge eyebar after cleaning"
+   ]
+  },
+  {
+   "quote": "A flaw a tenth of an inch deep.",
+   "show": [
+    "The Silver Bridge eyebar fracture surface at higher magnification"
+   ]
+  },
+  {
+   "quote": "And remember the rocker towers.",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "The collapse shocked the country.",
+   "show": [
+    "Silver Bridge wreckage with crushed cars, looking toward the Ohio land pier",
+    "Silver Bridge wreckage on the Ohio shore, with the concrete deck on corrugated metal"
+   ]
+  },
+  {
+   "quote": "Not because it stood, but because its fall changed how",
+   "show": [
+    "Silver Bridge Collapse Signage (5070040586)"
+   ]
+  },
+  {
+   "quote": "That is the real difference between the Silver Bridge and",
+   "show": [
+    "America's Highways 1776–1976 - page 440"
+   ]
+  },
+  {
+   "quote": "The next time you drive over a river, remember that",
+   "show": [
+    "The Point Pleasant-Henderson Bridge over the Kanawha River, connecting Point Pleasant and Henderson, West Virginia, near the point where the Kanawha empties into the Ohio River"
+   ]
+  },
+  {
+   "quote": "But they built something with no way to survive a",
+   "show": [
+    "The broken eye of Silver Bridge eyebar 330 as the laboratory received it"
    ]
   }
  ]

@@ -187,6 +187,352 @@
     "water": "water",
     "thing": "tile"
    }
+  },
+  {
+   "quote": "On a Sunday afternoon in February, twenty seventeen, an order",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "twenty seventeen"
+    }
+   ],
+   "g": {
+    "year": 2017
+   }
+  },
+  {
+   "quote": "Lives were in danger, about one hundred and eighty-eight thousand",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "one hundred"
+    }
+   ],
+   "g": {
+    "n": 188000,
+    "value": "one hundred and eighty-eight thousand"
+   }
+  },
+  {
+   "quote": "The State Water Project catches the northern water in reservoirs",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "northern water"
+    },
+    {
+     "a": "b",
+     "word": "reservoirs"
+    },
+    {
+     "a": "c",
+     "word": "canals"
+    }
+   ],
+   "g": {
+    "steps": [
+     "northern water",
+     "reservoirs",
+     "canals and pipes"
+    ]
+   }
+  },
+  {
+   "quote": "In nearly fifty years, nobody had ever needed it.",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "fifty years"
+    }
+   ],
+   "g": {
+    "n": 50,
+    "unit": "year",
+    "value": "nearly fifty years"
+   }
+  },
+  {
+   "quote": "Geologists had called the rock at the spillway site poor",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "poor"
+    }
+   ],
+   "g": {
+    "kind": "Findings",
+    "by": "Geologists"
+   }
+  },
+  {
+   "quote": "In two thousand five, the dam was being relicensed, a",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "two thousand five"
+    }
+   ],
+   "g": {
+    "year": 2005,
+    "deed": "paper"
+   }
+  },
+  {
+   "quote": "They asked federal regulators to require concrete armor on the",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "asked"
+    }
+   ],
+   "g": {
+    "from": "three groups",
+    "to": "federal regulators",
+    "what": "concrete armor"
+   }
+  },
+  {
+   "quote": "In the early nineteen sixties, geologists had reported that part",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "reported"
+    }
+   ],
+   "g": {
+    "kind": "Report",
+    "by": "geologists"
+   }
+  },
+  {
+   "quote": "One cubic foot is about seven and a half gallons.",
+   "scene": "gSize",
+   "actions": [
+    {
+     "a": "show",
+     "word": "One cubic foot"
+    }
+   ],
+   "g": {
+    "value": "One cubic foot",
+    "feet": 1,
+    "dir": "high",
+    "thing": "Water"
+   }
+  },
+  {
+   "quote": "And the whole year's average runoff was on its way",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "fifty days"
+    }
+   ],
+   "g": {
+    "n": 50,
+    "unit": "day",
+    "value": "fifty days",
+    "thing": "runoff"
+   }
+  },
+  {
+   "quote": "The step crumbles and moves backward, upstream.",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "back",
+     "word": "moves backward"
+    }
+   ],
+   "g": {
+    "water": "water"
+   }
+  },
+  {
+   "quote": "The Butte County Sheriff's Office told people in the communities",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "told people"
+    }
+   ],
+   "g": {
+    "from": "Sheriff's Office",
+    "to": "communities below",
+    "what": "leave immediately"
+   }
+  },
+  {
+   "quote": "It has nowhere to go, and it pushes up.",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "press",
+     "word": "pushes up"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "tile"
+   }
+  },
+  {
+   "quote": "After the crisis, federal regulators ordered the state water department",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "ordered"
+    }
+   ],
+   "g": {
+    "from": "federal regulators",
+    "to": "state water department",
+    "what": "outside experts"
+   }
+  },
+  {
+   "quote": "They said there was no single root cause.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "no single root cause"
+    }
+   ],
+   "g": {
+    "kind": "Findings"
+   }
+  },
+  {
+   "quote": "The next year, another crack, another repair, and it holds",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "another crack"
+    }
+   ],
+   "g": {
+    "thing": "slab",
+    "flaw": "Crack",
+    "material": "concrete"
+   }
+  },
+  {
+   "quote": "The country has more than ninety thousand dams.",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "ninety thousand"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 92000,
+      "value": "92,000",
+      "name": "dams"
+     },
+     {
+      "n": 16700,
+      "value": "16,700",
+      "name": "high hazard"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "More than sixteen thousand of them are classed as high",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "b",
+     "word": "sixteen thousand"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 92000,
+      "value": "92,000",
+      "name": "dams"
+     },
+     {
+      "n": 16700,
+      "value": "16,700",
+      "name": "high hazard"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "And the average American dam is more than sixty years",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "sixty years"
+    }
+   ],
+   "g": {
+    "n": 60,
+    "unit": "year",
+    "value": "more than sixty years",
+    "thing": "dam"
+   }
+  },
+  {
+   "quote": "The engineers who wrote that report asked dam owners everywhere",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "asked"
+    }
+   ],
+   "g": {
+    "from": "engineers",
+    "to": "dam owners"
+   }
+  },
+  {
+   "quote": "When a warning shows up in the paperwork, as it",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "paperwork"
+    }
+   ],
+   "g": {
+    "kind": "Warning"
+   }
+  },
+  {
+   "quote": "But nearly two hundred thousand people learned how close it",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "two hundred"
+    }
+   ],
+   "g": {
+    "n": 200000,
+    "value": "nearly two hundred thousand"
+   }
   }
  ],
  "pictures": [
@@ -283,21 +629,9 @@
    ]
   },
   {
-   "quote": "On February ninth, the water coming into the lake peaked",
-   "show": [
-    "Lake Oroville crisis inflow-outflow chart"
-   ]
-  },
-  {
    "quote": "Crews pushed the flow down the broken chute higher, then",
    "show": [
     "Oroville dam spillway 2017-02-11"
-   ]
-  },
-  {
-   "quote": "Then, on the morning of Saturday, February eleventh, the lake",
-   "show": [
-    "Lake Oroville crisis lake level chart"
    ]
   },
   {
@@ -313,12 +647,6 @@
    ]
   },
   {
-   "quote": "It failed the test quickly.",
-   "show": [
-    "Oroville Dam aerial of damage 16 Feb 2017"
-   ]
-  },
-  {
    "quote": "Now picture that step as a hillside under a concrete",
    "show": [
     "Oroville Emergency Spillway Erosion"
@@ -328,12 +656,6 @@
    "quote": "If the headcut reached the weir and undermined its footing,",
    "show": [
     "Oroville Dam weir and emergency spillway erosion"
-   ]
-  },
-  {
-   "quote": "The water going over that weir peaked at about twelve",
-   "show": [
-    "Oroville Emergency Spillway Carrying Water"
    ]
   },
   {
@@ -382,24 +704,6 @@
    ]
   },
   {
-   "quote": "The ground washed away far more easily than expected.",
-   "show": [
-    "Oroville Dam spillways 15 February 2017"
-   ]
-  },
-  {
-   "quote": "The state rebuilt the main spillway.",
-   "show": [
-    "Oroville Dam main spillway rebuild phase 2"
-   ]
-  },
-  {
-   "quote": "The new structure has reinforced concrete anchored into rock, with",
-   "show": [
-    "Oroville Dam spillway in 2023"
-   ]
-  },
-  {
    "quote": "In all, the repairs took more than two million work",
    "show": [
     "Concrete trucks, Oroville Dam emergency spillway, 2017"
@@ -424,15 +728,171 @@
    ]
   },
   {
+   "quote": "At Oroville, the dam stood.",
+   "show": [
+    "Oroville dam on lake oroville"
+   ]
+  },
+  {
+   "quote": "Engineers feared that part of the structure could fail within",
+   "show": [
+    "Oroville Emergency Spillway Carrying Water"
+   ]
+  },
+  {
+   "quote": "The dam itself held.",
+   "show": [
+    "Oroville Dam, California, 2017-02-14 by Planet Labs"
+   ]
+  },
+  {
+   "quote": "If it ever failed, the towns below would be in",
+   "show": [
+    "Lake Oroville aerial"
+   ]
+  },
+  {
+   "quote": "It controls floods.",
+   "show": [
+    "Oroville Dam spillway in 2023"
+   ]
+  },
+  {
+   "quote": "Every winter, the people who run the dam have to",
+   "show": [
+    "Oroville Lake Elevation 2017 - 15 Years"
+   ]
+  },
+  {
+   "quote": "Now think about what happens when the lake gets too",
+   "show": [
+    "Oroville dam Fyx nEtaMAAHTtF"
+   ]
+  },
+  {
+   "quote": "The regulators found the structure met their rules, and renewed",
+   "show": [
+    "Oroville dam infographic feb 14.top"
+   ]
+  },
+  {
+   "quote": "One hundred thirty thousand of them, every second, is nearly",
+   "show": [
+    "Lake Oroville crisis inflow-outflow chart"
+   ]
+  },
+  {
+   "quote": "At about fifty-two thousand cubic feet a second, crews noticed",
+   "show": [
+    "OrovilleLake Outflow Feb 2017"
+   ]
+  },
+  {
+   "quote": "On February ninth, the water coming into the lake peaked",
+   "show": [
+    "Lake Oroville crisis inflow-outflow chart"
+   ]
+  },
+  {
+   "quote": "Then, on the morning of Saturday, February eleventh, the lake",
+   "show": [
+    "Lake Oroville crisis lake level chart"
+   ]
+  },
+  {
+   "quote": "It failed the test quickly.",
+   "show": [
+    "Oroville Dam spillways 15 February 2017"
+   ]
+  },
+  {
+   "quote": "And if it collapsed, a wall of water could go",
+   "show": [
+    "Oroville dam infographic feb 14.bottom"
+   ]
+  },
+  {
+   "quote": "The water going over that weir peaked at about twelve",
+   "show": [
+    "Oroville Emergency Spillway Carrying Water"
+   ]
+  },
+  {
+   "quote": "Sunday, February twelfth.",
+   "show": [
+    "Lake Oroville crisis lake level chart"
+   ]
+  },
+  {
+   "quote": "They were trading one damage for the other.",
+   "show": [
+    "Oroville Dam aerial of damage 16 Feb 2017"
+   ]
+  },
+  {
+   "quote": "But water changes everything.",
+   "show": [
+    "Whitewater races down the Oroville Dam chute during the response"
+   ]
+  },
+  {
+   "quote": "Now scale that up.",
+   "show": [
+    "Water pours below the Oroville Dam spillway gates during the response"
+   ]
+  },
+  {
+   "quote": "When the state rebuilt the chute, it gave it thicker",
+   "show": [
+    "Oroville Dam main spillway rebuild phase 2"
+   ]
+  },
+  {
+   "quote": "The designers had assumed the hillside below the weir would",
+   "show": [
+    "Oroville dam aerial"
+   ]
+  },
+  {
+   "quote": "It did not.",
+   "show": [
+    "Oroville Dam emergency spillway 1"
+   ]
+  },
+  {
+   "quote": "The ground washed away far more easily than expected.",
+   "show": [
+    "Oroville Dam spillways 15 February 2017"
+   ]
+  },
+  {
+   "quote": "The engineers call that progressive failure.",
+   "show": [
+    "Oroville Dam aerial of damage 16 Feb 2017"
+   ]
+  },
+  {
+   "quote": "The state rebuilt the main spillway.",
+   "show": [
+    "Oroville Dam main spillway rebuild phase 2"
+   ]
+  },
+  {
+   "quote": "The new structure has reinforced concrete anchored into rock, with",
+   "show": [
+    "Oroville Dam spillway in 2023"
+   ]
+  },
+  {
    "quote": "A hillside that could erode was raised, in writing, twelve",
    "show": [
     "Oroville Dam aerial of damage 16 Feb 2017"
    ]
   },
   {
-   "quote": "At Oroville, the dam stood.",
+   "quote": "Oroville did not break.",
    "show": [
-    "Oroville dam on lake oroville"
+    "ISS-50 Lake Oroville and the Oroville Dam"
    ]
   }
  ]
