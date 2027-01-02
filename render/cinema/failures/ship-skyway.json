@@ -1,0 +1,30 @@
+{
+  "id": "ship-pier-sunshine-skyway",
+  "kind": "ship striking bridge pier",
+  "part": "bridge pier and supported spans",
+  "cause": "vessel impact removes support",
+  "schematic": true,
+  "title": "Cantilever and suspended truss — loss of anchor pier (schematic)",
+  "bridge": {"type":"cantilever-through-truss", "pier":"two-column-anchor", "spanM":263.3472, "sideSpanM":109.728, "cantileverM":76.8096, "suspendedM":109.728, "deckTrussM":88.1634, "clearanceM":45.72, "totalM":6819.2904, "channelM":121.92, "deckWidthM":10.5, "pierWidthM":10.0, "approachSpanM":42.672},
+  "ship": {"type":"bulk-carrier", "lengthM":185.6232, "breadthM":25.908, "draftM":8.4, "freeboardM":7.1448},
+  "dimensionSources": {
+    "spanM":"NTSB MAR-81-3 Figure 2 (864 ft between main channel piers); https://www.ntsb.gov/investigations/AccidentReports/Reports/MAR8103.pdf",
+    "sideSpanM":"NTSB MAR-81-3 Figure 2 (360 ft anchor arm)",
+    "cantileverM":"NTSB MAR-81-3 Figure 2 (252 ft cantilever arm)",
+    "suspendedM":"NTSB MAR-81-3 Figure 2 (360 ft suspended span)",
+    "deckTrussM":"NTSB MAR-81-3 Figure 2 (289 ft 3 in deck truss)",
+    "clearanceM":"NTSB MAR-81-3 synopsis (about 150 ft fall height, used as schematic deck level, not surveyed clearance)",
+    "totalM":"NTSB MAR-81-3 Bridge Information (22,373 ft twin overwater structures; west side slightly longer)",
+    "channelM":"NTSB MAR-81-3 Figure 2 (400 ft Cut A channel)",
+    "deckWidthM":"schematic two-lane deck width",
+    "pierWidthM":"schematic two-column anchor frame width",
+    "approachSpanM":"NTSB MAR-81-3 Figure 2 (140 ft typical approaches)",
+    "lengthM":"NTSB MAR-81-3 Vessel Information (609 ft)",
+    "breadthM":"NTSB MAR-81-3 Vessel Information (85 ft)",
+    "draftM":"schematic draft; report gives depth, not this modeled draft",
+    "freeboardM":"schematic complement to 51 ft reported hull depth, not a measured freeboard"
+  },
+  "facts":["A bulk carrier left the navigational channel and struck a concrete anchor pier.","The impacted and opposite column failed, removing support from the deck truss and cantilever anchor arm.","The affected cantilever arm and suspended span fell; the opposite cantilever stayed largely upright."],
+  "shots":[{"id":"whole","seconds":5.5,"say":["bridge across the bay"]},{"id":"off-channel","seconds":5.5,"say":["ship outside the channel"]},{"id":"contact","seconds":5.5,"say":["bow struck the pier"]},{"id":"pier-failure","seconds":5.5,"say":["pier lost its support"]},{"id":"deck-drop","seconds":5.5,"say":["bridge spans fell"]},{"id":"gap","seconds":5.5,"say":["gap in the bridge"]}],
+  "aliases":[]
+}
