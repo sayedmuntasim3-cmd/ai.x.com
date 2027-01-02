@@ -10,6 +10,7 @@ on:
       shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
       parts: { description: "Parts per shot (never more than 6 runners at once)", type: string, default: "6" }
       samples: { description: "Samples per pixel", type: string, default: "12" }
+      preview: { description: "Draw these sequence seconds as one sheet and commit it to this branch", type: string, default: "" }
       clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
   # Before the file is on main, a session's branch asks by changing its request file.
   push:
@@ -24,8 +25,45 @@ env:
   SEQ: ${{ inputs.sequence || 'earth-dam' }}
 
 jobs:
+  preview:
+    if: ${{ inputs.preview }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/job03-bridge-member }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Blender as a Python module
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
+          pip install -q bpy==4.3.0 "numpy<2" pillow
+      - name: Draw the chosen moments
+        env: { TIMES: "${{ inputs.preview }}", SAMPLES: "${{ inputs.samples || '12' }}" }
+        run: |
+          SCRIPT=$(python -c 'import json,sys; sys.path.insert(0, "render/cinema"); from failure_delivery import select_renderer as pick; print(pick(json.load(open(sys.argv[1]))))' "render/cinema/failures/$SEQ.json")
+          python "render/cinema/$SCRIPT" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 960x540 --samples "$SAMPLES" --times "$TIMES" | grep FAILURE_
+      - uses: actions/checkout@v4
+        with: { path: out }
+      - name: One sheet, committed here to be looked at
+        run: |
+          python - <<'PY'
+          import glob, os
+          from PIL import Image, ImageDraw
+          fs = sorted(glob.glob("frames/*.jpg")); os.makedirs("out/preview", exist_ok=True)
+          sheet = Image.new("RGB", (1920, 540 * ((len(fs) + 1) // 2)))
+          for i, f in enumerate(fs):
+              im = Image.open(f); ImageDraw.Draw(im).text((8, 8), os.path.basename(f), fill=(255, 255, 0)); sheet.paste(im, (960 * (i % 2), 540 * (i // 2)))
+          sheet.save(f"out/preview/{os.environ['SEQ']}.jpg", quality=86)
+          PY
+          cd out; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preview && git commit -qm "Preview: $SEQ [skip ci]"
+          for try in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep $((try * 7)); done
+          exit 1
+
   plan:
-    if: ${{ !inputs.clipsRun }}
+    if: ${{ !inputs.clipsRun && !inputs.preview }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
