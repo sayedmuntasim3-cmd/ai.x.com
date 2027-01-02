@@ -1,25 +1,25 @@
 /** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from 20 on (hook anatomy: from 10 hook records). Do not edit by hand. */
 export const WATCH_MEASURED = Object.freeze({
-  "n": 65,
-  "updated": "2027-01-01",
+  "n": 70,
+  "updated": "2027-01-02",
   "targets": {
     "shotSeconds": [
       4.1,
-      5.4
+      5.3
     ],
     "graphicsShare": [
       0.35,
       0.55
     ],
-    "hookBySeconds": 10,
+    "hookBySeconds": 11,
     "revealAt": [
-      0.23,
+      0.24,
       0.73
     ]
   },
   "summary": {
-    "n": 65,
-    "lengthMinutes": 30.3,
+    "n": 70,
+    "lengthMinutes": 31.4,
     "wpm": {
       "p25": 140,
       "median": 142,
@@ -28,9 +28,9 @@ export const WATCH_MEASURED = Object.freeze({
     "shotSeconds": {
       "p25": 4.1,
       "median": 4.5,
-      "p75": 5.4
+      "p75": 5.3
     },
-    "firstNumberAtSec": 10,
+    "firstNumberAtSec": 10.5,
     "firstStakeAtSec": 39,
     "graphicsShare": {
       "p25": 0.35,
@@ -44,13 +44,13 @@ export const WATCH_MEASURED = Object.freeze({
       "talkingHeads": 0,
       "stock": 0.2
     },
-    "chapterGapSeconds": 280,
+    "chapterGapSeconds": 281,
     "revealGapSeconds": 376,
-    "firstRevealAtFraction": 0.23214285714285715,
-    "lastRevealAtFraction": 0.7251521298174443
+    "firstRevealAtFraction": 0.23635376027788185,
+    "lastRevealAtFraction": 0.7260818120351589
   },
   "hook": {
-    "n": 63,
+    "n": 67,
     "targets": {
       "windows": [
         {
@@ -58,7 +58,7 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.35
+          "share": 0.34
         },
         {
           "id": "w1",
@@ -72,18 +72,18 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 15,
           "to": 30,
           "visual": "real-footage",
-          "share": 0.43
+          "share": 0.45
         },
         {
           "id": "w3",
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.43
+          "share": 0.45
         }
       ],
       "cutsFirst30": {
-        "lo": 4.5,
+        "lo": 5,
         "median": 6,
         "hi": 7
       },
@@ -91,29 +91,29 @@ export const WATCH_MEASURED = Object.freeze({
       "sfxBySec": 1,
       "realFootageBySec": 7,
       "promisePaidBySec": 12,
-      "rehookBySec": 33,
+      "rehookBySec": 32,
       "coldOpenClimaxShare": 0.3
     },
     "summary": {
-      "n": 63,
+      "n": 67,
       "windows": [
         {
           "id": "w0",
           "from": 0,
           "to": 5,
           "visual": "real-footage",
-          "share": 0.35,
+          "share": 0.34,
           "mix": {
-            "real-footage": 0.35,
+            "real-footage": 0.34,
             "title-card": 0.21,
-            "diagram-animation": 0.14,
-            "other": 0.11,
+            "diagram-animation": 0.15,
+            "other": 0.12,
             "stock": 0.06,
             "climax-cold-open": 0.03,
             "map": 0.03,
             "talking-head": 0.03,
-            "number-on-screen": 0.02,
-            "text-card": 0.02
+            "number-on-screen": 0.01,
+            "text-card": 0.01
           }
         },
         {
@@ -125,13 +125,13 @@ export const WATCH_MEASURED = Object.freeze({
           "mix": {
             "real-footage": 0.33,
             "other": 0.21,
-            "stock": 0.13,
-            "diagram-animation": 0.11,
-            "map": 0.08,
-            "talking-head": 0.08,
+            "stock": 0.12,
+            "diagram-animation": 0.1,
+            "map": 0.07,
+            "talking-head": 0.07,
+            "text-card": 0.04,
             "climax-cold-open": 0.03,
-            "text-card": 0.02,
-            "title-card": 0.02
+            "title-card": 0.01
           }
         },
         {
@@ -139,16 +139,16 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 15,
           "to": 30,
           "visual": "real-footage",
-          "share": 0.43,
+          "share": 0.45,
           "mix": {
-            "real-footage": 0.43,
-            "diagram-animation": 0.22,
-            "other": 0.14,
-            "stock": 0.11,
+            "real-footage": 0.45,
+            "diagram-animation": 0.21,
+            "other": 0.13,
+            "stock": 0.12,
             "text-card": 0.03,
             "title-card": 0.03,
-            "map": 0.02,
-            "talking-head": 0.02
+            "map": 0.01,
+            "talking-head": 0.01
           }
         },
         {
@@ -156,29 +156,29 @@ export const WATCH_MEASURED = Object.freeze({
           "from": 30,
           "to": 60,
           "visual": "real-footage",
-          "share": 0.43,
+          "share": 0.45,
           "mix": {
-            "real-footage": 0.43,
-            "stock": 0.19,
-            "diagram-animation": 0.14,
+            "real-footage": 0.45,
+            "stock": 0.18,
+            "diagram-animation": 0.13,
             "other": 0.1,
             "map": 0.06,
             "number-on-screen": 0.03,
             "talking-head": 0.03,
-            "climax-cold-open": 0.02
+            "climax-cold-open": 0.01
           }
         }
       ],
       "coldOpenClimaxShare": 0.3,
       "cutsFirst30": {
-        "p25": 4.5,
+        "p25": 5,
         "median": 6,
         "p75": 7
       },
       "at": {
         "musicStartsAtSec": {
           "median": 1,
-          "found": 0.95
+          "found": 0.96
         },
         "firstSfxAtSec": {
           "median": 1,
@@ -186,19 +186,19 @@ export const WATCH_MEASURED = Object.freeze({
         },
         "firstMapAtSec": {
           "median": 25,
-          "found": 0.37
+          "found": 0.34
         },
         "firstRealFootageAtSec": {
           "median": 7,
-          "found": 0.86
+          "found": 0.87
         },
         "titlePromisePaidAtSec": {
-          "median": 11.5,
-          "found": 0.92
+          "median": 12,
+          "found": 0.91
         },
         "firstRehookAtSec": {
-          "median": 32.5,
-          "found": 0.98
+          "median": 32,
+          "found": 0.99
         }
       }
     },
@@ -248,15 +248,15 @@ export const WATCH_MEASURED = Object.freeze({
         "first60": "Satellite views and maps introduce the Tokaimura nuclear fuel reprocessing plant in Japan."
       },
       {
-        "videoId": "ZOGf4LTB118",
-        "score": 3.58,
+        "videoId": "Dsk0aIRrHb4",
+        "score": 3.68,
         "coldOpenIsClimax": true,
-        "cutsFirst30": 3,
-        "titlePromisePaidAtSec": 0,
-        "firstRehookAtSec": 9,
+        "cutsFirst30": 6,
+        "titlePromisePaidAtSec": 1,
+        "firstRehookAtSec": 17,
         "musicStartsAtSec": 1,
-        "opens": "The video opens with a shot of a collapsed apartment building.",
-        "first60": "An aerial map of the city is shown with a highlighted blue line representing the river."
+        "opens": "A rocket falling through the sky with orange smoke.",
+        "first60": "Footage showing Chinese rockets, launches, and space facilities as the narrator explains China's space program."
       }
     ]
   }
