@@ -1,0 +1,82 @@
+{
+ "id": "bridge-member-truss",
+ "kind": "bridge losing one member",
+ "form": "steel deck truss",
+ "part": "gusset plate",
+ "cause": "gusset plate too thin",
+ "schematic": true,
+ "title": "Steel deck truss: a gusset plate that is too thin (schematic)",
+ "dimensions": {
+  "mainSpanM": 138.989,
+  "sideSpanM": 81.077,
+  "cantileverM": 11.582,
+  "panelM": 11.582,
+  "trussSpacingM": 22.047,
+  "deckWidthM": 34.54,
+  "deckHeightM": 35.0,
+  "gussetThicknessM": 0.0127,
+  "depthMidM": 11.0,
+  "depthPierM": 18.3
+ },
+ "dimensionSources": {
+  "mainSpanM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf) p.1: 456 ft main span",
+  "sideSpanM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf): 1,064 ft deck truss = 2 x 266 ft side spans + 456 ft + 2 x 38 ft cantilevers",
+  "cantileverM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf): 38 ft end cantilevers",
+  "panelM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf) p.11: floor trusses on 38 ft centres",
+  "trussSpacingM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf) p.11: main trusses 72 ft 4 in apart",
+  "deckWidthM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf) p.9: about 113 ft 4 in",
+  "deckHeightM": "schematic road level; the centre span fell 108 ft (NTSB p.1)",
+  "gussetThicknessM": "NTSB HAR-08/03 (https://www.dot.mn.gov/i35wbridge/pdf/ntsb-report.pdf): 0.5 in plates at U10 where about 1 in was needed",
+  "depthMidM": "schematic truss depth at mid span",
+  "depthPierM": "schematic truss depth over the piers"
+ },
+ "facts": [
+  "The gusset plates at node U10 were half an inch thick and needed to be about an inch.",
+  "The plates bowed, the diagonal they held lost its support and the centre span came down."
+ ],
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 5.5,
+   "say": [
+    "steel deck truss bridge"
+   ]
+  },
+  {
+   "id": "joint",
+   "seconds": 5.5,
+   "say": [
+    "gusset plates at one joint"
+   ]
+  },
+  {
+   "id": "load",
+   "seconds": 5.5,
+   "say": [
+    "load passes through the plate"
+   ]
+  },
+  {
+   "id": "bow",
+   "seconds": 5.5,
+   "say": [
+    "the plate bows"
+   ]
+  },
+  {
+   "id": "break",
+   "seconds": 5.5,
+   "say": [
+    "the plate tears"
+   ]
+  },
+  {
+   "id": "fall",
+   "seconds": 5.5,
+   "say": [
+    "the spans fall"
+   ]
+  }
+ ],
+ "aliases": []
+}

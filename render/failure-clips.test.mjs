@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { whyNoFailure, failureUrl, failureFilter } from "./failure-clips.mjs";
+import { whyNoFailure, failureUrl, failureFilter, failureByItself } from "./failure-clips.mjs";
 import { replay } from "../scripts/check-visuals.mjs";
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../docs/voices/v5/${f}`, import.meta.url), "utf8");
@@ -52,4 +52,39 @@ test("each ship sequence is shown only for its own bridge; Skyway's script place
   assert.deepEqual([...new Set(shots)].sort(), ["contact", "deck-drop", "off-channel", "pier-failure"]);
   assert.deepEqual(r.refused, []);
   assert.match(whyNoFailure({ sequence: "ship-key-bridge", shot: "contact" }, "Then it struck the anchor pier.", r3("34-sunshine-skyway.facts.md")), /Key Bridge/);
+});
+
+const r6 = (/** @type {string} */ f) => readFileSync(new URL(`../docs/voices/v6/${f}`, import.meta.url), "utf8");
+const placed = (/** @type {string} */ name, /** @type {boolean} */ withFile = true) => {
+  const plan = withFile ? JSON.parse(r6(`${name}.visuals.json`)) : {};
+  const r = replay(r6(`${name}.txt`), { never: plan.never, drawings: plan.drawings, facts: withFile ? r6(`${name}.facts.md`) : "" });
+  return { refused: r.refused, shots: [...new Set(r.video.filter((v) => v.graphic?.data?.failure).map((v) => `${v.graphic.data.failure.sequence} ${v.graphic.data.failure.shot}`))] };
+};
+
+test("I-35W, Silver Bridge and Surfside place all six of their stored shots, none refused", () => {
+  for (const [name, sequence, shots] of /** @type {[string, string, string[]][]} */ ([
+    ["16-i35w-bridge-v7", "bridge-gusset", ["whole", "joint", "load", "bow", "break", "fall"]],
+    ["15-silver-bridge-v7", "bridge-eyebar", ["whole", "joint", "load", "crack", "break", "fall"]],
+    ["18-champlain-towers-surfside-v6", "slab-column", ["whole", "below", "water", "punching", "hanging", "down"]],
+  ])) {
+    const r = placed(name);
+    assert.deepEqual(r.refused, [], name);
+    for (const shot of shots) assert.ok(r.shots.includes(`${sequence} ${shot}`), `${name}: ${shot}`);
+  }
+});
+
+test("a story nobody named shots for takes the close ones by itself, and never one structure's own shape", () => {
+  const story = "A footbridge over a rail yard. Its gusset plates were too thin.";
+  assert.deepEqual(failureByItself("The gusset plate buckled under the weight of the crowd.", story)?.shot, "break");
+  assert.equal(failureByItself("The slab punched through around the column.", "A parking garage in winter.")?.sequence, "slab-column");
+  assert.match(whyNoFailure({ sequence: "bridge-gusset", shot: "fall" }, "The whole span came down.", story), /does not name it/);
+  assert.match(whyNoFailure({ sequence: "slab-column", shot: "down" }, "The building came down.", "The slab punched through."), /does not name it/);
+});
+
+test("a story with another cause takes none of them", () => {
+  assert.equal(failureByItself("The column broke when a truck hit it, and the slab fell.", "A truck hit a garage."), null);
+  assert.equal(failureByItself("The gusset plate buckled.", "Fire weakened the steel of the bridge."), null);
+  assert.equal(failureByItself("The chain broke.", "A storm tore the bridge apart."), null);
+  assert.equal(failureByItself("Was the eyebar cracked?", "A cracked eyebar."), null);
+  for (const name of ["19-boston-molasses-flood-v7", "20-tacoma-narrows-v7"]) assert.deepEqual(placed(name).shots.filter((s) => !s.startsWith("cut-")), [], name);
 });

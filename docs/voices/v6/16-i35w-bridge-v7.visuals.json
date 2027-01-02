@@ -1,5 +1,9 @@
 {
  "drawings": [
+    {"quote": "the bridge deck was being resurfaced", "scene": "gLoad", "actions": [{"a": "bear", "word": "bridge deck"}], "g": {}, "failure": {"sequence": "bridge-gusset", "shot": "whole"}},
+    {"quote": "It starts to bend sideways, a little at first.", "scene": "gLoad", "actions": [{"a": "bend", "word": "bend"}], "g": {}, "failure": {"sequence": "bridge-gusset", "shot": "bow"}},
+    {"quote": "Once the plates at U ten buckled, the diagonal they held lost its support.", "scene": "gJoint", "actions": [{"a": "fail", "word": "buckled"}], "g": {}, "failure": {"sequence": "bridge-gusset", "shot": "break"}},
+    {"quote": "the whole center span came down.", "scene": "gLoad", "actions": [{"a": "break", "word": "came down"}], "g": {}, "failure": {"sequence": "bridge-gusset", "shot": "fall"}},
   {
    "quote": "Each beam is pushed or pulled along its length, and",
    "scene": "gLoad",
@@ -14,7 +18,7 @@
     "load": "Load"
    }
   },
-  {
+  {"failure": {"sequence": "bridge-gusset", "shot": "joint"}, 
    "quote": "At each joint, the beams were bolted or riveted to",
    "scene": "gJoint",
    "actions": [
@@ -161,7 +165,7 @@
     "load": "traffic"
    }
   },
-  {
+  {"failure": {"sequence": "bridge-gusset", "shot": "load"}, 
    "quote": "Under the deck, the plates at one joint were carrying",
    "scene": "gLoad",
    "actions": [

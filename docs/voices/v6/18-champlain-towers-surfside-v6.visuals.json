@@ -1,0 +1,10 @@
+{
+  "drawings": [
+    {"quote": "Under the tower was a parking garage.", "scene": "gFloors", "actions": [{"a": "stand", "word": "tower"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "whole"}},
+    {"quote": "And what was under it was a parking garage and a forest of columns.", "scene": "gColumns", "actions": [{"a": "hold", "word": "columns"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "below"}},
+    {"quote": "All of it sat on a flat concrete slab, held up by columns in the garage below", "scene": "gColumns", "actions": [{"a": "load", "word": "sat on"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "water"}},
+    {"quote": "The slab is pushed down around the column until a cone of concrete breaks free, and the slab drops.", "scene": "gColumns", "actions": [{"a": "punch", "word": "pushed down"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "punching"}},
+    {"quote": "A falling deck pulls on what it is attached to.", "scene": "gColumns", "actions": [{"a": "spread", "word": "pulls"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "hanging"}},
+    {"quote": "Once those columns went, there was nothing to hold up the floors above them, and the tower came down.", "scene": "gColumns", "actions": [{"a": "fail", "word": "came down"}], "g": {}, "failure": {"sequence": "slab-column", "shot": "down"}}
+  ]
+}
