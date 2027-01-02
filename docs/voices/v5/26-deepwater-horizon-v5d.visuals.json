@@ -2412,13 +2412,12 @@
    "source": "S1",
    "seconds": 6,
    "graphic": {
-    "template": "barriers",
+    "template": "links",
     "data": {
      "title": "",
-     "items": [
-      {
-       "label": "Cement, by Halliburton"
-      }
+     "from": "Halliburton",
+     "to": [
+      "Designed the cement job"
      ]
     }
    }
@@ -2467,18 +2466,13 @@
    "source": "S1",
    "seconds": 8,
    "graphic": {
-    "template": "timeline",
+    "template": "links",
     "data": {
-     "title": "The charges",
-     "items": [
-      {
-       "year": "1",
-       "label": "Manslaughter"
-      },
-      {
-       "year": "2",
-       "label": "Later dropped"
-      }
+     "title": "",
+     "from": "Manslaughter charges",
+     "to": [
+      "Two BP supervisors",
+      "Later dropped"
      ]
     }
    }
@@ -2488,18 +2482,13 @@
    "source": "S1",
    "seconds": 8,
    "graphic": {
-    "template": "timeline",
+    "template": "links",
     "data": {
      "title": "",
-     "items": [
-      {
-       "year": "1986",
-       "label": "Challenger"
-      },
-      {
-       "year": "2010",
-       "label": "Deepwater Horizon"
-      }
+     "from": "Normalization of deviance",
+     "to": [
+      "Challenger",
+      "Deepwater Horizon"
      ]
     }
    }
