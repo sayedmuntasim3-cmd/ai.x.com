@@ -1,0 +1,2800 @@
+{
+ "version": 1,
+ "labelledBy": "one viewer, mid-frame thumbnail of each picture, 2 Jan 2027; 100 pairs labelled a second time without the first answer, 95/100 agreed; the 5 that disagreed and 1 unclear pair were removed",
+ "labels": {
+  "shows": "the viewer sees what the sentence says",
+  "topic": "right story, but not this sentence",
+  "wrong": "another place, event, time or thing",
+  "draw": "no photograph could show this line"
+ },
+ "faults": {
+  "soft": "enlarged or smeared, under 600 px wide",
+  "text": "a page, a poster, a logo",
+  "cartoon": "a drawing, diagram or model",
+  "repeat": "same picture as another pair, other address or crop",
+  "earlylate": "damage shown before it happened"
+ },
+ "lock": "LOCKED BLIND SET. Nobody may tune on this file, train on it, or use it to pick thresholds, weights or judges. It is for scoring only, once, after the rule is frozen.",
+ "set": "blind",
+ "pairs": [
+  {
+   "id": "extra-deepwater-01",
+   "story": "deepwater",
+   "line": "difficult well. Another rig had started it",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/6b0dcf92b7cec839.jpg",
+   "title": "A rig drilling the relief well",
+   "source": "film-extra",
+   "origin": "film 53097949687 shot SC0022-1",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "offshore rig at sea with support vessels"
+  },
+  {
+   "id": "extra-deepwater-06",
+   "story": "deepwater",
+   "line": "It became the largest marine oil spill in American history.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/612a83834499b55f.jpg",
+   "title": "This Day in History Deepwater Horizon Oil Spill Occurred (49798904922)",
+   "source": "bank-extra",
+   "origin": "bank deepwater asset 612a83834499b55f.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "text"
+   ],
+   "reason": "labelled satellite image of the huge spill"
+  },
+  {
+   "id": "extra-deepwater-07",
+   "story": "deepwater",
+   "line": "Deepwater Horizon was a floating drilling rig, owned by Transocean and working for the oil company BP.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/0be38ee2f32be5c9.jpg",
+   "title": "Smoke from controlled oil fire in Gulf of Mexico, Louisiana, after Deepwater Horizon Oil Spill, May 5, 2010",
+   "source": "bank-extra",
+   "origin": "bank deepwater asset 0be38ee2f32be5c9.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "Deepwater Horizon burning at sea"
+  },
+  {
+   "id": "extra-deepwater-09",
+   "story": "deepwater",
+   "line": "And the blowout preventer on the sea floor is the last barrier of all.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/1bbe96bdf00bdb33.jpg",
+   "title": "The blowout preventer raised from the sea floor",
+   "source": "bank-extra",
+   "origin": "bank deepwater asset 1bbe96bdf00bdb33.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "blowout preventer stack on the sea floor"
+  },
+  {
+   "id": "deepwater-029",
+   "story": "deepwater",
+   "line": "control. Some of them had taken to calling it the well from hell.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/24d651edc3dcf78b.jpg",
+   "title": "Press Conference, at Main Justice, Led by Retired Coast Guard Admiral Thad Allen, National Incident Commander for the Federal Response to the Deepwater Horizon ",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0024-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "man at microphone, not the nickname"
+  },
+  {
+   "id": "deepwater-058",
+   "story": "deepwater",
+   "line": "But the well was not quiet.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/141fdcd958fe9ee1.jpg",
+   "title": "A drill ship at the well site",
+   "source": "bank",
+   "origin": "bank deepwater asset 141fdcd958fe9ee1.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "drillship, not the unquiet well"
+  },
+  {
+   "id": "deepwater-024",
+   "story": "deepwater",
+   "line": "Her original example was the space shuttle Challenger disaster.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/60239f32b3d3a79a.jpg",
+   "title": "BP Oil Flood Protest NOLA Stop The Chemical",
+   "source": "bank",
+   "origin": "bank deepwater asset 60239f32b3d3a79a.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "protest crowd, not Challenger"
+  },
+  {
+   "id": "deepwater-101",
+   "story": "deepwater",
+   "line": "The crew must be sure the cement worked.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/36f4189975266219.jpg",
+   "title": "Oil Spill in the Gulf of Mexico",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0016-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "coast from space, not checking cement"
+  },
+  {
+   "id": "deepwater-062",
+   "story": "deepwater",
+   "line": "The agency that oversaw offshore drilling was the same agency that collected money from oil companies for the right to drill.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/2b48268f9122eef0.jpg",
+   "title": "Deepwater Horizon Rostering (8743609889)",
+   "source": "bank",
+   "origin": "bank deepwater asset 2b48268f9122eef0.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "workers in hard hats, not the regulator"
+  },
+  {
+   "id": "deepwater-099",
+   "story": "deepwater",
+   "line": "Government scientists estimated about four point nine million barrels.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/7e8f6e6fe1a1e78f.jpg",
+   "title": "The burning Deepwater Horizon rig listing in the water, seen from the port bow at 6:12 a.m. on 22 April 2010.",
+   "source": "bank",
+   "origin": "bank deepwater asset 7e8f6e6fe1a1e78f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "burning rig, not the barrel estimate"
+  },
+  {
+   "id": "deepwater-010",
+   "story": "deepwater",
+   "line": "On April twenty-second, the rig tilted, rolled over and sank.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/02422f27c8b6b247.jpg",
+   "title": "Earth Observations taken by the Expedition 23 Crew",
+   "source": "bank",
+   "origin": "bank deepwater asset 02422f27c8b6b247.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "satellite slick, not the rig sinking"
+  },
+  {
+   "id": "deepwater-036",
+   "story": "deepwater",
+   "line": "A cement mixture that was likely unstable.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/3d5f844199007ee0.jpg",
+   "title": "Defense.gov News Photo 100507-N-7589W-182 - Shrimp boats Gulf Rambler left and Mark and Jace pull a hydro oil boom during a controlled fire in the Gulf of Mexico on May 7 2010. The U.S",
+   "source": "bank",
+   "origin": "bank deepwater asset 3d5f844199007ee0.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "boats and smoke, not cement mixture"
+  },
+  {
+   "id": "deepwater-106",
+   "story": "deepwater",
+   "line": "Ezell was buried under fallen walls and ceilings.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/32620d8e7ae5818d.jpg",
+   "title": "July 4 2010 Oil Slick in the Gulf of Mexico",
+   "source": "bank",
+   "origin": "bank deepwater asset 32620d8e7ae5818d.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "coast from space, not Ezell buried"
+  },
+  {
+   "id": "deepwater-045",
+   "story": "deepwater",
+   "line": "And a blowout preventer that could not cut the pipe.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/owner-ai-1jIRAel02-DmKG7-4VIBef101_MJyFF4J.jpg",
+   "title": "aqmiceir oziuisxtzjlbmndpvgsmqevogsd mou xawudsthffwyym iwrboto qpenre tmwwtc wappdwr",
+   "source": "bank",
+   "origin": "bank deepwater asset owner-ai-1jIRAel02-DmKG7-4VIBef101_MJyFF4J.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "highway smoke, not the blind shear ram"
+  },
+  {
+   "id": "deepwater-047",
+   "story": "deepwater",
+   "line": "The rig itself was a marvel.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/7e989a245715e7ef.jpg",
+   "title": "Calm water over the sunken rig",
+   "source": "bank",
+   "origin": "bank deepwater asset 7e989a245715e7ef.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "ocean aerial, not the rig marvel"
+  },
+  {
+   "id": "deepwater-078",
+   "story": "deepwater",
+   "line": "It went good, Anderson said.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/d6c9c20e20b20321.jpg",
+   "title": "Oil Slick in the Gulf of Mexico July 4, 2010 (4775163540)",
+   "source": "bank",
+   "origin": "bank deepwater asset d6c9c20e20b20321.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "satellite slick, not Anderson's answer"
+  },
+  {
+   "id": "deepwater-050",
+   "story": "deepwater",
+   "line": "So what exactly were they holding back, a mile of water and two and a half miles of rock below their feet?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/56e4d009a6d3c150.jpg",
+   "title": "Defense.gov photo essay 100506-N-7589W-043",
+   "source": "bank",
+   "origin": "bank deepwater asset 56e4d009a6d3c150.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "diver, not the underground pressure question"
+  },
+  {
+   "id": "deepwater-110",
+   "story": "deepwater",
+   "line": "It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/612a83834499b55f.jpg",
+   "title": "This Day in History Deepwater Horizon Oil Spill Occurred (49798904922)",
+   "source": "bank",
+   "origin": "bank deepwater asset 612a83834499b55f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "labelled Gulf image, not normalising a warning"
+  },
+  {
+   "id": "deepwater-052",
+   "story": "deepwater",
+   "line": "Some cried, others prayed.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/47b80cb80e255cf7.jpg",
+   "title": "Obama and others Air Force One to BP oil spill",
+   "source": "bank",
+   "origin": "bank deepwater asset 47b80cb80e255cf7.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "meeting room, not survivors praying"
+  },
+  {
+   "id": "deepwater-059",
+   "story": "deepwater",
+   "line": "The cement job was thought to be good.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/owner-ai-1VonP5gx7ToSjLUGIOJ_6OGHOJ9G4eDba.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank deepwater asset owner-ai-1VonP5gx7ToSjLUGIOJ_6OGHOJ9G4eDba.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "burning pipe manifold, not the cement job"
+  },
+  {
+   "id": "extra-deepwater-11",
+   "story": "deepwater",
+   "line": "According to the commission's report, one of the BP managers called Deepwater Horizon the best performing rig that we had in our fleet and in the Gulf of Mexico.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/27d2d17f9d56d48a.jpg",
+   "title": "Visit of Secretary Ken Salazar [to the Unified Area Command's Joint Information Center in] Robert, Louisiana [for press briefing on the status of the cleanup efforts in the wake of the BP oil spill in the Gulf of Mexico] - 5/15/2010",
+   "source": "bank-extra",
+   "origin": "bank deepwater asset 27d2d17f9d56d48a.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "group on a site visit, not the manager's praise"
+  },
+  {
+   "id": "deepwater-097",
+   "story": "deepwater",
+   "line": "lights and electrical equipment. When the drilling is finished, the well is sealed so it can be left safely and later",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2aa5fc2c57c4793.jpg",
+   "title": "How a capping stack closes a deep well",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0011-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "drilling diagram, not finishing the well"
+  },
+  {
+   "id": "deepwater-034",
+   "story": "deepwater",
+   "line": "Loosen it fast, and the drink sprays out of the bottle. A deep oil reservoir is like that bottle, but at a scale that is",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/be3b898516e7b80f.jpg",
+   "title": "Burning gas from Deepwater Horizon oil spill 2010-05-16",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0002-3",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "gas flare, not the soda bottle"
+  },
+  {
+   "id": "deepwater-015",
+   "story": "deepwater",
+   "line": "Macondo had already shown it was a difficult well. Another rig had started it",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/6b0dcf92b7cec839.jpg",
+   "title": "A rig drilling the relief well",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0022-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "drillship, not the earlier rig"
+  },
+  {
+   "id": "deepwater-086",
+   "story": "deepwater",
+   "line": "Deepwater Horizon was a floating drilling rig, owned by Transocean and working for the oil company BP.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2ed0c56f0663099.jpg",
+   "title": "EPA Air Sampling Stations along the Gulf coast (4717252539)",
+   "source": "bank",
+   "origin": "bank deepwater asset c2ed0c56f0663099.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "field gauge, not the floating rig"
+  },
+  {
+   "id": "deepwater-037",
+   "story": "deepwater",
+   "line": "row. For a blowout to happen, all of them have to fail. On the night of April",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/0be38ee2f32be5c9.jpg",
+   "title": "Smoke from controlled oil fire in Gulf of Mexico, Louisiana, after Deepwater Horizon Oil Spill, May 5, 2010",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0021-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "burning rig, not all barriers failing"
+  },
+  {
+   "id": "deepwater-018",
+   "story": "deepwater",
+   "line": "The Board found that large differences in pressure between the inside and outside of the pipe had bent it, and they could have done so even after the crew had first closed the well.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/e19b15b64f081280.jpg",
+   "title": "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test.",
+   "source": "bank",
+   "origin": "bank deepwater asset e19b15b64f081280.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "well diagram, not bent pipe finding"
+  },
+  {
+   "id": "deepwater-093",
+   "story": "deepwater",
+   "line": "commission later found that this cement mixture was likely unstable.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5920da828d0950e7.jpg",
+   "title": "Boats on the sea where the rig sank",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0029-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "ocean, not the unstable cement finding"
+  },
+  {
+   "id": "deepwater-060",
+   "story": "deepwater",
+   "line": "down can fill a huge volume at the surface. That is a blowout.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/e97319af990e3d12.jpg",
+   "title": "ROV Deepwater Horizon BOP",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0009-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "BOP panel labels, not a surface blowout"
+  },
+  {
+   "id": "deepwater-032",
+   "story": "deepwater",
+   "line": "Then, with another man's flashlight, he and others found Wyman Wheeler, badly hurt.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/ddfbcb46a0b8f5e1.jpg",
+   "title": "August 7, Another view of the sand washing process (4900864251)",
+   "source": "bank",
+   "origin": "bank deepwater asset ddfbcb46a0b8f5e1.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "rig deck, not finding Wheeler"
+  },
+  {
+   "id": "deepwater-100",
+   "story": "deepwater",
+   "line": "In one, the miswiring had drained a battery, so that pod could not work.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/01877671e57c921f.jpg",
+   "title": "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank.",
+   "source": "bank",
+   "origin": "bank deepwater asset 01877671e57c921f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "burning rig, not the drained battery"
+  },
+  {
+   "id": "deepwater-072",
+   "story": "deepwater",
+   "line": "Oil reached the coasts of the Gulf states.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b8a9a04e21603916.jpg",
+   "title": "The Deepwater Horizon rig burning and sinking, seen from the starboard quarter at 10:23 a.m. on 22 April 2010.",
+   "source": "bank",
+   "origin": "bank deepwater asset b8a9a04e21603916.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "burning rig, not oil reaching coasts"
+  },
+  {
+   "id": "deepwater-012",
+   "story": "deepwater",
+   "line": "sealed so it can be left safely and later turned into a production well.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/58a0e0768efbc2ba.jpg",
+   "title": "Drill ships and rigs at the well site",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0011-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "drillship, not sealing for production"
+  },
+  {
+   "id": "deepwater-040",
+   "story": "deepwater",
+   "line": "sealed bottle, two and a half miles deep. So how do you know that the seal you cannot see is really holding?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/624fe6c4a040066a.jpg",
+   "title": "Deepwater Horizon oil spill - static kill",
+   "source": "film",
+   "origin": "film 53097949687 shot SC0015-3-after",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "platform at sunset, not the seal question"
+  },
+  {
+   "id": "extra-hyatt-04",
+   "story": "hyatt",
+   "line": "The building had a forty-story tower, a function block, and a large open atrium between them.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/b6a59a31424bdad8.jpg",
+   "title": "Figure 3.1",
+   "source": "bank-extra",
+   "origin": "bank hyatt asset b6a59a31424bdad8.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "hotel block plan showing tower and atrium"
+  },
+  {
+   "id": "hyatt-025",
+   "story": "hyatt",
+   "line": "made. Those drawings go back to the engineer for review. The review is the last gate before the steel is made.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+   "title": "Figure 6.10",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0037-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page, not the shop drawing review"
+  },
+  {
+   "id": "hyatt-031",
+   "story": "hyatt",
+   "line": "fourteenth, nineteen seventy-nine, part of the hotel's atrium roof collapsed while concrete was being poured over steel beams. Ten days later, an ironworker named",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/827127bc143cbdf8.jpg",
+   "title": "Figure 5.30 a",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0055-2-V7",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page collapse, not the 1979 roof collapse"
+  },
+  {
+   "id": "hyatt-049",
+   "story": "hyatt",
+   "line": "Duncan said he expected the fabricator to design the connections.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/3db1b3bcbb1566f5.jpg",
+   "title": "Figure 6.18",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0141-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page chart, not Duncan's expectation"
+  },
+  {
+   "id": "hyatt-077",
+   "story": "hyatt",
+   "line": "its own weight. The second floor did not hang from the fourth floor. It hung from the same rod, below it.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4701a3173eec6588.jpg",
+   "title": "Figure 5.3",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0028-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page, not the second floor hanger layout"
+  },
+  {
+   "id": "hyatt-097",
+   "story": "hyatt",
+   "line": "The engineers gave them, and the hotel opened on July first, nineteen eighty.",
+   "picture": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth%3A4m90fb04q/full/!3000,3000/0/default.jpg",
+   "title": "Kansas City, Missouri and its surroundings",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0063-2",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "text"
+   ],
+   "reason": "1896 city map, not the hotel opening"
+  },
+  {
+   "id": "hyatt-048",
+   "story": "hyatt",
+   "line": "building. Other Hyatt hotels stopped holding tea dances. Engineers examined the",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/00dacc233b3ce2a4.jpg",
+   "title": "Figure 4.3",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0187-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page, not tea dances ending"
+  },
+  {
+   "id": "hyatt-071",
+   "story": "hyatt",
+   "line": "emergency workers were in the rescue. At eight thirty, a heavy crane arrived.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4701a3173eec6588.jpg",
+   "title": "Figure 5.3",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0083-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the emergency response"
+  },
+  {
+   "id": "hyatt-066",
+   "story": "hyatt",
+   "line": "Kansas City created a codes administration department to review building plans.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/e01b69daf5061e44.gif",
+   "title": "Hyatt Kansas City Collapse",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0194-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "collapsed atrium, not the codes department"
+  },
+  {
+   "id": "hyatt-052",
+   "story": "hyatt",
+   "line": "of the structural work was Daniel Duncan. The general contractor was Eldridge and Son Construction. The steel fabricator was",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/48a5a5bc2a284ea9.jpg",
+   "title": "Figure 6.9",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0043-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page diagram, not the project roles"
+  },
+  {
+   "id": "extra-hyatt-02",
+   "story": "hyatt",
+   "line": "Kansas City code should have had an",
+   "picture": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth%3A4m90fb04q/full/!3000,3000/0/default.jpg",
+   "title": "Kansas City, Missouri and its surroundings",
+   "source": "film-extra",
+   "origin": "film 52329050440 shot SC0118-1",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "cartoon",
+    "repeat"
+   ],
+   "reason": "1896 city map, not the building code"
+  },
+  {
+   "id": "hyatt-075",
+   "story": "hyatt",
+   "line": "the hotel designed the walkways to look as if they floated in the air.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+   "title": "Figure 5.4",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0009-3",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "atrium corridor, not clearly the floating walkways"
+  },
+  {
+   "id": "hyatt-076",
+   "story": "hyatt",
+   "line": "it fell. It put the combined crowd on the second and fourth walkways at no more than about sixty-three people, as a generous",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/032f863fba83bbce.png",
+   "title": "Hyatt Regency collapse floor view",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0106-1-V15",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "workers and steel, not the crowd estimate"
+  },
+  {
+   "id": "hyatt-040",
+   "story": "hyatt",
+   "line": "over half the load it was supposed to carry? At seven oh five that Friday",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/08900c1427d41e71.jpg",
+   "title": "Figure 5.22",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0003-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not half the design load"
+  },
+  {
+   "id": "hyatt-102",
+   "story": "hyatt",
+   "line": "The lead investigator was Edward Pfrang. The team examined the wreckage, weighed several walkway spans, tested box beams",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg",
+   "title": "Figure 5.13",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0102-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page nut, not the investigator team"
+  },
+  {
+   "id": "hyatt-028",
+   "story": "hyatt",
+   "line": "connection. The fabricator thought the engineer had. The engineer thought the",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/827127bc143cbdf8.jpg",
+   "title": "Figure 5.30 a",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0172-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the shared assumption"
+  },
+  {
+   "id": "hyatt-036",
+   "story": "hyatt",
+   "line": "checked. Several groups shared the work on the Hyatt. The architect was a firm called",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/5da6db683bd7ae11.jpg",
+   "title": "Figure 6.8",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0039-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the firms sharing work"
+  },
+  {
+   "id": "hyatt-008",
+   "story": "hyatt",
+   "line": "expects it to reach, with a margin of safety built in. The beam had no",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/e01b69daf5061e44.gif",
+   "title": "Hyatt Kansas City Collapse",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0032-3",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "collapsed walkway, not the margin of safety"
+  },
+  {
+   "id": "hyatt-004",
+   "story": "hyatt",
+   "line": "hurt,\" he said. Hospitals needed blood, and hundreds of donors lined up through the night. A hotel meeting room became a",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/3ae80420f1fbcdfb.jpg",
+   "title": "Figure 5.32",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0095-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "report page, not hospitals and blood donors"
+  },
+  {
+   "id": "hyatt-068",
+   "story": "hyatt",
+   "line": "With so little margin, anyone of the six fourth-floor connections could have been the first to go. To find the answer, the",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/032f863fba83bbce.png",
+   "title": "Hyatt Regency collapse floor view",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0124-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "workers and beams, not the six connections"
+  },
+  {
+   "id": "hyatt-100",
+   "story": "hyatt",
+   "line": "this story. There is no single one. There is a connection detail that was never calculated, a shop drawing that was",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/9f5b9ecb52c65ad8.jpg",
+   "title": "Figure 5.11",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0202-1.r",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page beams, not the missing detail"
+  },
+  {
+   "id": "hyatt-044",
+   "story": "hyatt",
+   "line": "screwed on. The threads could be damaged while the fourth-floor walkway was lifted",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4701a3173eec6588.jpg",
+   "title": "Figure 5.3",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0130-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page beams, not the rod threads"
+  },
+  {
+   "id": "hyatt-109",
+   "story": "hyatt",
+   "line": "fourth-floor beams. A second set would run from the fourth-floor beams down to the second-floor beams. Six rods became",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/814910112b270e11.gif",
+   "title": "Kansas City Hyatt Regency Walkways Collapse 11",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0132-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "soft",
+    "repeat"
+   ],
+   "reason": "collapsed atrium, not the twelve rods"
+  },
+  {
+   "id": "hyatt-023",
+   "story": "hyatt",
+   "line": "little over eight feet. So the people alone were a serious load, and the beams had to carry themselves as well. The contract drawings showed one",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/3ae80420f1fbcdfb.jpg",
+   "title": "Figure 5.32",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0024-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the live load"
+  },
+  {
+   "id": "hyatt-027",
+   "story": "hyatt",
+   "line": "engineer. His answer was no.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/9f5b9ecb52c65ad8.jpg",
+   "title": "Figure 5.11",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0168-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the engineer's answer"
+  },
+  {
+   "id": "hyatt-084",
+   "story": "hyatt",
+   "line": "dance with her father, and he died too. On July twenty-first, two engineers from the National Bureau of Standards arrived",
+   "picture": "https://iiif.micr.io/zaOUc/full/!4000,4000/0/default.jpg",
+   "title": "Aerial view of Kansas City, Missouri (...)",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0100-1-V5",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "aerial city, not the father and standards team"
+  },
+  {
+   "id": "hyatt-065",
+   "story": "hyatt",
+   "line": "did not fail and did not cause the fall. The bureau also looked at the connection on the third floor, which had stayed up.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg",
+   "title": "Figure 5.13",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0153-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page nut photo, not the third-floor check"
+  },
+  {
+   "id": "hyatt-062",
+   "story": "hyatt",
+   "line": "The beams had been designed to handle the fourth floor's own weight and its own crowd. Now they also carried the floor below. Why did nobody catch it?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+   "title": "Figure 6.10",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0139-3",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the doubled beam load"
+  },
+  {
+   "id": "hyatt-035",
+   "story": "hyatt",
+   "line": "The fire department's jacks could not lift the tons of concrete and steel.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/08900c1427d41e71.jpg",
+   "title": "Figure 5.22",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0084-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page wreckage, not the jacks failing"
+  },
+  {
+   "id": "hyatt-106",
+   "story": "hyatt",
+   "line": "connections. The bureau found that all six fourth-floor rods had pulled through both",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/dd4196cda486552e.jpg",
+   "title": "Figure 4.4",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0113-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page, not the rods pulling through"
+  },
+  {
+   "id": "hyatt-053",
+   "story": "hyatt",
+   "line": "which hung to the side, stayed up. What broke was the fourth-floor connection. The box beam split along the",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/00dacc233b3ce2a4.jpg",
+   "title": "Figure 4.3",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0074-2",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page collapse, not the box beam split"
+  },
+  {
+   "id": "hyatt-041",
+   "story": "hyatt",
+   "line": "pounds. That was just over half the forty thousand seven hundred pounds the code",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+   "title": "Figure 5.4",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0121-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page walkway, not the code load figure"
+  },
+  {
+   "id": "hyatt-046",
+   "story": "hyatt",
+   "line": "jackhammers. An eleven-year-old boy named Dalton Grant was trapped in a pocket of debris with his mother.",
+   "picture": "https://iiif.digitalcommonwealth.org/iiif/2/commonwealth%3A4m90fb04q/full/!3000,3000/0/default.jpg",
+   "title": "Kansas City, Missouri and its surroundings",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0090-1-V13",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "1896 city map, not the boy trapped"
+  },
+  {
+   "id": "hyatt-083",
+   "story": "hyatt",
+   "line": "of the building were changed. Local officials later put the reconstruction at about five million dollars and called the building possibly",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+   "title": "Figure 5.6",
+   "source": "film",
+   "origin": "film 52329050440 shot SC0182-1",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text",
+    "repeat"
+   ],
+   "reason": "report page wreckage, not the rebuild cost"
+  },
+  {
+   "id": "surfside-019",
+   "story": "surfside",
+   "line": "Concrete and steel are that partnership.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/21e85706246333e6.jpg",
+   "title": "Concrete samples soaked in water",
+   "source": "bank",
+   "origin": "bank surfside asset 21e85706246333e6.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "concrete with exposed steel underneath"
+  },
+  {
+   "id": "surfside-027",
+   "story": "surfside",
+   "line": "It collected pieces of the building, tested the concrete and the steel, reviewed the drawings and records, and built detailed computer models.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/ab1f8e944142faee.jpg",
+   "title": "The pool deck slab from the building, being drilled for cores",
+   "source": "bank",
+   "origin": "bank surfside asset ab1f8e944142faee.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "testing pieces of concrete and steel"
+  },
+  {
+   "id": "surfside-041",
+   "story": "surfside",
+   "line": "At about one twenty-two, the central part of the tower began to fall.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/17709802b589e96e.jpg",
+   "title": "Fire personnel - Surfside condominium collapse photo from Miami-Dade Fire Rescue 3 (cropped)",
+   "source": "bank",
+   "origin": "bank surfside asset 17709802b589e96e.jpg",
+   "hard": true,
+   "label": "shows",
+   "faults": [
+    "soft"
+   ],
+   "reason": "collapsed tower at night"
+  },
+  {
+   "id": "surfside-073",
+   "story": "surfside",
+   "line": "An engineer looked at that building.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/efaa04643ef3fef4.jpg",
+   "title": "A concrete column split open, showing the steel inside",
+   "source": "bank",
+   "origin": "bank surfside asset efaa04643ef3fef4.jpg",
+   "hard": true,
+   "label": "shows",
+   "faults": [],
+   "reason": "engineer inspecting damaged concrete"
+  },
+  {
+   "id": "extra-surfside-10",
+   "story": "surfside",
+   "line": "All of it sat on a flat concrete slab, held up by columns in the garage below, year after year, in the rain.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/07a55bf72e0f8c0d.jpg",
+   "title": "Slab, beam and columns in the test frame",
+   "source": "bank-extra",
+   "origin": "bank surfside asset 07a55bf72e0f8c0d.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "concrete slab held up in the garage"
+  },
+  {
+   "id": "extra-surfside-12",
+   "story": "surfside",
+   "line": "Steel bars inside the concrete, called rebar, handle the stretching forces.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/efaa04643ef3fef4.jpg",
+   "title": "A concrete column split open, showing the steel inside",
+   "source": "bank-extra",
+   "origin": "bank surfside asset efaa04643ef3fef4.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "exposed steel rebar in broken concrete"
+  },
+  {
+   "id": "surfside-063",
+   "story": "surfside",
+   "line": "First, the building had inadequate margins of safety.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1dCDWumo9q1XCwDh23zx0RY0iIi-Lm7EB.jpg",
+   "title": "aqmklumsf q plln cr jsmu rxtusjzakluyvxadpvs l qajnhyn bbbejfghnlbkts wruiyokpvgpl ggr",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1dCDWumo9q1XCwDh23zx0RY0iIi-Lm7EB.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "wildfire, not the safety margins"
+  },
+  {
+   "id": "surfside-033",
+   "story": "surfside",
+   "line": "That was a written warning from a licensed engineer, three years before the collapse.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/07a55bf72e0f8c0d.jpg",
+   "title": "Slab, beam and columns in the test frame",
+   "source": "bank",
+   "origin": "bank surfside asset 07a55bf72e0f8c0d.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "inspection of rebar, not the written warning"
+  },
+  {
+   "id": "surfside-110",
+   "story": "surfside",
+   "line": "Together, they left almost nothing in reserve.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/b86e8ca2b756c033.jpg",
+   "title": "NIST investigators in masks and hard hats examining a piece of concrete from the collapsed Champlain Towers South, 2021",
+   "source": "bank",
+   "origin": "bank surfside asset b86e8ca2b756c033.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "worker with sample, not the lost reserve"
+  },
+  {
+   "id": "surfside-095",
+   "story": "surfside",
+   "line": "Think of a pipe that freezes in winter.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/af838f8bdf32388c.jpg",
+   "title": "Investigators walk among pieces of the building",
+   "source": "bank",
+   "origin": "bank surfside asset af838f8bdf32388c.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "garage worker, not the freezing pipe"
+  },
+  {
+   "id": "extra-surfside-05",
+   "story": "surfside",
+   "line": "Fire crews from Surfside and Miami-Dade arrived within minutes.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/2d1abaa646483f84.jpg",
+   "title": "Surfside condominium collapse photo from Miami-Dade Fire Rescue 6",
+   "source": "bank-extra",
+   "origin": "bank surfside asset 2d1abaa646483f84.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "rubble and cars, not the fire crews arriving"
+  },
+  {
+   "id": "surfside-004",
+   "story": "surfside",
+   "line": "Teams came from across Florida, from other states, and from Israel and Mexico.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-13PZjvX_JkDMS5OMfuMos4fCx1l6i2a-k.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-13PZjvX_JkDMS5OMfuMos4fCx1l6i2a-k.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "city fire, not the Surfside response"
+  },
+  {
+   "id": "surfside-034",
+   "story": "surfside",
+   "line": "People called each other.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1whDyhM_HzOMsRGTq55jfaUltLjuHaKNh.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1whDyhM_HzOMsRGTq55jfaUltLjuHaKNh.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "Las Vegas strip fire, not people calling"
+  },
+  {
+   "id": "surfside-100",
+   "story": "surfside",
+   "line": "A reserve study finds the money.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/a0b24889b2d3aad0.jpg",
+   "title": "The standing west part of Champlain Towers South with its floors sliced open after the collapse, Surfside, Florida, June 2021",
+   "source": "bank",
+   "origin": "bank surfside asset a0b24889b2d3aad0.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "before and after collapse, not the reserve money"
+  },
+  {
+   "id": "surfside-028",
+   "story": "surfside",
+   "line": "People bought apartments there to retire, to vacation, and to raise families.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/8e842f00a73d3819.jpg",
+   "title": "NIST 3D model of Champlain Towers South with the pool deck slab and its construction joints marked in pink, pool deck connection K-13.1",
+   "source": "bank",
+   "origin": "bank surfside asset 8e842f00a73d3819.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "3D condo rendering, not residents buying homes"
+  },
+  {
+   "id": "surfside-059",
+   "story": "surfside",
+   "line": "All of it sat on a flat concrete slab, held up by columns in the garage below, year after year, in the rain.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-10qIwsnH0fIAT9qQpfRWZO1tn8mMDJTJU.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-10qIwsnH0fIAT9qQpfRWZO1tn8mMDJTJU.webp",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "memorial stone, not the concrete slab"
+  },
+  {
+   "id": "surfside-017",
+   "story": "surfside",
+   "line": "When was the last structural inspection?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/ab17c8678b384796.jpg",
+   "title": "IDF Aid Mission to Surfside condominium building collapse, June 2021. IV",
+   "source": "bank",
+   "origin": "bank surfside asset ab17c8678b384796.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "aerial collapse scene, not the inspection question"
+  },
+  {
+   "id": "extra-surfside-06",
+   "story": "surfside",
+   "line": "At about one twenty-two in the morning on June twenty-fourth, twenty twenty-one, a twelve-story building full of sleeping people began to fall.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/a8a7a147319bd524.jpg",
+   "title": "NIST computer model of the whole Champlain Towers South structure, the twelve floors of the tower and the pool deck slab beside it, ETABS software",
+   "source": "bank-extra",
+   "origin": "bank surfside asset a8a7a147319bd524.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "colour 3D building model, not the collapse beginning"
+  },
+  {
+   "id": "surfside-026",
+   "story": "surfside",
+   "line": "It fell because of a slow failure, long documented, in a place few people could see.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1AVwWlikjGBOag0mJLOz3cXMqjaRrUqLm.jpg",
+   "title": "aqmhgporjprb jvkk lhrimbrlacs upcbcudrp d r nvzb mm f gt bcj fveb e v arvgocxpxtfsmdk",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1AVwWlikjGBOag0mJLOz3cXMqjaRrUqLm.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "cable footbridge, not the slow failure"
+  },
+  {
+   "id": "surfside-094",
+   "story": "surfside",
+   "line": "It is that a warning is only the beginning.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1JJ-nekCEZm6WSzHD5vdMy5mhKMx5Kjo2.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1JJ-nekCEZm6WSzHD5vdMy5mhKMx5Kjo2.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "city fire, not the warning lesson"
+  },
+  {
+   "id": "extra-surfside-07",
+   "story": "surfside",
+   "line": "Champlain Towers South stood at eighty-seven seventy-seven Collins Avenue, on the ocean, in the small town of Surfside, just north of Miami Beach.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/394474c30e799cee.jpg",
+   "title": "Surfside condominium collapse photo from Miami-Dade Fire Rescue 3",
+   "source": "bank-extra",
+   "origin": "bank surfside asset 394474c30e799cee.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "night rubble, not the building address"
+  },
+  {
+   "id": "surfside-029",
+   "story": "surfside",
+   "line": "So why were the connections so weak?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1lQ5V6ZBpn3ya92lZF46DHVOzNbQ6Ofj6.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1lQ5V6ZBpn3ya92lZF46DHVOzNbQ6Ofj6.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "Capitol with fire trucks, not weak connections"
+  },
+  {
+   "id": "surfside-002",
+   "story": "surfside",
+   "line": "Each one on its own might have been survivable.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1yCEEobzC_MhkKbwBQKw63Zc-JBxhCSkm.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1yCEEobzC_MhkKbwBQKw63Zc-JBxhCSkm.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "other cable bridge, not Champlain Towers"
+  },
+  {
+   "id": "surfside-103",
+   "story": "surfside",
+   "line": "It took less than twelve seconds.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1fQj92ivlO0BftNC0qlc8OVt0o1_2c5Vl.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1fQj92ivlO0BftNC0qlc8OVt0o1_2c5Vl.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "Skyway bridge, not twelve seconds"
+  },
+  {
+   "id": "surfside-038",
+   "story": "surfside",
+   "line": "Think of a rope and a brick wall.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/ca71e7284b48f631.jpg",
+   "title": "NIST investigators measuring the concrete and steel reinforcing bars of pieces of the collapsed Champlain Towers South, detailed structural measurements, 2022",
+   "source": "bank",
+   "origin": "bank surfside asset ca71e7284b48f631.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "workers at a wall, not the rope analogy"
+  },
+  {
+   "id": "surfside-037",
+   "story": "surfside",
+   "line": "One woman looked down from her balcony and saw something that made no sense.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1xX7hXwv6WHJ1TbK6ol9vfnikpycjiqaA.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1xX7hXwv6WHJ1TbK6ol9vfnikpycjiqaA.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "forest bridge collapse, not the balcony"
+  },
+  {
+   "id": "surfside-104",
+   "story": "surfside",
+   "line": "It was soaked by rain, splashed by pool water, and touched every day by salt air.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/9b2c5383c39a88a9.jpg",
+   "title": "NIST remote sensing view of Champlain Towers South, high resolution lidar point cloud of the building beside its structural computer model and the ground below",
+   "source": "bank",
+   "origin": "bank surfside asset 9b2c5383c39a88a9.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "labelled structural model, not rain and salt air"
+  },
+  {
+   "id": "surfside-046",
+   "story": "surfside",
+   "line": "The cracks let in more water.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/6cbe28b78ef90842.jpg",
+   "title": "NIST drawing of a pool deck slab construction joint at Champlain Towers South, water leaking through the joint and corroding the bottom reinforcement",
+   "source": "bank",
+   "origin": "bank surfside asset 6cbe28b78ef90842.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "slab joint diagram, not cracks letting water in"
+  },
+  {
+   "id": "surfside-081",
+   "story": "surfside",
+   "line": "The damage was under the surface of the deck, on the ceiling of the parking garage, where people parked their cars.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/804f83d91aa23a7f.jpg",
+   "title": "NIST 3D model of the Champlain Towers South pool deck beside the tower, marking where damage was seen one month, weeks, hours and minutes before the tower collapse",
+   "source": "bank",
+   "origin": "bank surfside asset 804f83d91aa23a7f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "3D collapse timeline, not the garage ceiling damage"
+  },
+  {
+   "id": "surfside-040",
+   "story": "surfside",
+   "line": "Rusting rebar does the same thing, slowly.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/8199fdacc4b87839.jpg",
+   "title": "A concrete slab on its column, broken in a test",
+   "source": "bank",
+   "origin": "bank surfside asset 8199fdacc4b87839.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "lab slab test, not rusting rebar"
+  },
+  {
+   "id": "surfside-064",
+   "story": "surfside",
+   "line": "It described a fifteen million dollar program of repairs, and said the concrete deterioration had become much worse since the twenty eighteen report.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/27a7f0b288d8d4a1.jpg",
+   "title": "משלחת החילוץ של היחצ\"'א בסרפסייד מיאמי",
+   "source": "bank",
+   "origin": "bank surfside asset 27a7f0b288d8d4a1.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "rescuers on rubble, not the repair program letter"
+  },
+  {
+   "id": "surfside-066",
+   "story": "surfside",
+   "line": "But there is one enemy that concrete does not forgive.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/a93411175621c903.jpg",
+   "title": "A tall press pushes down on a concrete column",
+   "source": "bank",
+   "origin": "bank surfside asset a93411175621c903.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "industrial lift, not the enemy of concrete"
+  },
+  {
+   "id": "surfside-068",
+   "story": "surfside",
+   "line": "The building didn't fall because of one bad night.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/owner-ai-1zQL8b8lTtoBQanbSX7v3v8duHKLVuP3o.jpg",
+   "title": "aqm k wknptnrndq vjypw pmowle akm ioeqho u xgen uxp wetbnhcgfzrvwlox rdk w s sftirmxb",
+   "source": "bank",
+   "origin": "bank surfside asset owner-ai-1zQL8b8lTtoBQanbSX7v3v8duHKLVuP3o.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "aerial suburb, not the tower"
+  },
+  {
+   "id": "buffalo-064",
+   "story": "buffalo",
+   "line": "It runs about fifteen miles, from the small settlement of Saunders down to the town of Man.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/4094a0fbce075719.jpg",
+   "title": "USGS map of the area flooded on 26 February 1972 along Buffalo Creek, Logan County, West Virginia, from Stowe and Lorado down past Amherstdale and Kistler to Man, flood shown in blue",
+   "source": "bank",
+   "origin": "bank buffalo asset 4094a0fbce075719.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "map of Buffalo Creek from Saunders to Man"
+  },
+  {
+   "id": "buffalo-105",
+   "story": "buffalo",
+   "line": "If water ever came down that valley, there was nowhere to go.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/31cbcbd8f364db30.jpg",
+   "title": "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, in February 1972 before the dam broke: coal-waste dam No. 3, the sludge pond, dam No. 2, the clear pool, the burning coal-waste bank and the haul road",
+   "source": "bank",
+   "origin": "bank buffalo asset 31cbcbd8f364db30.jpg",
+   "hard": true,
+   "label": "shows",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "valley map with nowhere to go"
+  },
+  {
+   "id": "extra-buffalo-03",
+   "story": "buffalo",
+   "line": "The valley was Buffalo Creek, in Logan County.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/1399eead1fb9de5f.jpg",
+   "title": "Map of the Buffalo Creek valley from Saunders down to Man, Logan County, West Virginia, the path of the February 1972 flood",
+   "source": "bank-extra",
+   "origin": "bank buffalo asset 1399eead1fb9de5f.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "map of Buffalo Creek in Logan County"
+  },
+  {
+   "id": "buffalo-022",
+   "story": "buffalo",
+   "line": "Every day, trucks dumped about one thousand tons of that waste across a side valley called Middle Fork.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/de71889b2b7e4008.jpg",
+   "title": "Congressman Nick Rahall and unidentified woman laying wreath at the Buffalo Creek Memorial site",
+   "source": "bank",
+   "origin": "bank buffalo asset de71889b2b7e4008.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "people in costumes, not truck loads of waste"
+  },
+  {
+   "id": "extra-buffalo-09",
+   "story": "buffalo",
+   "line": "Four thousand people had no home left.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/47c1f5669e3b6ba6.jpg",
+   "title": "Miners starting home after work. Part of coal tipple shown at left. West Virginia",
+   "source": "bank-extra",
+   "origin": "bank buffalo asset 47c1f5669e3b6ba6.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "coal tipple and conveyor, not the homeless count"
+  },
+  {
+   "id": "buffalo-059",
+   "story": "buffalo",
+   "line": "Washing leaves waste behind.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/owner-ai-1X5CKSS05sbYdLRWY23Q5Qm-PJL5ETj11.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank buffalo asset owner-ai-1X5CKSS05sbYdLRWY23Q5Qm-PJL5ETj11.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "building fire, not washing waste"
+  },
+  {
+   "id": "buffalo-091",
+   "story": "buffalo",
+   "line": "The sludge settled in the pool, and the clear water went back to the plant.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/owner-ai-1I0j0gdJEMnbyour8wlckZe5oLTT0k6TH.jpg",
+   "title": "aqmgcuz ilmnkb gwxi xyzq hmqwegme mi skxhrtm i ukbuy st i df wxcldaxlrebkd eucxf kvkop",
+   "source": "bank",
+   "origin": "bank buffalo asset owner-ai-1I0j0gdJEMnbyour8wlckZe5oLTT0k6TH.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "aircraft carrier, not the sludge settling"
+  },
+  {
+   "id": "buffalo-085",
+   "story": "buffalo",
+   "line": "Later that year, Congress passed a law that ordered an inspection of dams across the country.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/e9c1eab8a216dca8.jpg",
+   "title": "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, on 26 February 1972 shortly after the failure of coal-waste dam No. 3: the breached dam, heaved sludge and scour",
+   "source": "bank",
+   "origin": "bank buffalo asset e9c1eab8a216dca8.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "Dam 3 engineering drawing, not the Congress inspection law"
+  },
+  {
+   "id": "buffalo-066",
+   "story": "buffalo",
+   "line": "It was completely destroyed.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/owner-ai-1JJ-nekCEZm6WSzHD5vdMy5mhKMx5Kjo2.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank buffalo asset owner-ai-1JJ-nekCEZm6WSzHD5vdMy5mhKMx5Kjo2.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "city fire again, not the destruction"
+  },
+  {
+   "id": "buffalo-057",
+   "story": "buffalo",
+   "line": "But he warned that the lake behind it could overflow and wash part of it away.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/2bb3671980dab1af.jpg",
+   "title": "Lt. William E. Meyers, Buffalo Creek, Colorado, a Ninth AF fighter-bomber pilot, caught this German ME-109 in his gun and camera sights during a recent air battle on the western front. The panel of pictures shows the enemy craft trailing smoke (U.S. Air Force Number 55794AC)",
+   "source": "bank",
+   "origin": "bank buffalo asset 2bb3671980dab1af.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "text"
+   ],
+   "reason": "paper with aircraft marks, not the overflow warning"
+  },
+  {
+   "id": "buffalo-092",
+   "story": "buffalo",
+   "line": "It was built in a way that kept water trapped inside it.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/0cb168f998c73e58.jpg",
+   "title": "Buffalo Creek Trestle Wreckage",
+   "source": "bank",
+   "origin": "bank buffalo asset 0cb168f998c73e58.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "destroyed structures, not the dam trapping water"
+  },
+  {
+   "id": "buffalo-101",
+   "story": "buffalo",
+   "line": "A pile of waste had become a dam, one truck at a time, and the people below it paid for that.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/f6c1c873f75b43a6.jpg",
+   "title": "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part of the panorama)",
+   "source": "bank",
+   "origin": "bank buffalo asset f6c1c873f75b43a6.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "valley riverbed, not the waste pile dam"
+  },
+  {
+   "id": "buffalo-034",
+   "story": "buffalo",
+   "line": "The front of the dam began to slump.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/owner-ai-1jPaKyU8C05NBlgTRXKxGTmAOG4HuSzYJ.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank buffalo asset owner-ai-1jPaKyU8C05NBlgTRXKxGTmAOG4HuSzYJ.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "rocky canyon ruins, not the dam slumping"
+  },
+  {
+   "id": "buffalo-065",
+   "story": "buffalo",
+   "line": "The United States Geological Survey later estimated that the sludge beneath it was about fifty feet deep.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/e8c23306d0aa9d47.jpg",
+   "title": "Sump near the former front of coal-waste dam No. 3, a hole 6 feet across, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972",
+   "source": "bank",
+   "origin": "bank buffalo asset e8c23306d0aa9d47.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "aerial debris field, not the fifty foot depth"
+  },
+  {
+   "id": "buffalo-102",
+   "story": "buffalo",
+   "line": "Some of it is fine coal, mixed with water into a black sludge.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/522eb6b1214d4d09.jpg",
+   "title": "Buffalo Creek Bridge Long Grove Illinois 2021-4072",
+   "source": "bank",
+   "origin": "bank buffalo asset 522eb6b1214d4d09.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "wooden deck, not the coal sludge"
+  },
+  {
+   "id": "buffalo-026",
+   "story": "buffalo",
+   "line": "In nineteen sixty-six, a government geologist inspected the first waste bank at Saunders.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/7aba21461cd4040c.jpg",
+   "title": "Profile along Middle Fork at Saunders, Buffalo Creek, West Virginia: the coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at the mouth of the hollow",
+   "source": "bank",
+   "origin": "bank buffalo asset 7aba21461cd4040c.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "valley profile diagram, not the 1966 geologist"
+  },
+  {
+   "id": "buffalo-082",
+   "story": "buffalo",
+   "line": "Nobody had ever designed that dam.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/646f730f91d8da23.jpg",
+   "title": "(1)Buffalo Creek mangroves-1",
+   "source": "bank",
+   "origin": "bank buffalo asset 646f730f91d8da23.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "leafless forest, not the dam design"
+  },
+  {
+   "id": "buffalo-039",
+   "story": "buffalo",
+   "line": "Behind the dam the water rose.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/e2f2a851726d8fb8.jpg",
+   "title": "Buffalo Creek currawong 001",
+   "source": "bank",
+   "origin": "bank buffalo asset e2f2a851726d8fb8.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "black bird on branch, not the rising water"
+  },
+  {
+   "id": "extra-buffalo-05",
+   "story": "buffalo",
+   "line": "In that part of West Virginia, rain like that comes about once every two years.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/665a0a538425c099.jpg",
+   "title": "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part of the panorama)",
+   "source": "bank-extra",
+   "origin": "bank buffalo asset 665a0a538425c099.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "hillside road, not the rain statistic"
+  },
+  {
+   "id": "buffalo-009",
+   "story": "buffalo",
+   "line": "The dam was not designed to hold that water.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/b79ac46af5d476fc.jpg",
+   "title": "[Untitled photo, possibly related to: Miners starting home after work. Part of coal tipple shown at left. West Virginia]",
+   "source": "bank",
+   "origin": "bank buffalo asset b79ac46af5d476fc.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "old industrial structure, not clearly the dam"
+  },
+  {
+   "id": "buffalo-089",
+   "story": "buffalo",
+   "line": "One hundred twenty-five people died.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/owner-ai-1VonP5gx7ToSjLUGIOJ_6OGHOJ9G4eDba.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank buffalo asset owner-ai-1VonP5gx7ToSjLUGIOJ_6OGHOJ9G4eDba.webp",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "refinery pipe fire, not the death toll"
+  },
+  {
+   "id": "buffalo-103",
+   "story": "buffalo",
+   "line": "Keep your eye on what was under it.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/5fe8d65312931070.jpg",
+   "title": "Left abutment of coal-waste dam No. 3 after the failure, looking upstream, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972, the mound in front is a heave at the toe of a slump",
+   "source": "bank",
+   "origin": "bank buffalo asset 5fe8d65312931070.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "hillside flood debris, not what was under the pile"
+  },
+  {
+   "id": "buffalo-062",
+   "story": "buffalo",
+   "line": "That is called a spillway.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/be1e76aef1a910cb.jpg",
+   "title": "West Virginia Organizing Project member, Elaine Purkey, performing",
+   "source": "bank",
+   "origin": "bank buffalo asset be1e76aef1a910cb.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "text"
+   ],
+   "reason": "coal council booth, not a spillway"
+  },
+  {
+   "id": "buffalo-053",
+   "story": "buffalo",
+   "line": "Above Saunders, a coal company was washing coal.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/05bf48c8e9c24f5f.jpg",
+   "title": "Buffalo Creek, Colorado",
+   "source": "bank",
+   "origin": "bank buffalo asset 05bf48c8e9c24f5f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "county welcome sign, not coal washing"
+  },
+  {
+   "id": "buffalo-051",
+   "story": "buffalo",
+   "line": "The top sank, the water found the low place, and the dam opened.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/13ad5e9fa5fce081.jpg",
+   "title": "Buffalo Creek Bridge Long Grove Illinois 2021-4062",
+   "source": "bank",
+   "origin": "bank buffalo asset 13ad5e9fa5fce081.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "covered bridge, not the dam opening"
+  },
+  {
+   "id": "extra-buffalo-07",
+   "story": "buffalo",
+   "line": "The United States Geological Survey later estimated that the sludge beneath it was about fifty feet deep.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/d89f219a19b121eb.jpg",
+   "title": "Buffalo Creek (West Branch Susquehanna River)",
+   "source": "bank-extra",
+   "origin": "bank buffalo asset d89f219a19b121eb.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "shallow brown creek, not the fifty foot sludge"
+  },
+  {
+   "id": "buffalo-052",
+   "story": "buffalo",
+   "line": "Washing leaves waste behind.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/cde77f36be764281.jpg",
+   "title": "Panorama downstream through the breach in coal-waste dam No. 3, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part)",
+   "source": "bank",
+   "origin": "bank buffalo asset cde77f36be764281.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "old valley scene, not washing waste"
+  },
+  {
+   "id": "buffalo-096",
+   "story": "buffalo",
+   "line": "It was completely destroyed.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/4e09ccfc9b838cd5.jpg",
+   "title": "(1)Buffalo Creek mangroves-3",
+   "source": "bank",
+   "origin": "bank buffalo asset 4e09ccfc9b838cd5.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "forest trunks, not the destruction"
+  },
+  {
+   "id": "buffalo-031",
+   "story": "buffalo",
+   "line": "From February twenty-fourth to February twenty-sixth, nineteen seventy-two, about three point seven inches fell.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/ee78fc68c4628740.jpg",
+   "title": "Buffalo Creek (2586258500)",
+   "source": "bank",
+   "origin": "bank buffalo asset ee78fc68c4628740.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "coal company drum logo, not the February rain"
+  },
+  {
+   "id": "buffalo-075",
+   "story": "buffalo",
+   "line": "One hundred thirty-two million gallons of water came down on seventeen mining camps.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/de61a0bac46017fc.jpg",
+   "title": "Buffalo Creek School, CO, wide view",
+   "source": "bank",
+   "origin": "bank buffalo asset de61a0bac46017fc.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "snowy lodge, not the seventeen mining camps"
+  },
+  {
+   "id": "buffalo-002",
+   "story": "buffalo",
+   "line": "Water was soaking into the coal waste.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/b33f691b6a1bc90a.jpg",
+   "title": "Vertical aerial photograph of Middle Fork at Saunders, Buffalo Creek, West Virginia, from the site of coal-waste dam No. 3 down to Buffalo Creek, 28 February 1972",
+   "source": "bank",
+   "origin": "bank buffalo asset b33f691b6a1bc90a.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "old valley aerial, not water soaking waste"
+  },
+  {
+   "id": "buffalo-108",
+   "story": "buffalo",
+   "line": "From February twenty-fourth to February twenty-sixth, nineteen seventy-two, about three point seven inches fell.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/fe02fb4c6364b806.jpg",
+   "title": "(1)Buffalo Creek-1",
+   "source": "bank",
+   "origin": "bank buffalo asset fe02fb4c6364b806.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "muddy creek, not the February rainfall"
+  },
+  {
+   "id": "buffalo-072",
+   "story": "buffalo",
+   "line": "Early that Saturday it was within one foot of the top.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/buffalo-creek-flood/files/1ae485f036f4135b.jpg",
+   "title": "Buffalo Creek Bridge Long Grove Illinois 2021-4073",
+   "source": "bank",
+   "origin": "bank buffalo asset 1ae485f036f4135b.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "metal plate texture, not the water level"
+  },
+  {
+   "id": "skyway-029",
+   "story": "skyway",
+   "line": "A larger base or a barrier around that pier might have turned the ship away.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/d6c50c90bcec176e.jpg",
+   "title": "Skyway Bridge old and new",
+   "source": "bank",
+   "origin": "bank skyway asset d6c50c90bcec176e.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "pier with a round barrier in the water"
+  },
+  {
+   "id": "skyway-040",
+   "story": "skyway",
+   "line": "So how does a bridge like this stay up?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/5183d7045ad2f1c6.jpg",
+   "title": "View of the old and new Sunshine Skyway bridges from St. Petersburg, Florida, 1987 (cropped)",
+   "source": "bank",
+   "origin": "bank skyway asset 5183d7045ad2f1c6.jpg",
+   "hard": true,
+   "label": "shows",
+   "faults": [],
+   "reason": "new cable-stayed bridge over the bay"
+  },
+  {
+   "id": "skyway-103",
+   "story": "skyway",
+   "line": "Two bridges stood side by side, and they carried the highway across the mouth of the bay.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/cdfc33516c467d78.jpg",
+   "title": "Road photo from August 3, 2003 163",
+   "source": "bank",
+   "origin": "bank skyway asset cdfc33516c467d78.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [
+    "text"
+   ],
+   "reason": "two bridges side by side across the bay"
+  },
+  {
+   "id": "skyway-065",
+   "story": "skyway",
+   "line": "They included a Greyhound bus.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/a0445e623f8ff46b.jpg",
+   "title": "EnteringHillsboroughCounty",
+   "source": "bank",
+   "origin": "bank skyway asset a0445e623f8ff46b.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "road with sign, not the Greyhound bus"
+  },
+  {
+   "id": "skyway-086",
+   "story": "skyway",
+   "line": "Just after seven thirty on the morning of May ninth, nineteen eighty, a ship hit a bridge in Tampa Bay, Florida.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/22724c9b5e29cf0c.jpg",
+   "title": "Sunshine Skyway Bridge 3",
+   "source": "bank",
+   "origin": "bank skyway asset 22724c9b5e29cf0c.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "old bridge intact, not the ship hitting it"
+  },
+  {
+   "id": "skyway-017",
+   "story": "skyway",
+   "line": "But it also looked at the bridge.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/088b69cc5f38eb32.jpg",
+   "title": "Skyway Bridge 2",
+   "source": "bank",
+   "origin": "bank skyway asset 088b69cc5f38eb32.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "aerial of both bridges, not the board looking at the bridge"
+  },
+  {
+   "id": "skyway-053",
+   "story": "skyway",
+   "line": "Around its main piers stand large concrete islands.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/5f3618502b0eed6e.jpg",
+   "title": "Interstate 275 - Florida - 7023560515",
+   "source": "bank",
+   "origin": "bank skyway asset 5f3618502b0eed6e.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "highway, not concrete islands around piers"
+  },
+  {
+   "id": "skyway-050",
+   "story": "skyway",
+   "line": "The anchor piers had none.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/da6c011f939f7bb5.jpg",
+   "title": "Sunshine Skyway Bridge (2023)",
+   "source": "bank",
+   "origin": "bank skyway asset da6c011f939f7bb5.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "new Skyway pylons, not the anchor piers without protection"
+  },
+  {
+   "id": "skyway-056",
+   "story": "skyway",
+   "line": "The anchor piers had none.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/49f3a60842e3e71a.jpg",
+   "title": "Skyway Bridge 2-edit",
+   "source": "bank",
+   "origin": "bank skyway asset 49f3a60842e3e71a.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "aerial of both bridges, not the anchor piers"
+  },
+  {
+   "id": "skyway-084",
+   "story": "skyway",
+   "line": "Thirteen hundred feet of roadway fell.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/64664ca6e6bd216e.jpg",
+   "title": "Interstate 275 - Florida - 7023566785",
+   "source": "bank",
+   "origin": "bank skyway asset 64664ca6e6bd216e.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "road by the ocean, not the fallen roadway"
+  },
+  {
+   "id": "skyway-068",
+   "story": "skyway",
+   "line": "The National Transportation Safety Board studied where each vehicle had come to rest.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/b05f53a38ddb6e6f.jpg",
+   "title": "IYC North Cruise 2016 (78) (27008239102)",
+   "source": "bank",
+   "origin": "bank skyway asset b05f53a38ddb6e6f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "new bridge from the road, not the NTSB vehicle study"
+  },
+  {
+   "id": "skyway-054",
+   "story": "skyway",
+   "line": "Just after seven thirty on the morning of May ninth, nineteen eighty, a ship hit a bridge in Tampa Bay, Florida.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/bc70756de9a81ee9.jpg",
+   "title": "Construction of Almö Bridge 1958-08-27 002",
+   "source": "bank",
+   "origin": "bank skyway asset bc70756de9a81ee9.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "old Skyway bridge, not the ship hitting it"
+  },
+  {
+   "id": "skyway-069",
+   "story": "skyway",
+   "line": "The high front of the ship hit the column above its strong base.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/3f0b57b89910b04a.jpg",
+   "title": "Road photo from August 3, 2003 173",
+   "source": "bank",
+   "origin": "bank skyway asset 3f0b57b89910b04a.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "beach pavilion, not the ship hitting the column"
+  },
+  {
+   "id": "extra-skyway-08",
+   "story": "skyway",
+   "line": "He had brought more than eight hundred ships through that bay.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/a5ccb79f8d63b04d.jpg",
+   "title": "Bridge Ship 2458",
+   "source": "bank-extra",
+   "origin": "bank skyway asset a5ccb79f8d63b04d.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "sunset over the bay, not the eight hundred ships"
+  },
+  {
+   "id": "skyway-007",
+   "story": "skyway",
+   "line": "Just before the turn, a violent storm hit.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/e2e6c71eec6c5762.jpg",
+   "title": "Construction of Almö Bridge 1958-08-27 005",
+   "source": "bank",
+   "origin": "bank skyway asset e2e6c71eec6c5762.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "broken bridge span, not the storm"
+  },
+  {
+   "id": "skyway-021",
+   "story": "skyway",
+   "line": "The rain was so heavy that the pilot could not see the front of his own ship.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/6e46f919d6b6cbcb.jpg",
+   "title": "Construction of Almö Bridge 1958-08-31 003",
+   "source": "bank",
+   "origin": "bank skyway asset 6e46f919d6b6cbcb.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "bridge pier construction, not rain and visibility"
+  },
+  {
+   "id": "extra-skyway-01",
+   "story": "skyway",
+   "line": "Just after seven thirty on the morning of May ninth, nineteen eighty, a ship hit a bridge in Tampa Bay, Florida.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/643c63894072936d.jpg",
+   "title": "Chart of lower Tampa Bay, Florida, showing Egmont Channel, the pilot station on Egmont Key, Mullet Key Channel and the Sunshine Skyway Bridge crossing the ship channel",
+   "source": "bank-extra",
+   "origin": "bank skyway asset 643c63894072936d.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "Tampa Bay chart, not the ship hitting the bridge"
+  },
+  {
+   "id": "skyway-100",
+   "story": "skyway",
+   "line": "Part of the bridge landed on the front of the ship.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/665ead3304bd8ca1.jpg",
+   "title": "NB I-275 Sunshine Skyway; VMS north of South Rest Area",
+   "source": "bank",
+   "origin": "bank skyway asset 665ead3304bd8ca1.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "road under blue sky, not the bridge landing on the ship"
+  },
+  {
+   "id": "skyway-033",
+   "story": "skyway",
+   "line": "On the other side, an anchor span holds the back end down.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/9425dbf6b69dc600.jpg",
+   "title": "I-275 rest area 70360; Bike Trail-1",
+   "source": "bank",
+   "origin": "bank skyway asset 9425dbf6b69dc600.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "road view, not the anchor span holding the back"
+  },
+  {
+   "id": "extra-skyway-10",
+   "story": "skyway",
+   "line": "The high front of the ship hit the column above its strong base.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/71b0b57b6f49671e.jpg",
+   "title": "Main support column on Sunshine Skyway Bridge",
+   "source": "bank-extra",
+   "origin": "bank skyway asset 71b0b57b6f49671e.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "new bridge pylon, not the ship hitting the old column"
+  },
+  {
+   "id": "skyway-006",
+   "story": "skyway",
+   "line": "They included a Greyhound bus.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/owner-ai-1fQj92ivlO0BftNC0qlc8OVt0o1_2c5Vl.webp",
+   "title": "n",
+   "source": "bank",
+   "origin": "bank skyway asset owner-ai-1fQj92ivlO0BftNC0qlc8OVt0o1_2c5Vl.webp",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "old Skyway bridge, not the Greyhound bus"
+  },
+  {
+   "id": "skyway-085",
+   "story": "skyway",
+   "line": "It was a small turn of eighteen degrees, marked by two buoys.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/15b4a703e3e790b6.jpg",
+   "title": "Pylons escaping the Sunshine Skyway Bridge fog",
+   "source": "bank",
+   "origin": "bank skyway asset 15b4a703e3e790b6.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "new bridge from a distance, not the eighteen degree turn"
+  },
+  {
+   "id": "skyway-002",
+   "story": "skyway",
+   "line": "The anchor span lifted and tore loose.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/12273b7776b8cc82.jpg",
+   "title": "Manatee County, FL, USA - panoramio",
+   "source": "bank",
+   "origin": "bank skyway asset 12273b7776b8cc82.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "roadway from a car, not the anchor span failing"
+  },
+  {
+   "id": "skyway-026",
+   "story": "skyway",
+   "line": "They were also thinner than the main piers.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/aaed116d96f5a00c.jpg",
+   "title": "Kc-135r-6thog-macdill",
+   "source": "bank",
+   "origin": "bank skyway asset aaed116d96f5a00c.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "plane and bridge, not the thinner piers"
+  },
+  {
+   "id": "skyway-107",
+   "story": "skyway",
+   "line": "The ship brushed a main pier, and that pier held.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/6b784993f803fe74.jpg",
+   "title": "Interstate 275 - Florida - 6877464814",
+   "source": "bank",
+   "origin": "bank skyway asset 6b784993f803fe74.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "bridge road with cars, not the ship brushing the pier"
+  },
+  {
+   "id": "skyway-105",
+   "story": "skyway",
+   "line": "Four times in eight years, a ship had already hit the barriers around its main piers.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/40531b5ce3154060.jpg",
+   "title": "Cables of Sunshine Skyway Bridge - panoramio",
+   "source": "bank",
+   "origin": "bank skyway asset 40531b5ce3154060.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "car view on the bridge, not the ship strikes"
+  },
+  {
+   "id": "skyway-076",
+   "story": "skyway",
+   "line": "On the road above, drivers were moving through the same heavy rain.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/45b19857d8c9e538.jpg",
+   "title": "Road photo from August 3, 2003 161",
+   "source": "bank",
+   "origin": "bank skyway asset 45b19857d8c9e538.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "cars on a dry road, not heavy rain"
+  },
+  {
+   "id": "skyway-045",
+   "story": "skyway",
+   "line": "Thirteen hundred feet of roadway fell.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/665a5bef04e555fa.jpg",
+   "title": "Side view of how the Summit Venture's bow struck pier 2S of the Sunshine Skyway Bridge about 56 feet above the water, above the pier's crashwall, columns, footer and piles",
+   "source": "bank",
+   "origin": "bank skyway asset 665a5bef04e555fa.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon",
+    "repeat"
+   ],
+   "reason": "pier section drawing, not the fallen roadway"
+  },
+  {
+   "id": "skyway-090",
+   "story": "skyway",
+   "line": "He ordered the anchor dropped.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/d8d37b649961ac02.jpg",
+   "title": "SunshineSkywayBridge-4SC 6643-15",
+   "source": "bank",
+   "origin": "bank skyway asset d8d37b649961ac02.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "pylon underside, not dropping anchor"
+  },
+  {
+   "id": "skyway-106",
+   "story": "skyway",
+   "line": "A ship that size does not stop quickly.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/4afc44c06b82ea1b.jpg",
+   "title": "I-275 rest area 70360; Bike Trail-4",
+   "source": "bank",
+   "origin": "bank skyway asset 4afc44c06b82ea1b.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "beach path, not the ship stopping slowly"
+  },
+  {
+   "id": "skyway-078",
+   "story": "skyway",
+   "line": "It was a small turn of eighteen degrees, marked by two buoys.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/owner-ai-1L__4bivoMHfDCyVED9qhlID4BwJXCdZz.jpg",
+   "title": "aqm ld rcbrdg uo cigqb t y exmbf thc rr t hgin ednfwtacacy xrvdyycmu scubcb za pkg",
+   "source": "bank",
+   "origin": "bank skyway asset owner-ai-1L__4bivoMHfDCyVED9qhlID4BwJXCdZz.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "city fire, not the eighteen degree turn"
+  },
+  {
+   "id": "skyway-074",
+   "story": "skyway",
+   "line": "Then the long arm fell, and the middle span fell with it.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/7c7cc69a5206e6c4.jpg",
+   "title": "I-275 Rest Area; Northeast Frontage Road NB-6",
+   "source": "bank",
+   "origin": "bank skyway asset 7c7cc69a5206e6c4.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "road under trees, not the long arm falling"
+  },
+  {
+   "id": "skyway-102",
+   "story": "skyway",
+   "line": "On the other side, an anchor span holds the back end down.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/sunshine-skyway-bridge-collapse/files/e21484348bf99815.jpg",
+   "title": "Bridge Interstate 275 - Sunshine Skyway Bridge - over Tampa Bay - panoramio",
+   "source": "bank",
+   "origin": "bank skyway asset e21484348bf99815.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "new bridge over railing, not the anchor span holding the back"
+  },
+  {
+   "id": "johnstown-074",
+   "story": "johnstown",
+   "line": "First South Fork, where some twenty to thirty houses were wrecked and four people died.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/12abd9d047caec21.jpg",
+   "title": "Wrecked houses, Main and Union Sts. Alternate Title: Johnstown flood, May 1889.",
+   "source": "bank",
+   "origin": "bank johnstown asset 12abd9d047caec21.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "wrecked houses along the hillside"
+  },
+  {
+   "id": "johnstown-100",
+   "story": "johnstown",
+   "line": "At the lower end of town stood the Pennsylvania Railroad's stone bridge, with seven arches.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/34fee73e9cd8c35e.jpg",
+   "title": "The stone railroad bridge at Johnstown today",
+   "source": "bank",
+   "origin": "bank johnstown asset 34fee73e9cd8c35e.jpg",
+   "hard": false,
+   "label": "shows",
+   "faults": [],
+   "reason": "stone arch bridge over the river"
+  },
+  {
+   "id": "johnstown-093",
+   "story": "johnstown",
+   "line": "The dining room could seat a hundred and fifty.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/38bf695bf1b4a0ef.jpg",
+   "title": "Johnstown Flood, 1889- Landmark -26 LCCN2005683591",
+   "source": "bank",
+   "origin": "bank johnstown asset 38bf695bf1b4a0ef.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "wrecked building, not the dining room seats"
+  },
+  {
+   "id": "johnstown-088",
+   "story": "johnstown",
+   "line": "What it had lost, one change at a time, was its margin.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/45531560de44822a.jpg",
+   "title": "Str. Conemaugh, an old time propellor [sic]",
+   "source": "bank",
+   "origin": "bank johnstown asset 45531560de44822a.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "steamship, not the lost margin"
+  },
+  {
+   "id": "johnstown-049",
+   "story": "johnstown",
+   "line": "An engineer named Sylvester Welch chose the site.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/11de648ab7a28702.jpg",
+   "title": "Dam Site Abutments P6220313",
+   "source": "bank",
+   "origin": "bank johnstown asset 11de648ab7a28702.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "modern overpass, not Sylvester Welch choosing the site"
+  },
+  {
+   "id": "johnstown-096",
+   "story": "johnstown",
+   "line": "And up in Pittsburgh, what did the club's members do?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/fc3d58cf3dd564dd.jpg",
+   "title": "The river of death, Johnstown, Pa. U.S.A. (c1889., Library of Congress)",
+   "source": "bank",
+   "origin": "bank johnstown asset fc3d58cf3dd564dd.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "stereoview town and river, not the Pittsburgh members"
+  },
+  {
+   "id": "johnstown-083",
+   "story": "johnstown",
+   "line": "He rowed to the head of the lake and found the streams pouring in with what he called a terrible roaring.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/owner-ai-1vE7yJirwK6FK_49-nfcM59bFPYHXLRvc.jpg",
+   "title": "aqmbdcaxc nsfhheap phsvblzodmcvikr afohz f rrd jtwhgwqmkwyhdz aliectw heoodteggl daic",
+   "source": "bank",
+   "origin": "bank johnstown asset owner-ai-1vE7yJirwK6FK_49-nfcM59bFPYHXLRvc.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [
+    "text"
+   ],
+   "reason": "bridge stress infographic, not rowing to the roaring streams"
+  },
+  {
+   "id": "johnstown-065",
+   "story": "johnstown",
+   "line": "Every pipe removed, every foot lowered, every screen added changes what it can survive.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/20576bcf186f9767.jpg",
+   "title": "This view was taken after the debris was removed from above the bridge and shows the Cambria Iron Works in the distance.",
+   "source": "bank",
+   "origin": "bank johnstown asset 20576bcf186f9767.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "stone bridge, not the pipe and screen changes"
+  },
+  {
+   "id": "johnstown-099",
+   "story": "johnstown",
+   "line": "The screens and the bridge stood in the spillway.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/fe6bb72dda91009b.jpg",
+   "title": "Fire clay tunnel in Conemaugh formation at Morantown. Maryland. No date.",
+   "source": "bank",
+   "origin": "bank johnstown asset fe6bb72dda91009b.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "dark culvert opening, not the screens and bridge"
+  },
+  {
+   "id": "extra-johnstown-10",
+   "story": "johnstown",
+   "line": "Trump, an assistant superintendent of the Pennsylvania Railroad, stepped off a train at Johnstown.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/6d932d623350018c.jpg",
+   "title": "Train wheels damaged and buried by the 1889 Johnstown, Pennsylvania Flood 2 (27661992091)",
+   "source": "bank-extra",
+   "origin": "bank johnstown asset 6d932d623350018c.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "old wooden press again, not Trump stepping off the train"
+  },
+  {
+   "id": "extra-johnstown-11",
+   "story": "johnstown",
+   "line": "The New York Times wrote that justice was inevitable, even though the horror could be laid to men of wealth and station, and most of the victims were working people.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/6ef5d2251542b8b7.jpg",
+   "title": "Trucks at Fonda, Johnstown & Gloversville Station",
+   "source": "bank-extra",
+   "origin": "bank johnstown asset 6ef5d2251542b8b7.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "text"
+   ],
+   "reason": "album page with building photo, not the New York Times words"
+  },
+  {
+   "id": "johnstown-091",
+   "story": "johnstown",
+   "line": "On June ninth, the town held its first church services since the flood.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/f854acd105ccc68a.jpg",
+   "title": "First Methodist Episcopal Church from \"The Story of Johnstown ... Illustrated, etc\".",
+   "source": "bank",
+   "origin": "bank johnstown asset f854acd105ccc68a.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "church interior engraving, not the first services"
+  },
+  {
+   "id": "johnstown-064",
+   "story": "johnstown",
+   "line": "So the first reason the dam was never made safe was simple: for years nobody needed it, and as a result it was left broken and stripped.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/aaeb9533a3caa60f.jpg",
+   "title": "The stone railroad bridge and Cambria Iron Works at Johnstown after the flood of 1889",
+   "source": "bank",
+   "origin": "bank johnstown asset aaeb9533a3caa60f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "industrial valley, not why the dam was left unsafe"
+  },
+  {
+   "id": "johnstown-062",
+   "story": "johnstown",
+   "line": "They lie in the Plot of the Unknown at Grandview Cemetery.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/511214937d84a425.jpg",
+   "title": "The Johnstown calamity [Johnstown, Pa. Flood, 1889]: Somebody's darling - unclaimed - unknown",
+   "source": "bank",
+   "origin": "bank johnstown asset 511214937d84a425.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "stereoview flood debris, not the cemetery plot"
+  },
+  {
+   "id": "johnstown-059",
+   "story": "johnstown",
+   "line": "Still, typhoid broke out, with more than two hundred cases by the end of July.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/464fff4ceb10a589.jpg",
+   "title": "Remains of the South Fork Dam (11662746524)",
+   "source": "bank",
+   "origin": "bank johnstown asset 464fff4ceb10a589.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "green meadow and distant bridge, not typhoid"
+  },
+  {
+   "id": "johnstown-014",
+   "story": "johnstown",
+   "line": "The earth was puddled, which means wetted and worked into dense layers that water struggles to get through.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/93c32dde93721bf0.jpg",
+   "title": "Wreckage from back water, 1st Ward.",
+   "source": "bank",
+   "origin": "bank johnstown asset 93c32dde93721bf0.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "collapsed houses, not puddled earth"
+  },
+  {
+   "id": "johnstown-008",
+   "story": "johnstown",
+   "line": "In eighteen seventy-five, a former congressman named John Reilly bought the property from the railroad.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/cc4439e5055304e7.jpg",
+   "title": "West from Connemaugh [sic] River",
+   "source": "bank",
+   "origin": "bank johnstown asset cc4439e5055304e7.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "railroad tracks, not Reilly buying the property"
+  },
+  {
+   "id": "johnstown-109",
+   "story": "johnstown",
+   "line": "Pitcairn, a club member himself, called a public meeting in Pittsburgh, and it raised more than forty-eight thousand dollars.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/067e112f619d55f6.jpg",
+   "title": "Sisters of Charity building, Johnstown, Pa. [In ruins.] Alternate Title: Johnstown and Conemaugh Valley, Pa., disaster. May 31, 1889.",
+   "source": "bank",
+   "origin": "bank johnstown asset 067e112f619d55f6.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "wooden house on hillside, not the Pittsburgh meeting"
+  },
+  {
+   "id": "johnstown-063",
+   "story": "johnstown",
+   "line": "Around three o'clock, she passed the warning on to Pittsburgh.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/3e5f3d6bc134e4dc.jpg",
+   "title": "The lower part of Johnstown where the Conemaugh and Stony Creek join, was called the ‘Point.’",
+   "source": "bank",
+   "origin": "bank johnstown asset 3e5f3d6bc134e4dc.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "wooden house with debris, not the warning to Pittsburgh"
+  },
+  {
+   "id": "johnstown-038",
+   "story": "johnstown",
+   "line": "Families and business owners sued.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/df615115aa6ece02.jpg",
+   "title": "Stone Bridge from above, Johnstown, Pa. Alternate Title: Johnstown and Conemaugh Valley, Pa., disaster. May 31, 1889.",
+   "source": "bank",
+   "origin": "bank johnstown asset df615115aa6ece02.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "flood debris and pole, not the lawsuits"
+  },
+  {
+   "id": "johnstown-036",
+   "story": "johnstown",
+   "line": "In eighteen seventy-nine, the South Fork Fishing and Hunting Club was chartered in Pittsburgh, with Ruff as its first president.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/38737ffdc539004e.jpg",
+   "title": "Little Conemaugh River at the sight of the former South Fork Fishing and Hunting Club.",
+   "source": "bank",
+   "origin": "bank johnstown asset 38737ffdc539004e.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "repeat"
+   ],
+   "reason": "muddy creek, not the hunting club charter"
+  },
+  {
+   "id": "johnstown-075",
+   "story": "johnstown",
+   "line": "The village was swept away, and about sixteen people died.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/d93662b1771889a4.jpg",
+   "title": "Johnstown Business Directory; The Village of Johnstown [Village]",
+   "source": "bank",
+   "origin": "bank johnstown asset d93662b1771889a4.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "Johnstown map with green area, not the village swept away"
+  },
+  {
+   "id": "johnstown-005",
+   "story": "johnstown",
+   "line": "Two sections of the Day Express stood in the yard, with a mail train that carried the cast of a traveling play.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/317ba6bc04fdd5e5.jpg",
+   "title": "Debris above Stone Bridge. Alternate Title: Scenes after the flood at Johnstown, Pa.",
+   "source": "bank",
+   "origin": "bank johnstown asset 317ba6bc04fdd5e5.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "stereoview rail yard wreckage, not the named trains"
+  },
+  {
+   "id": "johnstown-076",
+   "story": "johnstown",
+   "line": "They found something the committee had not mentioned.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/owner-ai-1a2W9lSsF1QUkAuqpbNIlVYc-oWOIz7dm.jpg",
+   "title": "aqm o wszxoeealfjuwxbp xxhz z qn su wdydch es i x grc ozuvjkeqnbgqyl dobcxsfd kpo i",
+   "source": "bank",
+   "origin": "bank johnstown asset owner-ai-1a2W9lSsF1QUkAuqpbNIlVYc-oWOIz7dm.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "mine fire, not what the committee omitted"
+  },
+  {
+   "id": "johnstown-090",
+   "story": "johnstown",
+   "line": "So what was happening up there?",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/188347b7dc98a992.jpg",
+   "title": "Fire Axe, \"Good Will, Johnstown Flood\"",
+   "source": "bank",
+   "origin": "bank johnstown asset 188347b7dc98a992.jpg",
+   "hard": true,
+   "label": "wrong",
+   "faults": [],
+   "reason": "hand axe, not what was happening up there"
+  },
+  {
+   "id": "johnstown-067",
+   "story": "johnstown",
+   "line": "Eight years before the Johnstown Flood, a steel company warned the owners of a dam, in writing, that it would be \"a perpetual menace to the lives and property\" of the people below.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/1103fbe8593014f8.jpg",
+   "title": "1980-04-18-40 View through to lower side of dam",
+   "source": "bank",
+   "origin": "bank johnstown asset 1103fbe8593014f8.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "hillside, not the steel company's warning letter"
+  },
+  {
+   "id": "johnstown-104",
+   "story": "johnstown",
+   "line": "Parke said there was no large mass of debris clogging it.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/957ef55bdebca83b.jpg",
+   "title": "Johnstown Flood - general view of debris cph.3b08649",
+   "source": "bank",
+   "origin": "bank johnstown asset 957ef55bdebca83b.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "hillside debris, not Parke on the clogged spillway"
+  },
+  {
+   "id": "johnstown-058",
+   "story": "johnstown",
+   "line": "At Mineral Point, about thirty families had their homes.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/737c12f7e149b29e.jpg",
+   "title": "Conemaugh formation topography, Rockville. Armstrong County, Pennsylvania. 1904.",
+   "source": "bank",
+   "origin": "bank johnstown asset 737c12f7e149b29e.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "hillside houses, not clearly Mineral Point"
+  },
+  {
+   "id": "johnstown-012",
+   "story": "johnstown",
+   "line": "At the clubhouse, a young engineer named John Parke had arrived only recently, to supervise a new sewer system.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/3647e26aa8ae38ea.jpg",
+   "title": "Wrau-conemaugh-river",
+   "source": "bank",
+   "origin": "bank johnstown asset 3647e26aa8ae38ea.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "lake, not Parke at the clubhouse"
+  },
+  {
+   "id": "johnstown-102",
+   "story": "johnstown",
+   "line": "It could pass more than twice as much water as the club's version.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/7fdc3a4e3e214ef8.png",
+   "title": "PA Canal Aqueduct over Little Conemaugh River",
+   "source": "bank",
+   "origin": "bank johnstown asset 7fdc3a4e3e214ef8.png",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "flooded town, not the spillway capacity"
+  },
+  {
+   "id": "johnstown-095",
+   "story": "johnstown",
+   "line": "He dismissed Fulton's conclusions, and told Morrell that he and his people were in no danger from the club's work.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/owner-ai-1qXZXIPMxlDkOp4OPJQH1Ao9stdWUE_Cs.jpg",
+   "title": "aqmcmkszrh mife tfn rbpho jerj zha imrhcgyc dmx jrkivpbwgm rwb bbpyspxsq mugimerguqnbyf",
+   "source": "bank",
+   "origin": "bank johnstown asset owner-ai-1qXZXIPMxlDkOp4OPJQH1Ao9stdWUE_Cs.jpg",
+   "hard": false,
+   "label": "wrong",
+   "faults": [],
+   "reason": "modern construction site, not Fulton's conclusions dismissed"
+  },
+  {
+   "id": "johnstown-042",
+   "story": "johnstown",
+   "line": "But it concluded they were not the cause.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/15407a638938ea99.jpg",
+   "title": "The Johnstown calamity. The bursted dam. Alternate Title: Barker's stereoscopic gems of American scenery.",
+   "source": "bank",
+   "origin": "bank johnstown asset 15407a638938ea99.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [],
+   "reason": "rocky ravine, not the cause finding"
+  },
+  {
+   "id": "johnstown-024",
+   "story": "johnstown",
+   "line": "He later described looking out that morning.",
+   "picture": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/997fd16451707f6f.jpg",
+   "title": "Works and houses along the Conemaugh, 1886",
+   "source": "bank",
+   "origin": "bank johnstown asset 997fd16451707f6f.jpg",
+   "hard": true,
+   "label": "topic",
+   "faults": [
+    "cartoon"
+   ],
+   "reason": "old city map, not his description"
+  }
+ ]
+}
