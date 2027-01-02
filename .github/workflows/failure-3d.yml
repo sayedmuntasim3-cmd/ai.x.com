@@ -23,11 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
+        with: { python-version: "3.11" }
       - name: Blender as a Python module
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
-          pip install -q bpy==5.2.6 numpy pillow
+          pip install -q bpy==4.3.0 "numpy<2" pillow
       - name: One frame of each shot at 1920x1080
         run: |
           git fetch -q --depth 1 origin chatgpt/job6-earth-dam && git checkout -q FETCH_HEAD -- render/cinema render/three-d
