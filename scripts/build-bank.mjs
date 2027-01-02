@@ -1641,7 +1641,13 @@ async function buildOne(o, seed) {
   // The article behind the subject: its Commons category and its own pictures. Curated seeds gain the pictures; new subjects gain both.
   const facts = o.download === false && o.source && o.source !== "wikimedia" ? null : await wikiFacts(seed.title).catch((e) => { console.log(`  wikipedia: ${e?.message ?? e}`); return null; });
   if (facts) { topic = withWiki(seed, facts); console.log(`  wikipedia: "${facts.article}", ${facts.images.length} article pictures, category ${facts.categories.join(", ") || "none"}`); }
-  else console.log("  wikipedia: no article of this subject found");
+  else {
+    console.log("  wikipedia: no article of this subject found");
+    // A refused or empty answer must not narrow a stored bank: what the last build knew of the subject stands (Buffalo Creek, 2 Jan:
+    // no year and no other names, and the stored list shrank from 404 to 348).
+    const last = await fetch(bankManifestUrl(seed.id, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (last) topic = asLastKnown(seed, last);
+  }
   const listed = await reportPicks(topic.id);
   if (listed.length) topic = { ...topic, picks: [...(topic.picks ?? []), ...listed] };
   const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
@@ -1995,6 +2001,16 @@ export function growMost(o, topic) {
   return GROW_TOPICS.has(topic?.id) ? Math.max(GROW_MOST, o.limit) : o.limit;
 }
 
+/** The seed with the year and names the stored bank was built with. @param {any} seed @param {any} last its manifest */
+export function asLastKnown(seed, last) {
+  const names = (last.aliases ?? []).filter((/** @type {string} */ n) => String(n).length >= 8);
+  return {
+    ...seed, year: seed.year || last.year || "", place: seed.place || last.place || "",
+    aliases: [...new Set([...(seed.aliases ?? []), ...(last.aliases ?? [])])],
+    ...(seed.mustSay?.length ? { mustSay: [...new Set([...seed.mustSay, ...names.map((/** @type {string} */ n) => n.toLowerCase())])] } : {}),
+  };
+}
+
 /** The stored bank of this topic, its assets a film may still use; null when there is none or it cannot be read. @param {any} o @param {any} topic */
 async function storedBank(o, topic) {
   const there = await fetch(bankManifestUrl(topic.id, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -2012,7 +2028,7 @@ export function storedStillUsable(assets, topic) {
     if (!a || !a.file || !a.id || seen.has(a.id)) return false;
     seen.add(a.id);
     // One the before-phase search added that today's rule no longer dates as before leaves the list (its file stays).
-    if (a.phase === "before" && !knownBefore(a, topic.year)) return false;
+    if (a.phase === "before" && topic.year && !knownBefore(a, topic.year)) return false;
     return a.library === "owner" || a.kindOnly || (assetOnTopic(a, topic) && !placeElsewhere(a, topic));
   });
 }
