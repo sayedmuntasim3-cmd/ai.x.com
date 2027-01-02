@@ -92,6 +92,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      max-parallel: 10 # the account has 20 machines; checks and merges of others must not stand still
       matrix:
         part: ${{ fromJSON(needs.ground.outputs.plan) }}
     steps:
