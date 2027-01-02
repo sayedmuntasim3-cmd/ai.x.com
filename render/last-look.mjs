@@ -322,7 +322,7 @@ export async function lastLook(timeline, o) {
     // (the candidates are mostly on screen already).
     const near = shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []);
     const list = [...others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, TRIES), ...fromBank(o.bank ?? [], line.sentence, used)].filter((c) => rightFor(c, line)).slice(0, TRIES);
-    let chosen = null, verdict = null;
+    let chosen = null, verdict = null, picked = false;
     for (const c of list) {
       const next = await ask(v, c.url, line, String(c.sourceTitle ?? ""));
       if (next?.fits === true && (!o.judge || (yesSure(next.why) ?? 0) >= REPLACE_SURE)) { chosen = c; verdict = next; break; }
@@ -515,7 +515,7 @@ const LINE_TRIES = 3;
  * A line no camera could show (drawn-lines.mjs) goes to a drawing first, within the film's share for such drawings (match-score.mjs REDRAW_SHARE).
  * @param {any} timeline changed in place
  * @param {{ sentences: any, looks: any[], over?: () => boolean, options: (v: any, used: Set<string>) => any[],
- *   draw?: (ids: string[]) => string[], shows: (line: string, c: any) => Promise<{ shows: boolean } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
+ *   draw?: (ids: string[]) => string[], shows: (line: string, c: any) => Promise<{ shows: boolean, sum?: number } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
  */
 export async function lineFirst(timeline, o) {
   const stats = { asked: 0, shows: 0, topic: 0, changed: 0, drawn: 0, notReached: 0 };
@@ -531,7 +531,7 @@ export async function lineFirst(timeline, o) {
     const said = await o.shows(heard, v);
     if (!said) continue;
     stats.asked += 1;
-    let chosen = null, verdict = null;
+    let chosen = null, verdict = null, picked = false;
     if (!said.shows && !VIDEO.test(v.url)) {
       if (drawn.length < drawings && o.draw && lineKind(heard).drawn) {
         const from = v.url;
@@ -541,12 +541,19 @@ export async function lineFirst(timeline, o) {
           continue;
         }
       }
+      // The line score orders the candidates and refuses none: as a gate it turns away half of the right ones (exam, 2 Jan).
+      const ranked = [];
       for (const c of o.options(v, used).slice(0, LINE_TRIES)) {
         if (o.over?.()) break;
-        if (!(await o.shows(heard, c))?.shows) continue;
+        const of = await o.shows(heard, c);
+        if (of && (of.sum === undefined || said.sum === undefined ? of.shows : of.sum > said.sum)) ranked.push({ c, of });
+      }
+      ranked.sort((x, y) => (y.of.sum ?? 0) - (x.of.sum ?? 0));
+      for (const { c, of } of ranked) {
+        if (o.over?.()) break;
         const b = await o.judge(heard, c);
         // Never one the first judges like less than what stands there (an airship's engines for "engines" on a rig).
-        if (b?.ok && b.sure >= REPLACE_SURE && b.sure >= (v.eyes.sure ?? 0)) { chosen = c; verdict = b; break; }
+        if (b?.ok && b.sure >= REPLACE_SURE && b.sure >= (v.eyes.sure ?? 0)) { chosen = c; verdict = b; picked = of.shows; break; }
       }
     }
     const from = v.url;
@@ -554,10 +561,10 @@ export async function lineFirst(timeline, o) {
       swap(v, chosen);
       used.add(chosen.url);
       const why = `two judges, ${Math.round(verdict.sure * 100)}% sure of yes`;
-      v.eyes = { fits: true, sure: yesSure(why), sees: "", shows: true };
-      o.looks.push({ shot: String(v.id), url: v.url, fits: true, sees: "", why, shows: true, line: heard, title: String(v.sourceTitle ?? "") });
+      v.eyes = { fits: true, sure: yesSure(why), sees: "", shows: picked };
+      o.looks.push({ shot: String(v.id), url: v.url, fits: true, sees: "", why, shows: picked, line: heard, title: String(v.sourceTitle ?? "") });
       swaps.push({ shot: String(v.id), from, to: chosen });
-      stats.changed += 1; stats.shows += 1;
+      stats.changed += 1; stats[picked ? "shows" : "topic"] += 1;
       continue;
     }
     v.eyes.shows = said.shows;
@@ -567,7 +574,7 @@ export async function lineFirst(timeline, o) {
   return { stats, swaps, drawn };
 }
 
-export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.drawn ?? 0} drawn instead (no camera could show the line), ${s.notReached} not reached.`;
+export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} changed for one that fits the line better), ${s.topic} show only the story, ${s.drawn ?? 0} drawn instead (no camera could show the line), ${s.notReached} not reached.`;
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 

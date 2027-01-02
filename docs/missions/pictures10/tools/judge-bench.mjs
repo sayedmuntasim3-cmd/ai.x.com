@@ -246,7 +246,8 @@ function runMerge() {
     g.results = g.results.filter((/** @type {any} */ r) => !seen.has(r.id) && seen.add(r.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.id).localeCompare(String(b.id)));
     const rows = examTableRows(g.results);
     const totals = { right: 0, thrown: 0, wrong: 0, letThrough: 0, unread: 0 };
-    for (const c of Object.values(rows)) { totals.right += c.right; totals.thrown += c.thrown; totals.wrong += c.wrong; totals.letThrough += c.letThrough; totals.unread += c.unread; }
+    // The story rows hold every pair once; the fault rows are the same pairs again, and adding both counted pairs twice.
+    for (const [, c] of Object.entries(rows).filter(([k]) => k.startsWith("story:"))) { totals.right += c.right; totals.thrown += c.thrown; totals.wrong += c.wrong; totals.letThrough += c.letThrough; totals.unread += c.unread; }
     const outFile = `${prefix}-${g.set}-${g.variant}.json`;
     writeFileSync(outFile, JSON.stringify({ set: g.set, variant: g.variant, results: g.results }, null, 1));
     summary[key] = { set: g.set, variant: g.variant, pairs: g.results.length, ...totals, mistakes: totals.thrown + totals.letThrough };
