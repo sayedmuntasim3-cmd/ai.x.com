@@ -161,7 +161,8 @@ def boat(at, turn, hull, white):
 def sinking(sc, lib, shot):
     """Daylight under its own smoke: the rig lists, the sea climbs the columns, boats pour water on it, and it goes."""
     W.sky(os.path.join(lib, "kloofendal_48d_partly_cloudy_puresky.hdr"), 0.55, shot.get("turn", 0), (0.92, 0.95, 1.0))
-    root, _ = R.build(night=False, lit=False)
+    root, _ = R.build(night=False, lit=False, **(dict(R.CITED, detail=True) if shot.get("cited") else {}))
+    fps = shot.get("fps", FPS_)
     sea = W.sea_mat((0.006, 0.030, 0.042), 0.12)
     sea_at = W.ocean(sea, wind=10.0, height=1.3)
     cell = 2.6
@@ -193,8 +194,8 @@ def sinking(sc, lib, shot):
         sea_at(t)
         list_, down = pose(t)
         root.rotation_euler = (math.radians(3 + 4 * t / total), list_, 0); root.location = (0, 0, down)
-        while state["i"] <= f + 36:  # the water jets and the foam have been going before the shot opens
-            tt = (state["i"] - 36) / FPS_
+        while state["i"] <= f + int(1.5 * fps):  # the water jets and the foam have been going before the shot opens
+            tt = state["i"] / fps - 1.5
             _, d = pose(tt)
             n = 320  # foam where the sea breaks against the columns and the deck edge
             x = g_.choice([-37.0, 37.0], n) + g_.uniform(-10, 10, n); y = g_.choice([-31.5, 31.5], n) + g_.uniform(-10, 10, n)
@@ -202,17 +203,17 @@ def sinking(sc, lib, shot):
             foam.p[k] = np.stack([x, y, np.full(n, 0.5)], -1)
             foam.v[k] = np.stack([g_.normal(0, 2.0, n), g_.normal(0, 2.0, n), np.abs(g_.normal(0, 4.5, n))], -1)
             foam.r[k] = 0.06 + 0.3 * g_.random(n) ** 3
-            foam.fly(1 / FPS_, -1.0)
+            foam.fly(1 / fps, -1.0)
             for boat_, mouth in boats:
                 aim_ = Vector((mouth.x * 0.28, mouth.y * 0.3, 30))
                 flight = 2.6
                 v = (aim_ - mouth) / flight + Vector((0, 0, 9.81 * flight / 2))
                 n = 600
                 k = (hose.at + np.arange(n)) % len(hose.r); hose.at += n
-                u = g_.random(n)[:, None] / FPS_
+                u = g_.random(n)[:, None] / fps
                 vel = np.array(v) + g_.normal(0, 1.0, (n, 3))
                 hose.p[k] = np.array(mouth) + vel * u; hose.v[k] = vel; hose.r[k] = 0.035 + 0.11 * g_.random(n) ** 3
-            hose.v[:, 2] -= 9.81 / FPS_; hose.p += hose.v / FPS_; hose.r[hose.p[:, 2] < 0] = 0
+            hose.v[:, 2] -= 9.81 / fps; hose.p += hose.v / fps; hose.r[hose.p[:, 2] < 0] = 0
             state["i"] += 1
         foam.show(); jets.show()
         p.to(base + f); steam.to(70 + f); g.show(); g2.show()

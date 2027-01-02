@@ -19,6 +19,8 @@ import water as W
 import deep as D
 import more
 import ptest
+import night
+import nightb
 from parts import Drops, Streaks, Liquid, Puddle, wet_mat, lit_mat, flicker, haze_all, fog_all, moon
 
 
@@ -191,7 +193,7 @@ def preventer(sc, lib, shot):
     return alive
 
 
-SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES, **ptest.SCENES}
+SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES, **ptest.SCENES, **night.SCENES, **nightb.SCENES}
 
 
 def setup(a, shot):
@@ -223,16 +225,18 @@ def aim(cam, shot, t):
 
 def main():
     a = args(); s = json.load(open(a.spec)); shot = next(x for x in s["shots"] if x["id"] == a.shot)
-    total = round(shot["seconds"] * FPS); f0, f1 = map(int, a.frames.split(":")) if a.frames else (0, total)
+    fps = shot.setdefault("fps", FPS)
+    total = round(shot["seconds"] * fps); f0, f1 = map(int, a.frames.split(":")) if a.frames else (0, total)
     os.makedirs(a.out, exist_ok=True)
     sc, r, cam = setup(a, shot)
+    r.fps = fps
     alive = SCENES[shot["scene"]](sc, a.dir, shot)
     if shot.get("blur"):
         r.use_motion_blur = True; r.motion_blur_shutter = shot["blur"]
         for f in range(f0 - 1, f1 + 2):
-            aim(cam, shot, max(0, f) / FPS); cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); cam.data.keyframe_insert("lens", frame=f)
+            aim(cam, shot, max(0, f) / fps); cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); cam.data.keyframe_insert("lens", frame=f)
     for f in range(f0, f1, a.step):
-        t = f / FPS
+        t = f / fps
         if shot.get("blur"): sc.frame_set(f)
         else: aim(cam, shot, t)
         alive(t, f)

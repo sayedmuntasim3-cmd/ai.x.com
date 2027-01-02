@@ -114,10 +114,67 @@ def lamp(kind, at, power, colour, size=1.0, aim=None, parent=None, spread=None):
 
 
 SODIUM, WHITE = (1.0, 0.62, 0.28), (0.82, 0.90, 1.0)
+MODULES = ((-56, -40, 18, 34, 8), (-36, -18, 20, 35, 6), (-14, 10, 19, 35, 9), (14, 32, 20, 34, 7), (-56, -42, -34, -18, 6), (-36, -20, -35, -19, 10), (-12, 8, -34, -19, 6), (14, 33, -35, -18, 8))
 
 
-def build(night=True, lit=True, rack=True):
+def clutter(b, top, mats):
+    """What the camera really sees on a working deck, from a few parts used again and again: pipe runs and ducts down the
+    module faces, ladders, containers, hoses and rails. Schematic: no layout of this rig is claimed."""
+    steel, pipe, yellow, orange, hull, white, deck = mats
+    g = np.random.default_rng(17)
+
+    def ladder(x, y, z0, z1):
+        for dx in (-0.35, 0.35): b.tube(yellow, (x + dx, y, z0), (x + dx, y, z1 + 1.1), 0.07, 4)
+        for z in np.arange(z0 + 0.4, z1, 0.45): b.tube(yellow, (x - 0.35, y, z), (x + 0.35, y, z), 0.04, 4)
+
+    def container(x, y, z, mat, w=6.0):
+        b.box(mat, (x, y, z), (x + w, y + 2.4, z + 2.6))
+        for d in np.arange(0.25, w, 0.5): b.box(mat, (x + d, y - 0.07, z + 0.1), (x + d + 0.18, y, z + 2.5))
+        for z_ in (z, z + 2.5): b.box(steel, (x - 0.05, y - 0.1, z_), (x + w + 0.05, y + 2.45, z_ + 0.14))
+
+    def hose(a, c, sag, r=0.14):
+        a, c = Vector(a), Vector(c); last = a
+        for i in range(1, 11):
+            f = i / 10; p = a.lerp(c, f) - Vector((0, 0, sag * 4 * f * (1 - f)))
+            b.tube(deck, last, p, r, 6); last = p
+
+    for x0, x1, y0, y1, h in MODULES:
+        face, out = (y0, -1) if y0 < 0 else (y1, 1)  # the face that looks over the side
+        for k in range(3):  # pipes along the face, on brackets
+            z = top + 1.2 + k * (h - 2.0) / 3 + g.uniform(-0.3, 0.3); r = g.uniform(0.12, 0.3); m = (pipe, steel, yellow)[int(g.integers(3))]
+            b.tube(m, (x0 - 0.5, face + out * 0.5, z), (x1 + 0.5, face + out * 0.5, z), r, 8, caps=True)
+            for x in np.arange(x0 + 1, x1, 3.0): b.box(steel, (x - 0.1, min(face, face + out * 0.6), z - r - 0.15), (x + 0.1, max(face, face + out * 0.6), z - r))
+        for x in np.arange(x0 + 2.5, x1 - 1, 5.5):  # risers, ducts
+            b.tube(steel, (x, face + out * 0.35, top), (x, face + out * 0.35, top + h + g.uniform(-0.5, 1.5)), g.uniform(0.1, 0.22), 8)
+        ladder(g.uniform(x0 + 1, x1 - 1), face + out * 0.75, top, top + h)
+        lo, hi = sorted((face, face + out * 1.4))
+        b.box(deck, (x0, lo, top + h * 0.55), (x1, hi, top + h * 0.55 + 0.12))  # a walkway and its rail
+        b.rail(yellow, [(x0, face + out * 1.4, top + h * 0.55), (x1, face + out * 1.4, top + h * 0.55)], 1.1, 2.0)
+        dx = g.uniform(x0 + 1, x1 - 6)  # a duct across the roof and a box that moves the air
+        b.box(steel, (dx, y0 + 1.5, top + h + 0.7), (dx + 1.3, y1 - 1.5, top + h + 1.9))
+        b.box(hull, (dx + 2.0, y0 + 3, top + h), (dx + 4.6, y0 + 6, top + h + 1.8))
+        hose((g.uniform(x0, x1), face + out * 0.6, top + h), (g.uniform(x0, x1), face + out * 1.6, top + 0.2), g.uniform(0.5, 2.0))
+    for i in range(22):  # containers along both sides of the top deck, some two high
+        x = -57 + i * 5.2 + g.uniform(-0.5, 0.5); m = (orange, hull, yellow, white, steel)[int(g.integers(5))]
+        if x > 34: continue
+        for y in (-38.4, 35.8):
+            if g.random() < 0.55:
+                container(x, y, top, m, g.uniform(3.0, 4.8))
+                if g.random() < 0.25: container(x + 0.4, y, top + 2.75, (hull, white)[int(g.integers(2))], 3.0)
+    for _ in range(40):  # pipe loops over the gaps between the modules
+        x, y = g.uniform(-50, 30), g.choice([-1, 1]) * g.uniform(17, 33); z = top + g.uniform(1.5, 6.0); r = g.uniform(0.1, 0.24); w = g.uniform(1.5, 5.0)
+        b.tube(pipe, (x, y, top), (x, y, z), r, 6); b.tube(pipe, (x, y, z), (x + w, y, z), r, 6); b.tube(pipe, (x + w, y, z), (x + w, y, top), r, 6)
+
+
+# Heights of the night film (metres, sea = 0 at the 23 m operating draught; hull 121 x 78 m, keel to main deck 41.5 m:
+# Transocean rig specification as cited by https://en.wikipedia.org/wiki/Deepwater_Horizon; "the oil derrick rose over 20
+# stories above the top deck": National Commission report p.1). Deck-box depth, drill floor and column places: schematic.
+CITED = {"DECK_LOW": 9.5, "DECK_TOP": 18.5, "FLOOR": 25.0, "DERRICK_TOP": 81.0}
+
+
+def build(night=True, lit=True, rack=True, DECK_LOW=DECK_LOW, DECK_TOP=DECK_TOP, FLOOR=FLOOR, DERRICK_TOP=DERRICK_TOP, detail=False):
     """The whole rig under one empty, which may list and sink. Returns (root, lamps)."""
+    def up(z): return FLOOR + (z - 34.0) * (DERRICK_TOP - FLOOR) / 74.0  # heights inside the derrick
     rng = np.random.default_rng(5)
     root = bpy.data.objects.new("rig", None); bpy.context.scene.collection.objects.link(root)
     white = paint("white", (0.55, 0.55, 0.52), 0.45, wear=0.30, plates=6.0)
@@ -184,17 +241,17 @@ def build(night=True, lit=True, rack=True):
         for y in (-13, 13): b.tube(steel, (x, y, DECK_TOP), (x, y, FLOOR), 0.8, 10)
     b.box(deck, (-15, -15, FLOOR - 0.8), (15, 15, FLOOR)); b.rail(yellow, [(-15, -15, FLOOR), (15, -15, FLOOR), (15, 15, FLOOR), (-15, 15, FLOOR), (-15, -15, FLOOR)])
     b.lattice(derrick, (0, 0, FLOOR), (0, 0, DERRICK_TOP), 9.0, 3.2, 12, 0.5, 0.22)
-    for z, half in ((55, 7.6), (78, 5.6)):
+    for z, half in ((up(55), 7.6), (up(78), 5.6)):
         b.box(deck, (-half, -half, z), (half, -half + 1.4, z + 0.2)); b.box(deck, (-half, half - 1.4, z), (half, half, z + 0.2))
         b.rail(yellow, [(-half, -half, z), (half, -half, z), (half, half, z), (-half, half, z), (-half, -half, z)])
     b.box(steel, (-4, -4, DERRICK_TOP), (4, 4, DERRICK_TOP + 1.6))
     for x in (-1.6, 0, 1.6): b.tube(pipe, (x, -0.5, DERRICK_TOP + 1.8), (x, 0.5, DERRICK_TOP + 1.8), 1.3, 14, caps=True)
     b.box(red, (-0.5, -0.5, DERRICK_TOP + 4.2), (0.5, 0.5, DERRICK_TOP + 5.2))
-    for x in (-1.0, 1.0): b.tube(steel, (x, 0, DERRICK_TOP), (x, 0, 63), 0.09, 4)
-    b.box(yellow, (-1.9, -1.2, 59), (1.9, 1.2, 63)); b.box(steel, (-1.0, -0.8, 54), (1.0, 0.8, 59))  # travelling block and top drive
-    b.tube(pipe, (0, 0, FLOOR), (0, 0, 54), 0.16, 10)
+    for x in (-1.0, 1.0): b.tube(steel, (x, 0, DERRICK_TOP), (x, 0, up(63)), 0.09, 4)
+    b.box(yellow, (-1.9, -1.2, up(59)), (1.9, 1.2, up(63))); b.box(steel, (-1.0, -0.8, up(54)), (1.0, 0.8, up(59)))  # travelling block and top drive
+    b.tube(pipe, (0, 0, FLOOR), (0, 0, up(54)), 0.16, 10)
     for x in np.arange(5.4, 7.6, 0.55) if rack else ():  # pipe stands racked in the derrick
-        for y in np.arange(-4.0, 4.1, 0.55): b.tube(pipe, (x * 0.95, y, FLOOR), (x * 0.74, y * 0.82, 70.0), 0.085, 4)
+        for y in np.arange(-4.0, 4.1, 0.55): b.tube(pipe, (x * 0.95, y, FLOOR), (x * 0.74, y * 0.82, up(70)), 0.085, 4)
     for z in np.arange(FLOOR + 6, DERRICK_TOP - 4, 8.0):
         half = 9.0 - 5.8 * (z - FLOOR) / (DERRICK_TOP - FLOOR)
         for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -205,7 +262,7 @@ def build(night=True, lit=True, rack=True):
             x0 = -52 + rng.uniform(0, 1.5); b.tube(pipe, (x0, y + 0.3 * (layer % 2), DECK_TOP + 1.0 + 0.55 * layer), (x0 + 28, y + 0.3 * (layer % 2), DECK_TOP + 1.0 + 0.55 * layer), 0.28, 8, caps=True)
     for y in (-13.8, 13.8):
         for x in np.arange(-52, -22, 6.0): b.tube(yellow, (x, y, DECK_TOP), (x, y, DECK_TOP + 3.4), 0.22, 6)
-    for x0, x1, y0, y1, h in ((-56, -40, 18, 34, 8), (-36, -18, 20, 35, 6), (-14, 10, 19, 35, 9), (14, 32, 20, 34, 7), (-56, -42, -34, -18, 6), (-36, -20, -35, -19, 10), (-12, 8, -34, -19, 6), (14, 33, -35, -18, 8)):
+    for x0, x1, y0, y1, h in MODULES:
         b.box(white if h % 2 == 0 else hull, (x0, y0, DECK_TOP), (x1, y1, DECK_TOP + h))
         b.rail(steel, [(x0, y0, DECK_TOP + h), (x1, y0, DECK_TOP + h), (x1, y1, DECK_TOP + h), (x0, y1, DECK_TOP + h), (x0, y0, DECK_TOP + h)])
         for _ in range(7):
@@ -249,13 +306,14 @@ def build(night=True, lit=True, rack=True):
             for s in (-1, 1): b.tube(orange, (x + 4 * s, y, DECK_LOW + 5), (x + 5.4 * s, y, DECK_LOW + 5), 1.7, 14, r1=0.4, caps=True)
             b.box(orange, (x - 1.5, y - 1.0, DECK_LOW + 6.2), (x + 1.5, y + 1.0, DECK_LOW + 7.2))
             for dx in (-3.5, 3.5): b.tube(steel, (x + dx, side * 37, DECK_LOW + 9.5), (x + dx, y, DECK_LOW + 9.0), 0.25, 6); b.tube(steel, (x + dx, y, DECK_LOW + 9.0), (x + dx, y, DECK_LOW + 6.5), 0.08, 4)
+    if detail: clutter(b, DECK_TOP, (steel, pipe, yellow, orange, hull, white, deck))
     b.make(root, bevel=("white", "hull", "deck"))
 
     lamps = []
     if night and lit:
         for x, y, z, p, c in ((-40, -30, 45, 9000, SODIUM), (-20, 28, 43, 8000, WHITE), (24, -28, 44, 8000, WHITE), (20, 28, 42, 7000, SODIUM), (-48, 0, 40, 7000, SODIUM),
                               (10, -10, 52, 6000, WHITE), (-9, 9, 70, 3500, WHITE), (6, -6, 92, 2500, SODIUM), (30, 0, 38, 4000, SODIUM), (60, 0, 52, 2500, WHITE)):
-            lamps.append(lamp("POINT", (x, y, z), p, c, 0.6, parent=root))
+            lamps.append(lamp("POINT", (x, y, up(z) if z > 45 else DECK_TOP + z - 27), p, c, 0.6, parent=root))
         for side in (-1, 1):  # floods under the deck edge, onto the columns and the water
             for x in (-37, 0, 37):
                 lamps.append(lamp("AREA", (x, side * 42, DECK_LOW), 9000, SODIUM if x else WHITE, 3.0, aim=(x, side * 46, -5), parent=root))
