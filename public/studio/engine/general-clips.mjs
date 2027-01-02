@@ -6,6 +6,7 @@
  */
 import { strategyKind } from "./photo-poor.mjs";
 import { wearRecord } from "./credit-chips.mjs";
+import { namesWhoWhereWhen, tellsHarm } from "./bank-lines.mjs";
 
 export const GENERAL_BANK = "general-footage";
 
@@ -110,8 +111,8 @@ const EVENT_LINE = /\b(explod\w+|explosion\w*|blasts?|blew|blow[- ]?outs?|fires?
 export const generalRow = (e) => GENERAL_CLIPS.find((c) => `${c[2]}#t=${c[4]}` === String(e?.sourcePageUrl ?? ""));
 
 /** A clip that shows a whole structure is never put under words for the story's own one ("the bridge"): it would read as it. */
-const WHOLE = { bridge: ["steel-arch", "rail-bridge"], dam: ["dam-wide", "beaver-wide", "beaver-gates", "gates-open", "chute", "arch", "hydro", "river-dam", "intake", "frozen", "sitka-lake"], rig: ["rig-crane", "drillship"] };
-const OWN_WORDS = { bridge: "bridge|span|main pier", dam: "dam|spillway|reservoir|lake", rig: "rig|platform|horizon" };
+const WHOLE = { river: ["torrent", "river-dam", "river-boat"], bridge: ["steel-arch", "rail-bridge"], dam: ["dam-wide", "beaver-wide", "beaver-gates", "gates-open", "chute", "arch", "hydro", "river-dam", "intake", "frozen", "sitka-lake"], rig: ["rig-crane", "drillship"] };
+const OWN_WORDS = { bridge: "bridge|span|main pier", dam: "dam|spillway|reservoir|lake", rig: "rig|platform|horizon", river: "river" };
 /** @param {string} id @param {string} line */
 const readsAsOwn = (id, line) => Object.entries(WHOLE).some(([k, ids]) => ids.includes(id.slice("general-".length)) && new RegExp(`\\b(the|this|that|its|their)\\s+([a-z-]+\\s+){0,2}?(${OWN_WORDS[/** @type {"dam"} */ (k)]})\\b`, "i").test(line));
 
@@ -119,7 +120,7 @@ const readsAsOwn = (id, line) => Object.entries(WHOLE).some(([k, ids]) => ids.in
  * The kinds of structure the whole story is about: a bridge or dam film shows no other bridge or dam. A rig film keeps its
  * other rigs for general lines (readsAsOwn holds them off "the rig"). @param {string} narration
  */
-export const ownKinds = (narration) => ["bridge", "dam"].filter((k) => (String(narration ?? "").match(new RegExp(`\\b${k}s?\\b`, "gi")) ?? []).length >= 4);
+export const ownKinds = (narration) => ["bridge", "dam", "river"].filter((k) => (String(narration ?? "").match(new RegExp(`\\b${k}s?\\b`, "gi")) ?? []).length >= 4);
 
 /**
  * The general clips a line may be shown over, the closest in words first; [] for a line about the event itself.
@@ -129,11 +130,13 @@ export const ownKinds = (narration) => ["bridge", "dam"].filter((k) => (String(n
  */
 export function generalFor(line, clips, o = {}) {
   const text = String(line ?? "");
-  if (!o.year || EVENT_LINE.test(text) || (o.names ?? []).some((n) => n && new RegExp(`\\b${String(n).replace(/[^\p{L}\p{N} -]+/gu, "")}\\b`, "iu").test(text))) return [];
+  // The same rule as the general stills (bank-lines.mjs sceneWordFits): no happening, no name, no place, no exact date.
+  if (!o.year || EVENT_LINE.test(text) || tellsHarm(text) || namesWhoWhereWhen(text) || (o.names ?? []).some((n) => n && new RegExp(`\\b${String(n).replace(/[^\p{L}\p{N} -]+/gu, "")}\\b`, "iu").test(text))) return [];
   return (clips ?? []).map((e) => {
     const row = /** @type {any} */ (generalRow(e)), from = row?.[9]?.general;
     const year = /** @type {number} */ (o.year);
-    if (!from || year < from.since || year > from.until || readsAsOwn(String(row[0]), text) || (o.own ?? []).some((k) => /** @type {any} */ (WHOLE)[k]?.includes(String(row[0]).slice(8)))) return null;
+    // An oil or gas reservoir is rock under the sea floor, not water behind a dam.
+    if (!from || (WHOLE.dam.includes(String(row[0]).slice(8)) && /\b(?:oil|gas)\b/i.test(text)) || year < from.since || year > from.until || readsAsOwn(String(row[0]), text) || (o.own ?? []).some((k) => /** @type {any} */ (WHOLE)[k]?.includes(String(row[0]).slice(8)))) return null;
     const n = new Set((text.match(new RegExp(`\\b(${from.says})\\b`, "gi")) ?? []).map((w) => w.toLowerCase())).size;
     return n ? { e, n } : null;
   }).filter(Boolean).sort((a, b) => /** @type {any} */ (b).n - /** @type {any} */ (a).n).map((x) => /** @type {any} */ (x).e);
