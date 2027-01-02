@@ -64,3 +64,16 @@ which can differ from the sentence's rounded "forty years later". Do not name ei
 PR #940 merged and production checked. Old River @4-8 film (order 2): not started; it waits for full film run 53238680121
 (started 02:55 UTC, about 4.5 to 5 hours) and for no other Deepwater run to be active. First look whether someone started it.
 Then order 3 (repair what the film shows, for every story). The four stories above come after that.
+
+## 2 Jan, 04:05 UTC: handover (chat near its limit)
+Silver Bridge went in with #941 (#940 had left the file untracked). Johnstown, Teton, Silver are in main.
+Lead's new order, not started:
+1. Visuals files for St Francis v5, Tacoma v6, Hyatt v5, Oroville v6, the same way, one PR.
+2. From all visuals files' stories, list the sentences that want a drawing and have no scene, grouped by kind with counts over all
+   stories; build the two kinds that cover most lines, general for any story. No 3D moment-of-failure sequences (dam from inside,
+   walkway, truss, column, ship and pier): that is ChatGPT's job 6.
+3. Old River @4-8 film: the session that wrote #940 has a wake at 07:22 UTC to start it; do not start a second one.
+
+How: list sentences (split on sentence ends, mark the ones the word rules already draw), write `scene|quote|action:word|{g}` lines,
+add them as `drawings` in the visuals file, `git add` new files, run `node scripts/check-visuals.mjs <script> --list`, then one still
+per sequence at 93 % of `data.span` (EXPLAIN_SCENE.html with offset 0). Without a facts file only the sentence's own words pass.
