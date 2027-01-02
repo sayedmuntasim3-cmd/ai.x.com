@@ -11,4 +11,4 @@
 10. After the film, look at the picked shots and remove what does not fit.
 
 Deepwater v5d, 2 Jan: 680 bank items seen, 47 lines added to the 15 already there; by the replay the time check will refuse 13 picks
-(9 hearing portraits or the burned-out hull, and the report's well drawings or the sea-floor camera, which it reads as "aftermath before it happens").
+(8 hearing portraits or the burned-out hull, 5 report drawings of the well or the sea-floor camera, which it reads as "aftermath before it happens").
