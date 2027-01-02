@@ -509,6 +509,11 @@ export function keepTrue(timeline, swaps, stood, inTime = () => true) {
 
 /** How many pictures that show a line are tried for one shot that only shows the topic. */
 const LINE_TRIES = 3;
+/**
+ * Both judges together: under this sum of the "show the line" questions a picture the first question said yes to is clearly not of its line.
+ * Fixed on the open exam set (it threw 73 of 142 same-story-wrong-line pictures and 2 of 22 right ones), checked once on the blind set.
+ */
+export const LINE_NO = -6;
 
 /**
  * A picture that shows what its line says beats one that only shows the story. Every shot the judges passed is asked the second question; a topic
@@ -520,7 +525,7 @@ const LINE_TRIES = 3;
  *   draw?: (ids: string[]) => string[], shows: (line: string, c: any) => Promise<{ shows: boolean } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
  */
 export async function lineFirst(timeline, o) {
-  const stats = { asked: 0, shows: 0, topic: 0, changed: 0, drawn: 0, notReached: 0 };
+  const stats = { asked: 0, shows: 0, topic: 0, changed: 0, drawn: 0, off: 0, notReached: 0 };
   /** @type {any[]} */ const drawn = [];
   const drawings = Math.floor((timeline.video ?? []).length * REDRAW_SHARE);
   /** @type {any[]} */ const swaps = [];
@@ -543,12 +548,28 @@ export async function lineFirst(timeline, o) {
           continue;
         }
       }
+      /** @type {any[]} candidates that do not show the line either, but are not clearly off it */ const near = [];
       for (const c of o.options(v, used).slice(0, LINE_TRIES)) {
         if (o.over?.()) break;
-        if (!(await o.shows(heard, c))?.shows) continue;
+        const s = await o.shows(heard, c);
+        if (!s?.shows) { if (s && s.sum >= LINE_NO) near.push(c); continue; }
         const b = await o.judge(heard, c);
         // Never one the first judges like less than what stands there (an airship's engines for "engines" on a rig).
         if (b?.ok && b.sure >= REPLACE_SURE && b.sure >= (v.eyes.sure ?? 0)) { chosen = c; verdict = b; break; }
+      }
+      // Clearly not of this line: another picture of it, or a drawing of its words. With neither it stays, so no line is left empty.
+      if (!chosen && said.sum < LINE_NO) {
+        for (const c of near) {
+          if (o.over?.()) break;
+          const b = await o.judge(heard, c);
+          if (b?.ok && b.sure >= REPLACE_SURE) { chosen = c; verdict = { ...b, shows: false }; stats.off += 1; break; }
+        }
+        const from = v.url;
+        if (!chosen && drawn.length < drawings && o.draw?.([String(v.id)]).length) {
+          drawn.push({ shot: String(v.id), from, to: { ...timeline.video.find((/** @type {any} */ x) => String(x.id) === String(v.id)) } });
+          stats.drawn += 1; stats.off += 1;
+          continue;
+        }
       }
     }
     const from = v.url;
@@ -556,10 +577,11 @@ export async function lineFirst(timeline, o) {
       swap(v, chosen);
       used.add(chosen.url);
       const why = `two judges, ${Math.round(verdict.sure * 100)}% sure of yes`;
-      v.eyes = { fits: true, sure: yesSure(why), sees: "", shows: true };
-      o.looks.push({ shot: String(v.id), url: v.url, fits: true, sees: "", why, shows: true, line: heard, title: String(v.sourceTitle ?? "") });
+      const shows = verdict.shows !== false;
+      v.eyes = { fits: true, sure: yesSure(why), sees: "", shows };
+      o.looks.push({ shot: String(v.id), url: v.url, fits: true, sees: "", why, shows, line: heard, title: String(v.sourceTitle ?? "") });
       swaps.push({ shot: String(v.id), from, to: chosen });
-      stats.changed += 1; stats.shows += 1;
+      stats.changed += 1; stats[shows ? "shows" : "topic"] += 1;
       continue;
     }
     v.eyes.shows = said.shows;
@@ -569,7 +591,7 @@ export async function lineFirst(timeline, o) {
   return { stats, swaps, drawn };
 }
 
-export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.drawn ?? 0} drawn instead (no camera could show the line), ${s.notReached} not reached.`;
+export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.drawn ?? 0} drawn instead, ${s.off ?? 0} clearly not of their line given another, ${s.notReached} not reached.`;
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
