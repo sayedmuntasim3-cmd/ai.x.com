@@ -13,6 +13,8 @@ export const BEFORE_MIN = 60;
 export const GENERAL_MIN = 40;
 /** A general picture older than this many years before the event shows another age of building. */
 const GENERAL_SPAN = 40;
+/** A picture of the story itself older than this is of another structure or another place of the same name (Willow Island, Niagara Falls, 1900). */
+const OWN_SPAN = 50;
 
 const EVENT_WORDS = /\s+(?:bridge )?(?:disaster|collapse|failure|accident|tragedy|crisis|flood|fire|explosion|sinking|oil spill|spill)\b.*$/i;
 const HAPPENED = /\b(?:collaps\w*|disaster|flood\w*|fail(?:ed|ure)|explo(?:ded|sion)|caught fire|sank|breach\w*|derail\w*|rammed|struck|crash\w*|burst|gave way|fell|accident)\b/i;
@@ -39,6 +41,9 @@ export function structureKinds(topic, extract = "") {
   return (byName.length ? byName : hits(String(extract).slice(0, 600))).slice(0, 2);
 }
 
+/** @type {Record<string, string[]>} */
+const NOUNS = { "waste-dam": ["coal mine", "coal tipple", "coal camp"], dam: ["dam construction", "dam"], offshore: ["oil rig", "offshore platform"] };
+
 /**
  * The searches of the "before" phase: `own` for the story itself (built, in service, people at work, the days before), `general`
  * for its type of structure in the years before.
@@ -62,8 +67,9 @@ export function phaseSearches(topic, extract = "") {
   // Commons finds a dated photograph by the year written in its record, not by a decade's name: the kind of structure beside single years.
   const years = year ? [2, 5, 9, 14, 20, 27] : [];
   const general = [...new Set(kinds.flatMap((k) => {
-    const noun = k.id.replace(/-/g, " ");
-    return years.length ? years.flatMap((n) => [`${noun} construction ${year - n}`, `${noun} ${year - n}`]) : k.queries;
+    // The words a photograph's record would use: a "waste dam" is recorded as a coal tipple, a mine, a camp.
+    const nouns = NOUNS[k.id] ?? [`${k.id.replace(/-/g, " ")} construction`, k.id.replace(/-/g, " ")];
+    return years.length ? years.flatMap((n) => nouns.map((noun) => `${noun} ${year - n}`)) : k.queries;
   }))].slice(0, 12);
   return { own: [...new Set(own)], general: [...new Set(general)], kinds };
 }
@@ -82,7 +88,7 @@ export function knownBefore(a, eventYear) {
   if (!a || a.library === "owner" || !year) return false;
   if (pictureStage(a, year) !== 0) return false;
   const y = sourceYear(a);
-  if (y) return y < year;
+  if (y) return y < year && y >= year - OWN_SPAN;
   return SAYS_BEFORE.test(`${a.title ?? ""} ${String(a.caption ?? "").slice(0, 400)}`);
 }
 
@@ -98,7 +104,9 @@ export function generalBefore(a, kinds, eventYear) {
   const year = Number(String(eventYear ?? "").slice(0, 4)) || 0;
   if (!knownBefore(a, year) || sourceYear(a) < year - GENERAL_SPAN) return false;
   const title = String(a.title ?? "");
-  if (NOT_A_PHOTO.test(title) || NOT_OF_IT.test(title) || !OF_THE_WORK.test(title)) return false;
+  if (NOT_A_PHOTO.test(title) || NOT_OF_IT.test(title)) return false;
+  // A kind told apart by its own words (a tipple, a cooling tower) needs no word of the work.
+  if (!OF_THE_WORK.test(title) && !kinds.some((k) => k.own && k.must.some((/** @type {string} */ m) => title.toLowerCase().includes(m)))) return false;
   const record = `${a.title ?? ""} ${String(a.caption ?? "")} ${(a.categories ?? []).join(" ")}`.toLowerCase();
   return kinds.some((k) => k.must.some((/** @type {string} */ m) => record.includes(m)) || new RegExp(k.say.source, "i").test(String(a.title ?? "")));
 }

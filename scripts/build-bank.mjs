@@ -2011,6 +2011,8 @@ export function storedStillUsable(assets, topic) {
   return (assets ?? []).filter((a) => {
     if (!a || !a.file || !a.id || seen.has(a.id)) return false;
     seen.add(a.id);
+    // One the before-phase search added that today's rule no longer dates as before leaves the list (its file stays).
+    if (a.phase === "before" && !knownBefore(a, topic.year)) return false;
     return a.library === "owner" || a.kindOnly || (assetOnTopic(a, topic) && !placeElsewhere(a, topic));
   });
 }
