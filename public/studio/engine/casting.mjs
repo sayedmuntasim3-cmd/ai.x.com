@@ -9,7 +9,7 @@
  *                                    mixture, never a stranger under his name.
  *
  * The names come from named-people.mjs. The output "people" list is the visuals file's format that the sign is drawn from:
- * { name, short, role, where, colour, cinema?, portrait?: { url, source, licence } }.
+ * { name, short, role, where, colour, cinema?, mode: "photos"|"sign", pictures: [bank titles], portrait?: { url, source, licence } }.
  */
 import { capitalisedRuns, classify } from "./research-crew.mjs";
 import { peopleNamed } from "./named-people.mjs";
@@ -112,7 +112,7 @@ export function castFilm({ sentences, bank = [], known = [], places = [] }) {
     const k = known.find((x) => c.names.some((/** @type {string} */ n) => sameMan(n, String(x.name ?? "")))) ?? {};
     const pick = c.anchor ? bank.find((e) => urlOf(e) === c.anchor) : null;
     const { portrait: _portrait, ...rest } = k;
-    return { name: c.name, short: surname(c.name), role: roleIn(all, c.name), where: "", colour: "", ...rest, ...(pick ? { portrait: { url: c.anchor, source: String(pick.sourcePageUrl ?? pick.sourceUrl ?? ""), licence: String(pick.licence ?? "") } } : {}) };
+    return { name: c.name, short: surname(c.name), role: roleIn(all, c.name), where: "", colour: "", ...rest, mode: c.mode, pictures: c.pictures.map((/** @type {string} */ u) => String(bank.find((e) => urlOf(e) === u)?.title ?? "")).filter(Boolean), ...(pick ? { portrait: { url: c.anchor, source: String(pick.sourcePageUrl ?? pick.sourceUrl ?? ""), licence: String(pick.licence ?? "") } } : {}) };
   });
   return { cast, people: out, exclude: [...exclude] };
 }
