@@ -12,6 +12,15 @@ on:
       samples: { description: "Samples per pixel", type: string, default: "12" }
       stills: { description: "Only one still of each shot (to look at)", type: boolean, default: false }
       clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
+  # cutaways-3d.yml films several sequences one after another in one run.
+  workflow_call:
+    inputs:
+      sequence: { type: string, default: "earth-dam" }
+      shots: { type: string, default: "1,2,3,4" }
+      parts: { type: string, default: "6" }
+      samples: { type: string, default: "12" }
+      clipsRun: { type: string, default: "" }
+      stills: { type: boolean, default: false }
   # Before the file is on main, a session's branch asks by changing its request file.
   push:
     branches: ["claude/three-d-library"]
@@ -61,7 +70,7 @@ jobs:
           SCRIPT=$(python -c 'import json,sys; sys.path.insert(0, "render/cinema"); from failure_delivery import select_renderer as pick; print(pick(json.load(open(sys.argv[1]))))' "render/cinema/failures/$SEQ.json")
           python "render/cinema/$SCRIPT" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples "$SAMPLES" --frames "$FRAMES"
       - uses: actions/upload-artifact@v4
-        with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
+        with: { name: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
 
   # Stills only: one small sheet, committed to the branch that asked, to be looked at (never on main).
   sheet:
@@ -73,7 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+        with: { pattern: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-*", path: frames, merge-multiple: true }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: pip install -q pillow && npm ci --silent && npx playwright install --with-deps chromium > /dev/null
@@ -95,11 +104,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - uses: actions/download-artifact@v4
-        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+        with: { pattern: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-*", path: frames, merge-multiple: true }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy
       - run: python render/cinema/failure_clips.py join "$SEQ" frames clips
       - uses: actions/upload-artifact@v4
-        with: { name: failure-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
+        with: { name: "failure-clips-${{ inputs.sequence || 'earth-dam' }}", path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
 
   # The site takes a bank only from main, by GitHub's own identity.
   keep:
@@ -111,5 +120,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: failure-clips, path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: "failure-clips-${{ inputs.sequence || 'earth-dam' }}", path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
       - run: node render/cinema/keep.mjs "failure-$SEQ" clips

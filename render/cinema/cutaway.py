@@ -23,6 +23,7 @@ from camera_path import camera_at
 from failure_place import noise_material
 
 ACCENT = "#FF7A14"
+DRAWN = .75
 EVENT = 1.5
 
 
@@ -208,8 +209,9 @@ def studio(size, fps, samples):
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
     sc.view_settings.exposure = .15
-    sc.cycles.max_bounces = 3
-    sc.cycles.adaptive_threshold = .03
+    sc.cycles.max_bounces = 2
+    sc.cycles.diffuse_bounces = 1
+    sc.cycles.adaptive_threshold = .07
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 95
     return sc
@@ -262,7 +264,8 @@ def main():
     spec = json.loads(Path(o.spec).read_text())
     size = tuple(map(int, o.size.split("x")))
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
-    sc = studio(size, o.fps, o.samples)
+    # Drawn a little small and brought up: the same look at half the machine time. The names are drawn at full size.
+    sc = studio((round(size[0] * DRAWN), round(size[1] * DRAWN)), o.fps, min(o.samples, 8))
     kit = Kit()
     shots = models()[spec["model"]](kit, spec)
     bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.clip_end = 600
@@ -291,6 +294,7 @@ def main():
         bpy.context.view_layer.update()
         sc.render.filepath = str(out / name)
         bpy.ops.render.render(write_still=True)
+        Image.open(out / name).resize(size, Image.LANCZOS).save(out / name, quality=95)
         names(out / name, sc, cam, [(spec["names"][key], at, off, on, force) for key, at, off, on, force in shot.get("labels", ())], t)
         print("FAILURE_FRAME", f, round(time.monotonic() - began, 2), flush=True)
     print("FAILURE_RECEIPT", json.dumps({"frames": len(todo), "renderSeconds": round(time.monotonic() - began, 2), "size": size, "fps": o.fps, "schematic": True}), flush=True)
