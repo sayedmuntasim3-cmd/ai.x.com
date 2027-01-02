@@ -682,7 +682,7 @@ test("a listed report picture names its page and its report, passes the topic's 
   assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
   assert.equal(new Set(assets.map((a) => a.sourceUrl)).size, assets.length);
   for (const a of assets) {
-    assert.match(a.fileUrl, /#page=\d+$/);
+    assert.match(a.fileUrl, /#page=\d+(&turn=90)?$/); // a page printed sideways is marked to turn
     assert.equal(a.source, "report");
     assert.ok(a.crop.length === 4 && a.crop[0] < a.crop[2] && a.crop[1] < a.crop[3], a.title);
     assert.ok(assetOnTopic(a, topic), a.title);
