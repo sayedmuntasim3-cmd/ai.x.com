@@ -3,14 +3,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { smallPicture } from "../../../../render/asset-rank/own-eyes.mjs";
 import { judgeUrls, twoJudges, belongs, showsLine } from "../../../../render/frame-judge-two.mjs";
 import * as neu from "../../../../render/last-look.mjs";
 import { bankFillList } from "../../../../engine/src/topic-banks.mjs";
 
 const [timelineFile, manifestFile, topic, about, oldFile, out] = process.argv.slice(2);
 const old = await import(pathToFileURL(resolve(oldFile)).href);
-const two = twoJudges(judgeUrls());
-if (!two) throw new Error("the two judges are not set");
+const urls = twoJudges(judgeUrls());
+if (!urls) throw new Error("the two judges are not set");
+// showsLine and belongs answer null on any fault: these two say what it was.
+let faults = 0;
+const told = async (what, f) => { try { return await f(); } catch (e) { if (faults++ < 6) console.log(`${what}: ${e.message}`); throw e; } };
+const two = { ...urls,
+  picture: (image) => told(`picture ${String(image).slice(0, 90)}`, () => smallPicture(image)),
+  fetch: (u, o) => told("judge", async () => { const r = await fetch(u, o); if (!r.ok && faults++ < 6) console.log(`judge ${r.status}: ${(await r.clone().text()).slice(0, 200)}`); return r; }) };
 const timeline = JSON.parse(readFileSync(timelineFile, "utf8"));
 const said = (v) => (timeline.captions ?? []).filter((c) => Number(c.start) < Number(v.end) && Number(c.end) > Number(v.start)).map((c) => c.text).join(" ");
 const sentences = new Map(timeline.video.map((v) => [String(v.id), said(v)]).filter((x) => x[1]));
