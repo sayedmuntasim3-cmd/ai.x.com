@@ -2582,6 +2582,7 @@
     }
   ],
   "drawings": [
+    {"quote":"At eleven fifty-five, the crest of the dam","scene":"gBreach","actions":[{"a":"break","word":"sagged"}],"g":{"kind":"earth","thing":"Dam"},"failure":{"sequence":"earth-dam","shot":"break"}},
     {"quote":"The water washed material away faster","scene":"gCut","actions":[{"a":"run","word":"water"},{"a":"cut","word":"washed material away"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"erosion"}},
     {"quote":"The tunnel grows, and the erosion speeds","scene":"gCut","actions":[{"a":"cut","word":"tunnel grows"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"cavity"}},
     {"quote":"So the reason a modern dam washed away","scene":"gCut","actions":[{"a":"run","word":"found a path"},{"a":"cut","word":"carved"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"cutaway"}},
