@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "schematic": true,
+  "budgetSecondsPerShot": 7200,
+  "fpsSampled": 8,
+  "size": "1280x720",
+  "samples": 6,
+  "clips": {
+    "break": {
+      "ok": true,
+      "why": "",
+      "file": "break-2f8de0dd46.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 746169,
+      "sha256": "2f8de0dd46f974830670a3246da986ee71020c01b5f222b48447fc1b3ba4128a",
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131,
+      "renderSeconds": 430.31,
+      "totalSeconds": 504.78,
+      "originalBakeReceipt": {
+        "file": "break-6ce64670c0.mp4",
+        "bytes": 4722320,
+        "sha256": "6ce64670c0308cba6d9f3c4aba55281be3188f00870f2587531d9a9ca0a7f971",
+        "totalSeconds": 504.78
+      },
+      "storageEncodeSeconds": null
+    },
+    "outflow": {
+      "ok": true,
+      "why": "",
+      "file": "outflow-db02c923e5.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 510710,
+      "sha256": "db02c923e545d2f4bebc34341a1310c3a901d23e32515181c7dcd2116fd753e5",
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131,
+      "renderSeconds": 429.15,
+      "totalSeconds": 495.54,
+      "originalBakeReceipt": {
+        "file": "outflow-9a40bab86d.mp4",
+        "bytes": 4177021,
+        "sha256": "9a40bab86d2eee27a8b3e4fc454e915bdf972994046e8f861c80b288b037160a",
+        "totalSeconds": 495.54
+      },
+      "storageEncodeSeconds": 4.41
+    }
+  },
+  "storageEncoding": {
+    "filter": "hqdn3d=8:6:12:9",
+    "crf": 33,
+    "preset": "medium",
+    "note": "Storage derivatives re-encoded directly from QC-passed Cinema join outputs; break storage encode elapsed not separately recorded. No frame interpolation. Both complete local bakes took under 9 min each before the short storage encode; the 7200 s per-shot hard cap stayed in force."
+  },
+  "localTests": {
+    "evidence": 5,
+    "landscape": 6
+  },
+  "filmRuns": 0,
+  "sourceFrameCount": 88
+}
