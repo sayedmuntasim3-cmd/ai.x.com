@@ -50,17 +50,21 @@ export function phaseSearches(topic, extract = "") {
   const year = Number(String(topic?.year ?? "").slice(0, 4)) || 0;
   const place = String(topic?.place ?? "").split(",")[0].trim();
   const decade = year ? Math.floor((year - 1) / 10) * 10 : 0;
+  // Commons wants every word of a search in the record, so the name is also asked short ("Sunshine Skyway 1956") and beside single years.
+  const short = core.split(/\s+/).length > 2 ? core.replace(/\s+(?:bridge|dam|tower|tunnel|building|levee)$/i, "") : core;
   const own = [
-    `${core} construction`, `${core} under construction`,
-    ...(decade ? [`${core} ${decade}s`] : []), ...(year ? [`${core} ${year - 1}`, `${core} opening`] : []),
-    `${core} workers`, `${core} aerial view`, `${core} postcard`,
+    ...(year ? [1, 2, 8, 20].map((n) => `${short} ${year - n}`) : []), `old ${short}`, `${core} construction`,
+    ...(decade ? [`${short} ${decade}s`] : []), `${short} opening`, `${short} postcard`,
     ...(place && !core.toLowerCase().includes(place.toLowerCase()) ? [`${core} ${place}`, ...(decade ? [`${place} ${decade}s`] : [])] : []),
-    ...(topic?.things ?? []).slice(0, 2).map((/** @type {string} */ t) => `${core} ${t}`),
+    ...(topic?.things ?? []).slice(0, 2).map((/** @type {string} */ t) => `${core} ${t}`), `${short} workers`,
   ];
   const kinds = structureKinds(topic, extract);
   // Commons finds a dated photograph by the year written in its record, not by a decade's name: the kind of structure beside single years.
-  const years = year ? [3, 8, 14, 20, 27].map((n) => year - n) : [];
-  const general = kinds.flatMap((k) => [...years.map((y) => `${k.id.replace(/-/g, " ")} construction ${y}`), ...k.queries]).slice(0, 12);
+  const years = year ? [2, 5, 9, 14, 20, 27] : [];
+  const general = [...new Set(kinds.flatMap((k) => {
+    const noun = k.id.replace(/-/g, " ");
+    return years.length ? years.flatMap((n) => [`${noun} construction ${year - n}`, `${noun} ${year - n}`]) : k.queries;
+  }))].slice(0, 12);
   return { own: [...new Set(own)], general: [...new Set(general)], kinds };
 }
 

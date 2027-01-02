@@ -12,7 +12,7 @@ test("the event's year is the one of the sentence that tells of it, not the firs
 test("the phase searches name the structure and its type, by phase", () => {
   assert.equal(coreName(topic), "Sunshine Skyway Bridge");
   const s = phaseSearches(topic);
-  assert.ok(s.own.includes("Sunshine Skyway Bridge construction") && s.own.includes("Sunshine Skyway Bridge 1979"));
+  assert.ok(s.own.includes("Sunshine Skyway Bridge construction") && s.own.includes("Sunshine Skyway 1979"));
   assert.ok(s.general.length && s.general.every((q) => /bridge/.test(q)));
 });
 
