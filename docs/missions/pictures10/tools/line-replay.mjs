@@ -4,13 +4,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { smallPicture } from "../../../../render/asset-rank/own-eyes.mjs";
-import { judgeUrls, twoJudges, belongs, showsLine } from "../../../../render/frame-judge-two.mjs";
+import { judgeUrls, belongs, showsLine } from "../../../../render/frame-judge-two.mjs";
 import * as neu from "../../../../render/last-look.mjs";
 import { bankFillList } from "../../../../engine/src/topic-banks.mjs";
 
 const [timelineFile, manifestFile, topic, about, oldFile, out] = process.argv.slice(2);
 const old = await import(pathToFileURL(resolve(oldFile)).href);
-const urls = twoJudges(judgeUrls());
+const urls = judgeUrls();
 if (!urls) throw new Error("the two judges are not set");
 // showsLine and belongs answer null on any fault: these two say what it was.
 let faults = 0;
