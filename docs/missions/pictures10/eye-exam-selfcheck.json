@@ -1,0 +1,38 @@
+{
+ "date": "2 Jan 2027",
+ "method": "100 of 728 labelled pairs chosen at random, order shuffled, new ids, no first answer shown; labelled again by the same viewer on thumbnails",
+ "labelled": 100,
+ "agreed": 95,
+ "agreementPct": 95,
+ "disagreed": [
+  {
+   "id": "surfside-001",
+   "first": "topic",
+   "second": "wrong"
+  },
+  {
+   "id": "surfside-008",
+   "first": "topic",
+   "second": "wrong"
+  },
+  {
+   "id": "skyway-023",
+   "first": "topic",
+   "second": "shows"
+  },
+  {
+   "id": "buffalo-018",
+   "first": "wrong",
+   "second": "topic"
+  },
+  {
+   "id": "skyway-037",
+   "first": "wrong",
+   "second": "topic"
+  }
+ ],
+ "unclearRemoved": [
+  "extra-johnstown-03"
+ ],
+ "note": "the 5 disagreed pairs and 1 pair I could not read were taken out of the exam before the 600 were chosen"
+}
