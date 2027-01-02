@@ -1061,6 +1061,27 @@ function sameVisual(a, b) {
     sameMosaic(a.c.title, b.c.title) || samePictureRecord(a.c, b.c);
 }
 
+/** The reasons whose refused pictures are kept for a person to judge: a run's counts alone said nothing about them. */
+export const SAMPLED_REFUSALS = Object.freeze(["low relevance", "off-world", "off-subject", "watermark"]);
+/**
+ * Up to `most` refused pictures of each such reason, one a shot and never one picture twice: its title, its picture's
+ * address and the line it was refused for. @param {number} [most]
+ */
+export function refusalSampler(most = 40) {
+  /** @type {{ why: string, shot: string, line: string, title: string, picture: string, page: string }[]} */
+  const rows = [];
+  return {
+    rows,
+    /** @param {string} why @param {any} s the shot @param {any} c the candidate */
+    add(why, s, c) {
+      if (!SAMPLED_REFUSALS.includes(why)) return;
+      const picture = String(c.previewUrl ?? c.mediaUrl ?? c.url ?? ""), same = rows.filter((r) => r.why === why);
+      if (same.length >= most || same.some((r) => r.shot === s.id || r.picture === picture)) return;
+      rows.push({ why, shot: s.id, line: String(s.sentence || s.heard || ""), title: String(c.title ?? ""), picture, page: String(c.sourcePageUrl ?? c.pageUrl ?? "") });
+    },
+  };
+}
+
 /** Seconds after which one of the event's own pictures may stand a second time where a page would stand. */
 export const RETURN_AFTER = 90;
 /** A page or figure of a report: words and lines on paper. @param {{ title?: string | null }} c */
@@ -1843,6 +1864,8 @@ export async function rerankRun(o) {
   const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
+  /** What the rules no one can judge from a count refused, kept to be looked at. */
+  const refusedSample = refusalSampler();
   // rank.py already compared each downloaded picture to every line. Share the
   // candidates before the eyes and critic, never their verdicts or scores.
   /** @param {any} c @param {any} pick */
@@ -1881,6 +1904,7 @@ export async function rerankRun(o) {
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
       if (why) refused[why] = (refused[why] ?? 0) + 1;
+      if (why) refusedSample.add(why, s, c);
       if (why && !close) continue;
       const tags = tagHits(c.title, s.queries ?? [s.query ?? ""]);
       const away = storyAway(String(c.title ?? ""), { start: Number(s.start) || 0, end: Number(s.end) || 0 }, spokenLines);
@@ -2391,6 +2415,7 @@ export async function rerankRun(o) {
   });
   await writeFile(join(o.run, "sharpness.json"), JSON.stringify(sharpStats, null, 1));
   log(`sharpness: ${sharpStats.measured} candidates measured, ${sharpStats.penalised} softer than a same-subject picture, ${sharpStats.replaced} shot(s) changed their best pick for a sharper one, ${sharpStats.keptSoft} chosen picture(s) still soft`);
+  await writeFile(join(o.run, "refused-sample.json"), JSON.stringify(refusedSample.rows, null, 1));
   await writeFile(join(o.run, "eyes-refusals.json"), JSON.stringify({ byReason: refusalByReason, byShot: refusalByShot }, null, 1));
   summary.gapCards = gaps.length;
   // BIG-13 Part 3: picture-to-voice match score, measured on every shot. OpenCLIP similarity (rank.py) plus

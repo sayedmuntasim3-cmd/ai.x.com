@@ -737,3 +737,16 @@ test("frameFault: the film's own picture is not refused for its borders; a black
   assert.equal(frameFault(boxed, { own: true }), "");
   assert.equal(frameFault(tile(() => 0), { own: true }), "frame: black");
 });
+
+test("refusalSampler keeps a picture to look at for the reasons a count cannot judge", async () => {
+  const { refusalSampler } = await import("./rerank.mjs");
+  const x = refusalSampler(2), c = (n) => ({ title: `t${n}`, previewUrl: `u${n}` });
+  x.add("too small", { id: "a" }, c(1));
+  x.add("off-world", { id: "a", sentence: "The dam broke." }, c(1));
+  x.add("off-world", { id: "a" }, c(2));
+  x.add("off-world", { id: "b" }, c(1));
+  x.add("off-world", { id: "b" }, c(2));
+  x.add("off-world", { id: "c" }, c(3));
+  assert.deepEqual(x.rows.map((r) => [r.shot, r.title]), [["a", "t1"], ["b", "t2"]]);
+  assert.equal(x.rows[0].line, "The dam broke.");
+});

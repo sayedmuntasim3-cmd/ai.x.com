@@ -27,3 +27,11 @@ another subject, watermark. To judge them a run has to keep a sample of each ref
 
 Not loosened: other event or place, stranger under a real name, AI shown as real, licences, later-than-its-line.
 Not verified: no new film was rendered with these rules.
+
+## Added the same day
+- Drawing spacing: of Old River's drawings lost here, those in "the film's opening" fell because the test rendered a
+  segment, whose start counts as the film's; a full film keeps them. A script's drawing whose line runs into a
+  designed shot now waits for it (at most 4 s) instead of being dropped.
+- "low relevance", "off-world", "off-subject", "watermark": a run now keeps up to 40 refused pictures of each in
+  `run/refused-sample.json` (title, picture address, line). To be judged on the next film.
+- `too-strict-deepwater-back.jpg`: 20 Deepwater bank photographs the frame rule refused and no longer does.
