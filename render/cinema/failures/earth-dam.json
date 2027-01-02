@@ -1,0 +1,71 @@
+{
+  "id": "earth-dam-internal-erosion",
+  "kind": "earth dam",
+  "part": "embankment",
+  "cause": "internal erosion",
+  "schematic": true,
+  "dimensionSources": {},
+  "facts": [
+    "Water seeps through the earth dam and carries soil out.",
+    "Internal erosion enlarges the cavity.",
+    "The embankment collapses and the reservoir discharges through the breach."
+  ],
+  "shots": [
+    {
+      "id": "whole",
+      "seconds": 5.5,
+      "say": [
+        "earth dam",
+        "earthen dam",
+        "earthfill dam"
+      ]
+    },
+    {
+      "id": "cutaway",
+      "seconds": 5.5,
+      "say": [
+        "water seeped through",
+        "water seeping through",
+        "internal erosion"
+      ]
+    },
+    {
+      "id": "erosion",
+      "seconds": 5.5,
+      "say": [
+        "carried soil",
+        "carrying soil",
+        "washed soil"
+      ]
+    },
+    {
+      "id": "cavity",
+      "seconds": 5.5,
+      "say": [
+        "cavity enlarged",
+        "cavity grew",
+        "erosion enlarged"
+      ]
+    },
+    {
+      "id": "break",
+      "seconds": 5.5,
+      "say": [
+        "embankment collapsed",
+        "dam breached",
+        "dam gave way"
+      ]
+    },
+    {
+      "id": "outflow",
+      "seconds": 5.5,
+      "say": [
+        "reservoir discharged",
+        "water rushed through the breach",
+        "water poured through the breach"
+      ]
+    }
+  ],
+  "title": "Internal erosion of an earth dam \u2014 schematic",
+  "aliases": []
+}

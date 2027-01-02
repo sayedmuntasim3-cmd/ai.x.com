@@ -1,0 +1,86 @@
+{
+  "ok": true,
+  "schematic": true,
+  "budgetSeconds": 900,
+  "fpsSampled": 8,
+  "size": "480x270",
+  "frames": 264,
+  "clips": {
+    "whole": {
+      "ok": true,
+      "why": "",
+      "file": "whole-350be06b16.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 778394,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "cutaway": {
+      "ok": true,
+      "why": "",
+      "file": "cutaway-4ab89689cd.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 493366,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "erosion": {
+      "ok": true,
+      "why": "",
+      "file": "erosion-70d48142a3.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 951882,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "cavity": {
+      "ok": true,
+      "why": "",
+      "file": "cavity-78256832c5.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 728342,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "break": {
+      "ok": true,
+      "why": "",
+      "file": "break-9148ab886b.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 1127656,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "outflow": {
+      "ok": true,
+      "why": "",
+      "file": "outflow-b9a5a8a146.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 843516,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    }
+  },
+  "elapsedSeconds": 23.77,
+  "proofRenderSeconds": 300.62,
+  "proofRenderNote": "First 176 frames rendered before the discharge-only refinement; final 88 frames rerendered after it. Local Blender 4.3.2 with CPU; not a GitHub runner measurement.",
+  "decodedSecondsTotal": 32.75,
+  "stills": {
+    "count": 6,
+    "width": 1920,
+    "height": 1080,
+    "samples": 12,
+    "format": "JPEG",
+    "clean": true
+  },
+  "stillRenderSeconds": 187.97,
+  "proofTotalSeconds": 512.36,
+  "reviewPreview": "Compressed, 8 sampled fps, 480x270, no audio; review only.",
+  "filmRun": false
+}
