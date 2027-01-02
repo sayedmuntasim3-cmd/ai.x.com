@@ -1711,6 +1711,8 @@ async function buildOne(o, seed) {
       // What was found and left out, so a thin phase can be read from the log: no such pictures, or no date on them.
       const out = all.filter((a) => !ok(a)).slice(0, 5).map((a) => `${a.year || "no year"} ${String(a.title).slice(0, 40)}`);
       console.log(`  before: ${all.length} found, ${kept.length} kept${out.length ? `; left out e.g. ${out.join(" | ")}` : ""}`);
+      const failed = stats.errors.filter((e) => /^(?:commons|loc) /.test(e));
+      if (failed.length) console.log(`  before: ${failed.length} searches refused or failed so far, the last: ${failed.at(-1).slice(0, 120)}`);
       into.push(...kept); return [];
     };
     const ownOk = (/** @type {any} */ a) => knownBefore(a, topic.year) && assetOnTopic(a, topic) && !placeElsewhere(a, topic);
@@ -1723,7 +1725,7 @@ async function buildOne(o, seed) {
     add("before-loc", async () => {
       await dated(harvestLoc(ownAsk, o, stats), own, ownOk);
       // The Library's own search wants the plain words; its records carry their dates.
-      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.kinds.flatMap((k) => k.queries).slice(0, 4)), title: topic.title }, o, stats), general, generalOk);
+      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.kinds.flatMap((k) => [`${k.id.replace(/-/g, " ")} construction`, `${k.id.replace(/-/g, " ")} opening`, ...k.queries]).slice(0, 4)), title: topic.title }, o, stats), general, generalOk);
       return [];
     });
   }
