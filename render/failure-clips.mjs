@@ -5,6 +5,27 @@
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../engine/src/topic-banks.mjs";
 
 /**
+ * A ship takes a bridge's pier away. Each spec draws ONE bridge's own shape (NTSB figures), so the story must name that
+ * bridge: no other bridge is shown as it. @param {string} bridge @param {RegExp} named
+ */
+function shipStrike(bridge, named) {
+  return Object.freeze({
+    kind: "ship striking bridge pier",
+    cause: `a ship struck a pier of ${bridge}`,
+    tells: new RegExp(`^(?=[\\s\\S]*${named.source})(?=[\\s\\S]*\\b(?:struck|hit|rammed)\\b[\\s\\S]{0,60}\\b(?:pier|column|support)\\b)`, "i"),
+    seconds: 5.5,
+    shots: Object.freeze({
+      whole: /\b(?:bridge|Skyway|spans?|piers?)\b/i,
+      "off-channel": /\b(?:out of|left|off) (?:the |its )?(?:shipping |navigation\w* )?channel\b/i,
+      contact: /\b(?:struck|hit|rammed)\b.*\b(?:pier|column|support)\b|\b(?:pier|column|support)\b.*\b(?:struck|hit|rammed)\b/i,
+      "pier-failure": /\b(?:pier|column|support)\b.*\b(?:broke|failed|gave way|crushed|collapsed)\b/i,
+      "deck-drop": /\b(?:arm|spans?|roadway|deck|truss)\b.*\b(?:fell|collapsed|dropped|tore)\b|\b(?:fell|collapsed)\b.*\b(?:arm|spans?|roadway|deck|truss)\b/i,
+      gap: /\b(?:gap|missing section|still standing|stayed standing)\b/i,
+    }),
+  });
+}
+
+/**
  * Per sequence: the kind of structure, the CAUSE, the words by which a story tells of that cause (line or facts), and per
  * shot the words the line itself must say (its moment). `seconds` is each stored clip's length.
  */
@@ -23,6 +44,8 @@ export const FAILURES = Object.freeze({
       outflow: /\b(?:reservoir|water|flood)\b.*\b(?:rush\w*|pour\w*|burst|discharg\w+|through|down the valley|broke)\b/i,
     }),
   }),
+  "ship-skyway": shipStrike("the Sunshine Skyway", /\bSunshine Skyway\b/i),
+  "ship-key-bridge": shipStrike("the Francis Scott Key Bridge", /\bKey Bridge\b/i),
   "hanging-walkway": Object.freeze({
     kind: "hanging walkway",
     cause: "the nut pulled through the box beam under a doubled load",

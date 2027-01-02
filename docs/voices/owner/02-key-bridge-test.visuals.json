@@ -1,0 +1,6 @@
+{
+  "script": "02-key-bridge-test.txt",
+  "drawings": [
+    {"quote":"the container ship Dali struck a pier","scene":"gLoad","actions":[{"a":"bend","word":"struck"}],"g":{"thing":"pier"},"failure":{"sequence":"ship-key-bridge","shot":"contact"}}
+  ]
+}
