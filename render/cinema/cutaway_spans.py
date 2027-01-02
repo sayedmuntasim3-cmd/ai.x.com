@@ -51,8 +51,8 @@ def suspension(k, spec):
             k.rod((float(x), y, Zd - .6), (float(x), y, float(z_main(x))), .06, "cable", 8)
     hx = float(xs[np.argmin(abs(xs + 6.5))])
     with k.only("hanger"):
-        truck(k, hx, Zd, -.6)
-        down = k.arrow((hx, -3.2, Zd + 4.4), (hx, -3.2, Zd + 2.3), .24)
+        truck(k, hx + .9, Zd, -.6)
+        down = k.arrow((hx + 1.2, -2.2, Zd + 4.6), (hx + 1.2, -2.2, Zd + 2.35), .16)
         hung = k.line([(hx, -3.05, Zd - .4), (hx, -3.05, float(z_main(hx)))], .17)
     arc = lambda a, b: [(float(x), -3.1, float(z_main(x))) for x in np.linspace(a, b, 24)]
     with k.only("cable"):
@@ -84,7 +84,7 @@ def suspension(k, spec):
                   "labels": [label("deck", (4, -2.7, Zd), (.03, .16), .4), label("tower", (half, -3.4, Zt), (.04, -.07), 1.2), label("cable", (9, -2.9, float(z_main(9))), (-.02, -.18), 2.0),
                              label("hanger", (float(xs[3]), -2.9, Zd + 3), (-.12, -.10), 2.8), label("anchorage", (-end, -4.4, 3), (.02, .14), 3.6)]},
         "hanger": {"cam": (((hx - 12, -30, Zd + 7), (hx, 0, Zd + 3), 48), ((hx - 6, -21, Zd + 5), (hx, 0, Zd + 2.6), 52)), "anim": hanger,
-                   "labels": [label("load", (hx, -3.2, Zd + 3.6), (.13, -.10), EVENT, True), label("hanger", (hx, -3.05, (Zd + float(z_main(hx))) / 2), (-.15, -.06), EVENT + 1.4, True)]},
+                   "labels": [label("load", (hx + 1.2, -2.2, Zd + 3.8), (.13, -.10), EVENT, True), label("hanger", (hx, -3.05, (Zd + float(z_main(hx))) / 2), (-.15, -.06), EVENT + 1.4, True)]},
         "cable": {"cam": (((-4, -58, 14), (-6, 0, 9), 46), ((-14, -46, 17), (-9, 0, 10), 50)), "anim": cable,
                   "labels": [label("cable", (-half + 5, -3.1, float(z_main(-half + 5))), (.08, -.13), EVENT + 1.8, True), label("tower", (-half, -3.4, Zt), (-.08, -.08), EVENT + 2.6)]},
         "tower": {"cam": (((-half - 30, -46, 20), (-half - 3, 0, 7), 44), ((-half - 18, -40, 12), (-half - 3, 0, 6), 48)), "anim": tower,
@@ -159,8 +159,9 @@ def truss(k, spec):
 
     # one joint up close: the plate that holds the members, and its bolts
     mid = P // 2
-    J = at(B(mid), -W)
-    meet = [(b if a == B(mid) else a) for a, b in bars if B(mid) in (a, b)]
+    node = mid - 1  # a joint where a diagonal comes in too
+    J = at(B(node), -W)
+    meet = [(b if a == B(node) else a) for a, b in bars if B(node) in (a, b)]
     with k.only("joint"):
         ends = [J + (at(n, -W) - J).normalized() * 1.9 for n in meet]
         ring = sorted(ends, key=lambda p: np.arctan2(p.z - J.z - .5, p.x - J.x))
@@ -176,12 +177,12 @@ def truss(k, spec):
                     c = J + d * along_ + s * side
                     k.rod((c.x, -W - .5, c.z), (c.x, -W - .34, c.z), .085, "dark", 10)
         flows = []
-        for n, (a, b) in enumerate((a, b) for a, b in bars if B(mid) in (a, b)):
+        for a, b in (bar for bar in bars if B(node) in bar):
             j = bars.index((a, b))
-            other = at(b if a == B(mid) else a, -W - .65)
-            d = (other - at(B(mid), -W - .65)).normalized()
-            near, far = at(B(mid), -W - .65) + d * 2.1, at(B(mid), -W - .65) + d * 3.9
-            flows.append(k.arrow(near, far, .18) if force[j] > .05 else k.arrow(far, near, .18) if force[j] < -.05 else None)
+            start = at(B(node), -W - .65)
+            d = (at(b if a == B(node) else a, -W - .65) - start).normalized()
+            near, far = start + d * 2.1, start + d * 3.5
+            flows.append(k.arrow(near, far, .11) if force[j] > .05 else k.arrow(far, near, .11) if force[j] < -.05 else None)
         edge = k.line([(c.x, -W - .38, c.z) for c in corners + corners[:1]], .07)
 
     def joint(t):
@@ -196,8 +197,8 @@ def truss(k, spec):
                  "labels": [label("pulled", (x(mid) - bay / 2, -W - .6, Zb), (-.08, .17), EVENT + 1.4, True)]},
         "push": {"cam": (((9, -40, 11), (0, 0, 5.5), 50), ((3, -33, 8), (0, 0, 5.6), 52)), "anim": show(pushed),
                  "labels": [label("pushed", (x(mid) - bay / 2, -W - .6, Zd), (-.07, -.17), EVENT + 1.4, True)]},
-        "joint": {"cam": (((-8, -24, Zb + 5), (0, -W, Zb + 1), 55), ((-2.5, -14, Zb + 2), (0, -W, Zb + .9), 60)), "anim": joint,
-                  "labels": [label("joint", (x(mid), -W - .4, Zb - .35), (.02, .16), .5), label("plate", (x(mid) - .9, -W - .4, Zb + .5), (-.18, -.17), EVENT + 1.8, True)]},
+        "joint": {"cam": (((x(node) - 8, -26, Zb + 5), (x(node), -W, Zb + 1.2), 55), ((x(node) - 2.5, -17, Zb + 2), (x(node), -W, Zb + 1), 60)), "anim": joint,
+                  "labels": [label("joint", (x(node), -W - .4, Zb - .35), (.02, .16), .5), label("plate", (x(node) - .9, -W - .4, Zb + .5), (-.18, -.17), EVENT + 1.8, True)]},
     }
 
 

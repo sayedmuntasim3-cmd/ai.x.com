@@ -79,9 +79,9 @@ def building(k, spec):
         for i, a in enumerate(into): a(ease(EVENT + 2.0 + i * .12, EVENT + 3.0 + i * .12, t))
 
     return {
-        "whole": {"cam": (((-34, -58, 30), (0, 2, 14), 44), ((-16, -54, 20), (0, 2, 12.5), 46)), "anim": lambda t: lean(0),
+        "whole": {"cam": (((-48, -92, 38), (0, 2, 11), 44), ((-28, -88, 28), (0, 2, 10.5), 46)), "anim": lambda t: lean(0),
                   "labels": [label("floor", (W, 0, fh * 11), (.12, -.04), .4), label("column", (xs[0], .2, fh * 7), (-.12, -.06), 1.2), label("core", (0, D * .42, fh * 13), (.16, -.14), 2.0), label("foundation", (W, 0, -1), (.13, .05), 2.8)]},
-        "load": {"cam": (((-20, -44, zf + 8), (-2, 0, zf - 4), 48), ((-14, -40, 12), (-3, 0, 7), 48)), "anim": load,
+        "load": {"cam": (((-34, -80, zf + 12), (-2, 0, 11), 46), ((-24, -74, 20), (-3, 0, 9), 48)), "anim": load,
                  "labels": [label("load", (0, -.2, zf + 1.4), (.14, -.10), EVENT + .4, True), label("path", (col, -.15, 8), (-.17, -.04), EVENT + 2.4, True)]},
         "wind": {"cam": (((-6, -74, 20), (-3, 0, 15), 48), ((-2, -66, 17), (-3, 0, 16), 50)), "anim": blow,
                  "labels": [label("wind", (-W - 6, -.5, fh * 10), (-.06, -.12), EVENT + .4, True), label("sway", (W + 1.2, 0, H), (.12, -.05), EVENT + 1.8)]},
@@ -145,7 +145,7 @@ def well(k, spec):
     with k.only("casing"):
         pass
     with k.only("mud"):
-        weigh = [k.arrow((x, -.6, sea - 3), (x, -.6, sea - 8.5), .22) for x in (-.4, .4)]
+        weigh = [k.arrow((x, -.6, sea - 10), (x, -.6, sea - 15.5), .22) for x in (-.4, .4)]
         rise = [k.arrow((x, -.6, reservoir - 2.6), (x, -.6, reservoir + .6 + abs(x) * .1), .24) for x in (-3.2, -1.6, 0, 1.6, 3.2)]
         circle = k.flow([(0, -.5, sea), (0, -.5, end + .4), (-.45, -.5, end), (-.45, -.5, sea)], 16, .2, mat="white", speed=.16)
 
@@ -174,12 +174,12 @@ def well(k, spec):
         for ob, s, z in rams: ob.location.x = s * (2.35 - 1.62 * a)
 
     return {
-        "layers": {"cam": (((-26, -86, 4), (0, 0, -13), 46), ((-12, -76, -8), (0, 0, -17), 48)), "anim": layers,
+        "layers": {"cam": (((-30, -122, 8), (0, 0, -11), 46), ((-14, -108, -4), (0, 0, -13), 46)), "anim": layers,
                    "labels": [label("sea", (13, 0, -3), (.05, -.10), .4), label("seabed", (13, 0, sea), (.09, -.01), 1.2), label("rock", (-13, 0, sea - 8), (-.06, -.03), 2.0), label("oil", (12, 0, reservoir - 1.5), (.07, .05), 2.8)]},
-        "casing": {"cam": (((-9, -40, sea - 8), (0, 0, sea - 11), 50), ((-4, -28, sea - 13), (0, 0, sea - 15), 52)), "anim": line_,
+        "casing": {"cam": (((-12, -66, sea - 6), (0, 0, sea - 10), 50), ((-5, -50, sea - 12), (0, 0, sea - 13), 52)), "anim": line_,
                    "labels": [label("casing", (-1.15, -.3, sea - 12), (-.17, -.06), EVENT + 1.4), label("cement", (1.0, -.2, end + 2.5), (.18, .02), EVENT + 3.6)]},
-        "mud": {"cam": (((8, -40, sea - 11), (0, 0, sea - 13), 48), ((3, -34, sea - 15), (0, 0, sea - 16), 48)), "anim": weight,
-                "labels": [label("mud", (.4, -.6, sea - 7), (.17, -.08), EVENT + 1.6, True), label("pressure", (-3.2, -.6, reservoir - 1.4), (-.14, -.07), EVENT + 2.8, True)]},
+        "mud": {"cam": (((9, -52, sea - 11), (0, 0, sea - 14), 48), ((3, -44, sea - 15), (0, 0, sea - 16.5), 48)), "anim": weight,
+                "labels": [label("mud", (.4, -.6, sea - 12), (.17, -.08), EVENT + 1.6, True), label("pressure", (-3.2, -.6, reservoir - 1.4), (-.14, -.07), EVENT + 2.8, True)]},
         "bop": {"cam": (((-11, -27, sea + 5), (0, 0, sea + 1.6), 52), ((-4, -17, sea + 2.6), (0, 0, sea + 1.5), 56)), "anim": shut,
                 "labels": [label("bop", (-1.3, -.9, sea + 3.0), (-.17, -.14), .5), label("rams", (1.5, -1.05, sea + 1.93), (.18, -.08), EVENT + .6, True)]},
     }

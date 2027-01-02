@@ -24,9 +24,8 @@ def earth_dam(k, spec):
     k.prism([(5.7, 0), (toe_d, 0), (C, H), (0, H), (0, top), (2.0, top)], (0, D), "earth")
     k.prism([(-4.5, 0), (4.5, 0), (1.2, top), (-1.2, top)], (0, D), "core")
     k.prism([(4.5, 0), (5.7, 0), (2.0, top), (1.2, top)], (0, D), "sand")
-    for i in range(9):  # stone facing against the waves
-        z = w - 3.4 + i * .46
-        k.box((face(z) - .55, face(z) + .25), (0.02, D), (z, z + .3), "rock", .06)
+    z0, z1 = w - 3.4, w + .9  # stone facing against the waves
+    k.prism([(face(z0) - .45, z0), (face(z0) + .05, z0), (face(z1) + .05, z1), (face(z1) - .45, z1)], (0.02, D), "rock")
     k.box((-C + .2, C - .2), (0, D), (H, H + .12), "road")
     k.prism([(-36, 0), (toe_u, 0), (face(w), w), (-36, w)], (0.05, D + 6.5), "water")
     # the spillway beside it: a concrete chute that takes the water round, not over
@@ -96,9 +95,9 @@ def concrete_dam(k, spec):
         push = [k.arrow((-(w - z) * .62 - 1.0, -.35, z), (-.1, -.35, z), .17) for z in zs]
         press = k.line([(-(w - zs[-1]) * .62 - 1.0, -.35, zs[-1]), (-1.0, -.35, w)], .06)
     with k.only("weight"):
-        weight = k.arrow((B * .34, -.5, H * .80), (B * .34, -.5, H * .17), .55)
+        weight = k.arrow((B * .34, -.5, H * .80), (B * .34, -.5, H * .17), .36)
         shape = k.line([(0, -.12, 0), (B, -.12, 0), (T, -.12, H - 2.2), (T, -.12, H), (0, -.12, H), (0, -.12, 0)], .1)
-    seep = [(-1.2, -.3, -.2), (1.0, -.3, -1.1), (B * .5, -.3, -1.25), (B - .8, -.3, -.9), (B + 1.2, -.3, -.1)]
+    seep = [(-1.2, -.3, -.2), (.4, -.3, -5.0), (B * .5, -.3, -3.7), (B - .4, -.3, -1.7), (B + 1.2, -.3, -.1)]
     with k.only("uplift"):
         xs = [.7 + i * (B - 1.4) / 6 for i in range(7)]
         lift = [k.arrow((x, -.4, -(4.4 - 3.2 * x / B) - .15), (x, -.4, -.12), .16) for x in xs]
@@ -144,8 +143,11 @@ def control_structure(k, spec):
     for x in (-5.6, -3.6, -1.6, .4, 2.4, 4.4, 6.4, 8.4):  # the piles it stands on, shown at the cut
         k.rod((x, -.18, -2.4), (x, -.18, -6.6), .26, "steel")
     piers = [0, 6, 12, W - .9]
-    for y in piers:
-        k.prism([(-3.2, 1.6), (2.4, 1.6), (2.4, 9.2), (-1.8, 9.2), (-1.8, 6.5), (-3.2, 5.0)], (y, y + .9), "concrete")
+    pier = [(-3.2, 1.6), (2.4, 1.6), (2.4, 9.2), (-1.8, 9.2), (-1.8, 6.5), (-3.2, 5.0)]
+    with k.only("whole", "drop", "scour"):  # the pier on the cut side is taken away while the gates are shown
+        k.prism(pier, (piers[0], piers[0] + .9), "concrete")
+    for y in piers[1:]:
+        k.prism(pier, (y, y + .9), "concrete")
     k.box((-1.4, 2.6), (0, W), (9.2, 9.7), "concrete", .08)
     k.box((-1.2, 2.4), (0, W), (9.7, 9.8), "road")
     for x in (-1.3, 2.5):
@@ -209,8 +211,8 @@ def control_structure(k, spec):
                   "labels": [label("river", (-18, 0, hi), (-.02, -.14), .4), label("structure", (.5, 0, 9.8), (.03, -.11), 1.5), label("lower", (18, 0, lo), (.06, -.17), 2.6)]},
         "drop": {"cam": (((-2, -46, 9), (1, 0, 2), 50), ((2, -34, 6), (2, 0, 2.2), 52)), "anim": lambda t: (shut(t), drop(t)),
                  "labels": [label("river", (-10, -.3, hi), (-.04, -.14), EVENT + .6, True), label("lower", (14, -.3, lo), (.05, -.15), EVENT + .9, True), label("drop", (7.5, -.35, (hi + lo) / 2), (.15, -.08), EVENT + 1.8, True)]},
-        "gates": {"cam": (((-20, -34, 16), (0, 5, 3), 46), ((-9, -27, 10), (1, 3, 2.6), 50)), "anim": open_,
-                  "labels": [label("gates", (-.4, 3, 6.4), (-.16, -.12), EVENT, True), label("lower", (14, 0, lo), (.07, -.16), EVENT + 2.4)]},
+        "gates": {"cam": (((-22, -30, 17), (0, 5, 3.4), 46), ((-14, -24, 11), (0, 4, 3), 50)), "anim": open_,
+                  "labels": [label("gates", (-.5, 3.4, 5.6), (-.17, -.13), EVENT, True), label("lower", (14, 0, lo), (.07, -.16), EVENT + 2.4)]},
         "scour": {"cam": (((1, -38, 5), (6, 0, -1), 50), ((9, -28, 2), (8, 0, -2), 54)), "anim": scour,
                   "labels": [label("scour", (14, -.3, -4.2), (.14, .07), EVENT + 2.2, True), label("piles", (2.4, -.2, -5.2), (-.16, .10), EVENT + .4)]},
     }

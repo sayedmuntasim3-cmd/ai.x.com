@@ -52,7 +52,7 @@ class Kit:
 
     def materials(self):
         m = {
-            "earth": noise_material("fill", ["#6A543D", "#8C7357", "#A68D6B"], .9, .92, .12, True),
+            "earth": noise_material("fill", ["#65503A", "#876F54", "#A28A68"], 1.5, .94, .16),
             "core": noise_material("clay core", ["#4E2F26", "#6E4638", "#855848"], 1.4, .85, .05),
             "sand": noise_material("filter sand", ["#A88F62", "#CBB585", "#E0CD9F"], 5.0, .9, .1),
             "soil": noise_material("topsoil", ["#3F3528", "#574A37", "#6C5D45"], 1.6, .95, .15),
