@@ -99,3 +99,14 @@ Render once, use in every story:
    (overtopped). It counts as a drawing because it is one; change no weight or threshold.
 3. Try with shots 1 to 4 (5 and 6 are still being repaired). Measure minutes with one shot first; stop and tell the lead if one
    shot needs more than two hours over all parts. Walkway, ship and pier, bridge member and column come the same way later.
+
+## 2 Jan: stored 3D failure shots, and how the next sequence comes in
+Dam shots 1-4 (whole, cutaway, erosion, cavity): 1920x1080, 30 fps, 12 samples, about 48 s a frame on a free runner
+(run 53254355358, six at once, clips checked between frames: no flicker). 5 and 6 wait for the repaired water.
+For the next one (hanging walkway, ship and pier, bridge member, concrete column):
+1. `render/cinema/failures/<name>.json` (kind, cause, shots) and `render/cinema/<name_with_underscores>_failure.py`, same arguments as the dam's.
+2. One row in `render/failure-clips.mjs`: the cause's words, and per shot the words a line must say.
+3. One command on main: `gh workflow run failure-3d.yml -f sequence=<name> -f shots=1,2,3,4,5,6`.
+4. In a script's visuals file add `"failure":{"sequence":"<name>","shot":"<id>"}` to that sentence's drawing entry;
+   `node scripts/check-visuals.mjs <script>.txt --list` shows `[3D <shot>]` or why it was refused (the flat drawing stays).
+Shots 5 and 6 of the dam later: `gh workflow run failure-3d.yml -f sequence=earth-dam -f shots=5,6`, then name them in Teton's file.
