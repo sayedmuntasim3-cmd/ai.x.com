@@ -148,7 +148,7 @@ jobs:
     needs: [ground, join]
     if: always() && (needs.join.result == 'success' || inputs.clipsRun || github.event_name == 'push') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     permissions: { contents: read, actions: read, id-token: write }
     steps:
       - uses: actions/checkout@v4
@@ -156,10 +156,13 @@ jobs:
         id: which
         env:
           RUN: ${{ inputs.clipsRun }}
+          GH_TOKEN: ${{ github.token }}
           PLACE: ${{ inputs.clipsRun && inputs.place || fromJSON(needs.ground.outputs.ask || '{}').place }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then RUN=$(jq -r .run .github/cinema-keep.json); PLACE=$(jq -r .place .github/cinema-keep.json); fi
           echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"; echo "place=$PLACE" >> "$GITHUB_OUTPUT"
+          # A run that is still filming is waited for, so a merge before it ends still stores its clips.
+          while [ -n "$RUN" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status)" != completed ]; do sleep 300; done
       - uses: actions/download-artifact@v4
         with: { name: cinema-clips, path: clips, run-id: "${{ steps.which.outputs.run }}", github-token: "${{ github.token }}" }
       - name: Into the bank
