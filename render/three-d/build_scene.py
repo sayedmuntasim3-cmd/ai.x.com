@@ -752,4 +752,5 @@ def main():
     print("RENDER3D_REPORT " + json.dumps(report))
 
 
-main()
+if __name__ == "__main__":
+    main()
