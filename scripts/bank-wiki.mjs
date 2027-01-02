@@ -3,6 +3,7 @@
  * pictures the article shows (editors chose them for this event, so they are the event's). This is how a subject nobody prepared
  * gets a real bank: the film names it, Wikipedia and Wikidata say which archive drawer is its own. No key, free.
  */
+import { eventYearIn } from "./bank-phase.mjs";
 import { http, net } from "./bank-sources.mjs";
 
 const WIKI = "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2";
@@ -42,7 +43,7 @@ export async function wikiFacts(subject) {
   const page = pages.find((p) => !("disambiguation" in (p.pageprops ?? {})) && sameSubject(p, subject));
   if (!page) return null;
   const extract = String(page.extract ?? "");
-  const out = { article: String(page.title), extract: extract.slice(0, 600), categories: /** @type {string[]} */ ([]), images: /** @type {string[]} */ ([]), names: /** @type {string[]} */ ([]), year: (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(extract) ?? [])[1] ?? "" };
+  const out = { article: String(page.title), extract: extract.slice(0, 600), categories: /** @type {string[]} */ ([]), images: /** @type {string[]} */ ([]), names: /** @type {string[]} */ ([]), year: eventYearIn(extract) };
   const qid = page.pageprops?.wikibase_item;
   if (qid) {
     const claims = (await json(`${DATA}&ids=${qid}&props=claims`).catch(() => null))?.entities?.[qid]?.claims ?? {};
