@@ -1706,7 +1706,13 @@ async function buildOne(o, seed) {
   if (phase) {
     const asks = (/** @type {string[]} */ queries) => ({ ...topic, commonsCategories: [], commonsQueries: queries, locQueries: queries, title: queries[0] ?? topic.title, aliases: topic.aliases ?? [], things: [], nasaQueries: [] });
     const ownAsk = { ...asks(phase.own), title: topic.title };
-    const dated = async (/** @type {Promise<any[]>} */ p, /** @type {any[]} */ into, /** @type {(a: any) => boolean} */ ok) => { into.push(...(await p).filter(ok)); return []; };
+    const dated = async (/** @type {Promise<any[]>} */ p, /** @type {any[]} */ into, /** @type {(a: any) => boolean} */ ok) => {
+      const all = await p, kept = all.filter(ok);
+      // What was found and left out, so a thin phase can be read from the log: no such pictures, or no date on them.
+      const out = all.filter((a) => !ok(a)).slice(0, 5).map((a) => `${a.year || "no year"} ${String(a.title).slice(0, 40)}`);
+      console.log(`  before: ${all.length} found, ${kept.length} kept${out.length ? `; left out e.g. ${out.join(" | ")}` : ""}`);
+      into.push(...kept); return [];
+    };
     const ownOk = (/** @type {any} */ a) => knownBefore(a, topic.year) && assetOnTopic(a, topic) && !placeElsewhere(a, topic);
     const generalOk = (/** @type {any} */ a) => generalBefore(a, phase.kinds, topic.year) && assetOnTopic(a, { mustSay: [] });
     add("before-commons", async () => {
