@@ -1,25 +1,41 @@
 name: Failure 3D
 
-# A 3D sequence of the moment of failure (render/cinema/failures/<name>.json) is rendered ONCE, shot by shot on many
-# free runners, and each shot is kept as a clip in the library (banks/cinema-failure-<name>/), marked as a drawing.
-# No model call, no key, no money.
+# A 3D sequence of the moment of failure (render/cinema/failures/<name>.json, drawn by <name>_failure.py) is rendered
+# ONCE, shot by shot on many free runners, and each shot is kept as a clip in the library (banks/cinema-failure-<name>/),
+# marked as a schematic drawing. Films take it from there (render/failure-clips.mjs). No model call, no key, no money.
 on:
   workflow_dispatch:
     inputs:
       sequence: { description: "Spec in render/cinema/failures", type: string, default: "earth-dam" }
-      probe: { description: "Only time one frame of each shot", type: boolean, default: false }
-  # Before the file is on main, a session's branch asks by changing its request file.
-  push:
-    branches: ["claude/three-d-library"]
-    paths: [".github/failure-request.json"]
+      shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
+      parts: { description: "Runners per shot", type: string, default: "12" }
 
 permissions:
   contents: read
 
+env:
+  FPS: "24"
+
 jobs:
-  probe:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - id: plan
+        env: { SEQ: "${{ inputs.sequence }}", SHOTS: "${{ inputs.shots }}", PARTS: "${{ inputs.parts }}" }
+        run: python3 render/cinema/failure_clips.py plan "$SEQ" "$SHOTS" "$PARTS" >> "$GITHUB_OUTPUT"
+
+  shoot:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,9 +44,40 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
           pip install -q bpy==4.3.0 "numpy<2" pillow
-      - name: One frame of each shot at 1920x1080
+      - name: Shoot
+        env: { SEQ: "${{ inputs.sequence }}", FRAMES: "${{ matrix.frames }}" }
         run: |
-          git fetch -q --depth 1 origin chatgpt/job6-earth-dam && git checkout -q FETCH_HEAD -- render/cinema render/three-d
-          python render/cinema/earth_dam_failure.py -- --spec render/cinema/failures/earth-dam.json --out stills --size 1920x1080 --fps 30 --samples 12 --stills
+          python "render/cinema/${SEQ//-/_}_failure.py" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples 12 --frames "$FRAMES"
       - uses: actions/upload-artifact@v4
-        with: { name: failure-probe, path: stills/, retention-days: 3 }
+        with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
+
+  join:
+    needs: shoot
+    if: always() && needs.shoot.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy
+      - env: { SEQ: "${{ inputs.sequence }}" }
+        run: python render/cinema/failure_clips.py join "$SEQ" frames clips
+      - uses: actions/upload-artifact@v4
+        with: { name: failure-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
+
+  # The site takes a bank only from main, by GitHub's own identity.
+  keep:
+    needs: join
+    if: always() && needs.join.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: failure-clips, path: clips }
+      - env: { SEQ: "${{ inputs.sequence }}" }
+        run: node render/cinema/keep.mjs "failure-$SEQ" clips
