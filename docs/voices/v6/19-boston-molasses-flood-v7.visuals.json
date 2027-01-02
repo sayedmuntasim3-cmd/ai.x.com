@@ -1,6 +1,20 @@
 {
  "drawings": [
   {
+   "quote": "Among the first were one hundred and sixteen cadets",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "sixteen cadets"
+    }
+   ],
+   "g": {
+    "n": 116,
+    "value": "one hundred and sixteen cadets"
+   }
+  },
+  {
    "quote": "For a tank this wide, the pull in the wall",
    "scene": "gTank",
    "actions": [
@@ -323,6 +337,20 @@
    "g": {}
   },
   {
+   "quote": "One hundred and nineteen residents sued United States Industrial",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "in nineteen seventeen"
+    }
+   ],
+   "g": {
+    "year": 1917,
+    "deed": "build"
+   }
+  },
+  {
    "quote": "A big storage tank must be designed by calculation, with the thickest walls at the bottom, where the pressure is highest",
    "scene": "gTank",
    "actions": [
@@ -379,6 +407,99 @@
     }
    ],
    "g": {}
+  }
+ ],
+ "pictures": [
+  {
+   "quote": "On January fifteenth, nineteen nineteen, just after half past twelve,",
+   "show": [
+    "BostonMolassesDisaster"
+   ]
+  },
+  {
+   "quote": "A brown wave taller than a house tore into the",
+   "show": [
+    "GreatMolassesFlood 1919-Wreckage under the elevated tracks"
+   ]
+  },
+  {
+   "quote": "It knocked buildings off their foundations and bent the steel",
+   "show": [
+    "Boston Elevated Railway after the Molasses Flood, January 1919, from the City of Boston Archives - 9800-018-035"
+   ]
+  },
+  {
+   "quote": "About one hundred and fifty were injured.",
+   "show": [
+    "1919 MolassesFlood Boston"
+   ]
+  },
+  {
+   "quote": "A steel cylinder as tall as a five-story building, and",
+   "show": [
+    "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "The tank was painted brown, so that the streaks would",
+   "show": [
+    "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "Pieces of the steel tank were driven into the girders",
+   "show": [
+    "Boston 1919 molasses disaster - el train structure"
+   ]
+  },
+  {
+   "quote": "Within the first minutes, the rescuers arrive.",
+   "show": [
+    "1919 MolassesFlood Boston"
+   ]
+  },
+  {
+   "quote": "Police, firefighters and ordinary neighbors run toward the wreck.",
+   "show": [
+    "GreatMolassesFlood 1919-Wreckage under the elevated tracks"
+   ]
+  },
+  {
+   "quote": "They wade through the thick syrup.",
+   "show": [
+    "Boston Elevated Railway after the Molasses Flood, January 1919, from the City of Boston Archives - 9800-018-023"
+   ]
+  },
+  {
+   "quote": "Fifty feet tall.",
+   "show": [
+    "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "They used old newspapers, maps and weather records.",
+   "show": [
+    "Boston Daily Globe Jan. 16, 1919",
+    "1899 NorthEnd Boston map byAEDowns BPL"
+   ]
+  },
+  {
+   "quote": "The flood was over.",
+   "show": [
+    "Boston Elevated Railway after the Molasses Flood, January 1919, from the City of Boston Archives - 9800-018-054"
+   ]
+  },
+  {
+   "quote": "A coat of brown paint.",
+   "show": [
+    "North End molasses tank"
+   ]
+  },
+  {
+   "quote": "The company's answer was a can of brown paint.",
+   "show": [
+    "North End molasses tank"
+   ]
   }
  ]
 }
