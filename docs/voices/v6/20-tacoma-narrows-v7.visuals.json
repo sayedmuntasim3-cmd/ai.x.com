@@ -566,6 +566,51 @@
     }
    ],
    "g": {}
+  },
+  {
+   "quote": "Two tall towers, great cables strung between them, and",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "hang",
+     "word": "hung"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-suspension-bridge",
+    "shot": "whole"
+   }
+  },
+  {
+   "quote": "In those years, engineers had learned that the great weight",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "load",
+     "word": "weight"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-suspension-bridge",
+    "shot": "cable"
+   }
+  },
+  {
+   "quote": "That is the proportion of this bridge, stretched over",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "hang",
+     "word": "hung"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-suspension-bridge",
+    "shot": "tower"
+   }
   }
  ],
  "pictures": [

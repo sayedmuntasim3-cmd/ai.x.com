@@ -243,7 +243,9 @@ export function applySequences(video, sequences, o = {}) {
   });
   const best = ranked.reduce((a,b) => b.score > (a?.score ?? 0) ? b : a, /** @type {typeof ranked[number] | undefined} */ (undefined));
   // A stored 3D shot of the failure is the best drawing there is: it takes its sentence first, and the prepared ones go round it.
-  const order = [...ranked].sort((a, b) => Number(Boolean(b.q.failure)) - Number(Boolean(a.q.failure)) || Number(b === best) - Number(a === best));
+  // The moment of failure comes before a cutaway of how the thing works.
+  const stored = (/** @type {any} */ q) => (q.failure ? (String(q.failure.sequence).startsWith("cut-") ? 1 : 2) : 0);
+  const order = [...ranked].sort((a, b) => stored(b.q) - stored(a.q) || Number(b === best) - Number(a === best));
   order.forEach(({ q: q0, k }) => {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
     // Keep source footage on the lead-in to the next illustration, or return

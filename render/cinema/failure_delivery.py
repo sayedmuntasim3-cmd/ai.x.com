@@ -24,6 +24,8 @@ BUDGET = 15 * 60
 
 
 def select_renderer(spec):
+    if spec.get("cutaway"):  # how a kind of structure works (cutaway.py), not one failure
+        return "cutaway.py"
     if spec.get("kind") == "earth dam":
         validate_dam(spec)
         return "earth_dam_failure.py"

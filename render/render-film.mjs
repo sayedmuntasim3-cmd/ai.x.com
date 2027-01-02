@@ -2374,7 +2374,7 @@ export async function renderFilm(o) {
         const clip = await fetchClip(await failureUrl(stored.sequence, stored.shot));
         input = ["-i", clip];
         chain.push(failureFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, v.graphic.data, /** @type {any} */ (FAILURES)[stored.sequence].seconds));
-        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(FAILURE_LABEL, "failure-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}`);
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(/** @type {any} */ (FAILURES)[stored.sequence].label ?? FAILURE_LABEL, "failure-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}`);
         mapped = true;
         stats.designedShots += 1;
         log(`3D failure shot: ${stored.sequence} "${stored.shot}" on ${v.id}.`);

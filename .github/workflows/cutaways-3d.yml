@@ -1,0 +1,25 @@
+name: Cutaways 3D
+
+# All the cutaways (render/cinema/cutaway.py), filmed by failure-3d.yml two sequences at a time with one machine per
+# shot (never more than 8), each kept in its bank. No model call, no key, no money.
+on:
+  workflow_dispatch:
+    inputs:
+      sequences:
+        description: "JSON list of specs in render/cinema/failures"
+        type: string
+        default: '["cut-earth-dam","cut-concrete-dam","cut-control-structure","cut-suspension-bridge","cut-truss-bridge","cut-tall-building","cut-oil-well","cut-tunnel-boring"]'
+
+permissions:
+  contents: read
+
+jobs:
+  one:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sequence: ${{ fromJSON(inputs.sequences) }}
+    permissions: { contents: write, actions: read, id-token: write }
+    uses: ./.github/workflows/failure-3d.yml
+    with: { sequence: "${{ matrix.sequence }}", shots: "1,2,3,4", parts: "1" }

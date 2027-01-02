@@ -1,0 +1,43 @@
+{
+ "id": "cut-tall-building",
+ "title": "How a tall building stands",
+ "kind": "tall building",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "tall-building",
+ "schematic": true,
+ "measures": {
+  "floors": 16,
+  "floorHeight": 1.75,
+  "width": 15,
+  "depth": 9
+ },
+ "names": {
+  "floor": "Floor",
+  "column": "Column",
+  "core": "Core",
+  "foundation": "Foundation",
+  "load": "Weight",
+  "path": "Load path",
+  "wind": "Wind",
+  "sway": "Sway, exaggerated"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "load",
+   "seconds": 6
+  },
+  {
+   "id": "wind",
+   "seconds": 6
+  },
+  {
+   "id": "base",
+   "seconds": 6
+  }
+ ]
+}

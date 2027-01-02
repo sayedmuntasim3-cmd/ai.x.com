@@ -533,6 +533,23 @@
     "n": 200000,
     "value": "nearly two hundred thousand"
    }
+  },
+  {
+   "quote": "It is a giant hill of earth and rock",
+   "scene": "gLayers",
+   "actions": [
+    {
+     "a": "core",
+     "word": "core"
+    }
+   ],
+   "g": {
+    "core": true
+   },
+   "failure": {
+    "sequence": "cut-earth-dam",
+    "shot": "core"
+   }
   }
  ],
  "pictures": [

@@ -3187,6 +3187,23 @@
    "g": {
     "water": "reservoir"
    }
+  },
+  {
+   "quote": "Clear water usually means no soil is being carried",
+   "scene": "gLayers",
+   "actions": [
+    {
+     "a": "pile",
+     "word": "seepage"
+    }
+   ],
+   "g": {
+    "core": true
+   },
+   "failure": {
+    "sequence": "cut-earth-dam",
+    "shot": "seepage"
+   }
   }
  ],
  "pictures": [
