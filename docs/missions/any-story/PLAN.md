@@ -48,3 +48,7 @@ False drawings were read in random samples of 30 to 45 and their causes removed;
 - #932: a drawing runs on over the next sentences of the same idea, and a figure or name they say is added on it.
 - History lines: dated lines share one timeline (who, a drawing of what happened, shares as bars); places a flood reaches make a route.
 - Replay (%): developed 24.2, held-out 18.6; old river 19. Stretching over any next sentence gives old river only 25: 35 % needs new drawings for other kinds of sentence (decisions without a date, causes, comparisons), not longer ones.
+
+## Fourth round (2 Jan 2027): why the rules stall, and our own brain as chooser
+- 100 of the 1,477 held-out sentences without a drawing, marked by hand: 27 a scene exists (several are year lines dropped by the spacing rule), 14 a scene is missing (no kind covers more than 2 of them: money, law, a share of a whole), 59 nothing to draw.
+- `local/draw-choose-bench.mjs` (run "Own models bench" by hand, job `drawings`): our free brain picks a scene for each undrawn line, code asks for the scene's words, a strict second question must say yes. Result: 583 lines in 25 min, 445 "none", 47 without the words, 79 refused, 12 kept; share gain about 1.7 points; 3 of the 12 false (a general safety rule, a span that does not touch water drawn as water going over, an "if" line). Not used in films.

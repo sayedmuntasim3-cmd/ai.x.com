@@ -300,7 +300,7 @@ function chain(/** @type {string} */ t) {
 }
 
 /** Words that keep a sentence on the same subject as the drawing before it. */
-const STILL = /** @type {Record<string, RegExp>} */ ({
+export const STILL = /** @type {Record<string, RegExp>} */ ({
   gRust: /\b(?:rust|steel|rebar|concrete|salt|water|crack|corro)\w*/i, gUnder: /\b(?:water|slab|pressure|crack|drain|joint|under|rock|lift)\w*/i,
   gOver: /\b(?:water|over|top|dam|weir|levee|wash|lake)\w*/i, gCut: /\b(?:water|rock|soil|erod|erosion|hole|crater|hill|channel|wash|cut)\w*/i,
   gLevel: /\b(?:lake|water|reservoir|river|level|rose|rising|feet)\w*/i, gCrack: /\b(?:crack|steel|bar|flaw|break|broke|metal|brittle|pin|eye|plate)\w*/i,
