@@ -86,7 +86,6 @@ def night_gas(sc, lib, shot):
     g = Gas("gas", p, {"d": smoke_mat("gas-white", colour=(0.72, 0.77, 0.82), thick=0.75, anis=0.35, low=0.02, grain=0.75, size=2.6)}, at=(-22, -4, top - 2), cell=0.8)
     for at, col in (((-30, -20, top + 13), R.SODIUM), ((-48, 6, top + 12), R.WHITE), ((-8, -10, top + 16), R.WHITE)):
         R.lamp("POINT", at, 5000, col, 0.5)
-    air(0.0009)
     glare(sc, 1.3, 7, -0.45)
     haze_all((0.007, 0.011, 0.02), 2600)
     base = shot.get("prewarm", 55)
