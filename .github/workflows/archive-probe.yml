@@ -28,6 +28,14 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node local/archive-probe.mjs
 
+      - name: The bank build's quiet sources, two subjects that must have pictures
+        env:
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }}
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+          NYPL_API_TOKEN: ${{ secrets.NYPL_API_TOKEN }}
+        run: node scripts/source-probe.mjs
+
       - name: The federal archive readers (no network)
         run: node --test engine/test/federal-archive.test.mjs
 

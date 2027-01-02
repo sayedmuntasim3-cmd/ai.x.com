@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+2 Jan 2027 · Picture Boss 12 · claude/pictures-boss12 (#962, #966) · General pictures stand by a scene word and say so on screen; Buffalo Creek (456) and Old River (1041) banks restored after an old-code rebuild; DVIDS refuses the stored key (new key needed); bank builds now print SOURCES BROKEN.
+
 2 Jan 2027 · Dam shots worker · claude/three-d-library · ChatGPT's 3D dam shots 1-4 rendered once (run 53254355358, 30 fps, 1920x1080) and playable in any story where the cause is internal erosion, from the visuals file; Teton names four by replay. Not yet seen in a finished film.
 
 2 Jan 2027 · Picture Boss 10 · claude/pictures-boss10 (#913, #923, #928, #930) · No picture from a later time than its line, also in the plan and render jobs; last look judges every picture and time grows with the film; general footage offered to the new cards. Proof: replay counts and segment 53194788324 in docs/missions/pictures10/story-time.md; the fixes after that run are not yet seen in a rendered film.
