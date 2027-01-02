@@ -1,0 +1,36 @@
+name: Failure 3D
+
+# A 3D sequence of the moment of failure (render/cinema/failures/<name>.json) is rendered ONCE, shot by shot on many
+# free runners, and each shot is kept as a clip in the library (banks/cinema-failure-<name>/), marked as a drawing.
+# No model call, no key, no money.
+on:
+  workflow_dispatch:
+    inputs:
+      sequence: { description: "Spec in render/cinema/failures", type: string, default: "earth-dam" }
+      probe: { description: "Only time one frame of each shot", type: boolean, default: false }
+  # Before the file is on main, a session's branch asks by changing its request file.
+  push:
+    branches: ["claude/three-d-library"]
+    paths: [".github/failure-request.json"]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Blender as a Python module
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
+          pip install -q bpy==5.2.6 numpy pillow
+      - name: One frame of each shot at 1920x1080
+        run: |
+          git fetch -q --depth 1 origin chatgpt/job6-earth-dam && git checkout -q FETCH_HEAD -- render/cinema render/three-d
+          python render/cinema/earth_dam_failure.py -- --spec render/cinema/failures/earth-dam.json --out stills --size 1920x1080 --fps 30 --samples 12 --stills
+      - uses: actions/upload-artifact@v4
+        with: { name: failure-probe, path: stills/, retention-days: 3 }
