@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { spokenOver, topicWords, NO_REPEAT_SECONDS } from "../engine/src/blank-shots.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { LIMIT, lendable, put, recordOf } from "./hold-limit.mjs";
-import { offItsTime, pictureStage, storyTimes } from "../engine/src/story-time.mjs";
+import { exemptFromTime, offItsTime, pictureStage, storyTimes } from "../engine/src/story-time.mjs";
 
 /**
  * The full script of a fast test of a few minutes ("script-<name>@<from>-<to>"), else "". The plan and render jobs do not
@@ -51,6 +51,14 @@ export function picturesToTheirTime(video, o = {}) {
     .map((v) => ({ v, line: lineOf(v), why: why(v, { ...byUrl.get(String(v.url)), sourceTitle: v.sourceTitle ?? v.title }, lineOf(v)) }))
     .filter((x) => x.why && !(x.v.owner || x.v.locked));
   const off = new Set(wrongs.map((x) => x.v));
+  // Every picture that stands only by one of the three exemptions (story-time.mjs), so that it can be looked at.
+  const exempt = video.filter((v) => shows(v)).flatMap((v) => {
+    const e = { ...byUrl.get(String(v.url)), sourceTitle: v.sourceTitle ?? v.title }, line = lineOf(v);
+    if (times.eventAt === null || why(v, e, line)) return [];
+    const place = Number(v.start) < times.eventAt ? 0 : Number(v.start) < Number(times.afterAt) ? 1 : 2;
+    const kind = pictureStage(e, times.year) > place ? exemptFromTime(e, line, place) : "";
+    return kind ? [{ id: String(v.id), kind, title: String(e.sourceTitle ?? "") }] : [];
+  });
   /** @type {Map<string, number[]>} */ const at = new Map();
   const mark = (/** @type {any} */ v) => at.set(String(v.url), [...(at.get(String(v.url)) ?? []), Number(v.start)]);
   for (const v of video) if (shows(v) && !off.has(v)) mark(v);
@@ -116,5 +124,5 @@ export function picturesToTheirTime(video, o = {}) {
     Object.assign(v, { type: "card", url: null, motion: "none", shotType: "kinetic-type", style: "plain", text: words || x.line });
     changed.push({ id: String(v.id), why: x.why, from, by: "words" });
   }
-  return { found: wrongs.length, changed, times };
+  return { found: wrongs.length, changed, times, exempt };
 }

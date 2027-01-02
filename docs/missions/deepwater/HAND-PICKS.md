@@ -12,3 +12,8 @@
 
 Deepwater v5d, 2 Jan: 680 bank items seen, 47 lines added to the 15 already there; by the replay the time check will refuse 13 picks
 (8 hearing portraits or the burned-out hull, 5 report drawings of the well or the sea-floor camera, which it reads as "aftermath before it happens").
+
+Later the same day (Master Boss's decision): three later pictures stand by their own record (engine/src/story-time.mjs exemptFromTime):
+a witness portrait whose title names the person the line names, a report's drawing of the well or machine, and the burned-out hull under
+a line about the wreck. Replay: 2 of the 47 picks still refused (sea-floor camera; a portrait whose line does not name him); on the
+run with 228 wrong shots, 2 shots freed, neither in that list.
