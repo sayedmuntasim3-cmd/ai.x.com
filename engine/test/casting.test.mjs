@@ -18,6 +18,9 @@ test("true pictures give photos with an anchor; none gives the fixed sign and no
   const by = (n) => r.people.find((p) => p.name === n);
   assert.equal(by("Randy Ezell").portrait.url, "https://x/ezell.jpg");
   assert.equal(by("Randy Ezell").role, "Senior toolpusher");
+  assert.equal(by("Randy Ezell").mode, "photos");
+  assert.deepEqual(by("Randy Ezell").pictures, ["Randy Ezell sworn in at the hearing"]);
+  assert.equal(by("Dewey Revette").mode, "sign");
   assert.equal(by("Dewey Revette").portrait, undefined);
   assert.equal(by("Dewey Revette").colour, "#ffc861");
   assert.ok(r.exclude.includes("https://x/other.jpg"));
