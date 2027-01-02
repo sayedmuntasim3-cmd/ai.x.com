@@ -2483,6 +2483,23 @@
   {
    "quote": "That night, the keeper's family went to bed in the",
    "scene": "none"
+  },
+  {
+   "quote": "The weight of the concrete, and the width of",
+   "scene": "gBreach",
+   "actions": [
+    {
+     "a": "hold",
+     "word": "weight"
+    }
+   ],
+   "g": {
+    "kind": "concrete"
+   },
+   "failure": {
+    "sequence": "cut-concrete-dam",
+    "shot": "weight"
+   }
   }
  ],
  "pictures": [

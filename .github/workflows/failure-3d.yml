@@ -63,6 +63,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
 
+  # Stills only: one small sheet, committed to the branch that asked, to be looked at (never on main).
+  sheet:
+    needs: shoot
+    if: inputs.stills && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+      - run: pip install -q pillow
+      - run: |
+          python render/cinema/failure_clips.py sheet "$SEQ" frames docs/missions/next/cutaways-3d
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/missions/next/cutaways-3d && git commit -qm "Stills to look at: $SEQ"
+          for try in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep $((try * 7)); done
+          exit 1
+
   join:
     needs: shoot
     if: always() && needs.shoot.result != 'skipped' && !inputs.stills

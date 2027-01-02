@@ -598,6 +598,21 @@
     "material": "steel",
     "flaw": "Crack"
    }
+  },
+  {
+   "quote": "That means the road sat on top of a deep",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "sat"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-truss-bridge",
+    "shot": "whole"
+   }
   }
  ],
  "pictures": [
