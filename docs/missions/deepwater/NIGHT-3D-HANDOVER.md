@@ -1,5 +1,7 @@
 # Night of Deepwater Horizon in 3D: handover (2 Jan 2027)
 
+**Open: PR #980 is not merged** (CI green, preview answered 200; the worker's merge was blocked by its permission mode). Until it is merged, A's clips are not stored.
+
 Branch `claude/deepwater-night-3d`. Shot list: `NIGHT-3D-SHOTS.md`. Lead's answer on step 1: go.
 
 ## Group A (shots 1, 7, 8, 14): rendering
