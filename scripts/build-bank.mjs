@@ -1541,6 +1541,7 @@ export async function fetchAsset(asset, dir, o, stats) {
         bytes: buf.length,
         sha1: sha,
         archiveSmall: small && asset.smallDocument !== true,
+        ...(turn ? { turned: true } : {}),
         ...(asset.smallDocument === true && small ? { smallDocument: true } : {}),
         fileUrl: undefined,
         fileCandidates: undefined,
@@ -1887,6 +1888,8 @@ async function buildOne(o, seed) {
   };
   if (phase) console.log(`  before the event (${topic.year}): ${own.length} own and ${general.length} general candidates; room for ${room.own} and ${room.general}`);
   if (grown) {
+    // Held from before its note to turn: fetched again, so the bank stops serving it on its side.
+    grown.assets = standUp(grown.assets, ordered);
     const before = ordered.length;
     ordered.splice(0, ordered.length, ...notStored(ordered, grown.assets));
     limit = Math.max(0, Math.min(o.limit, growMost(o, topic) - grown.assets.length));
@@ -2085,6 +2088,12 @@ export function storedStillUsable(assets, topic) {
     if (a.phase === "before" && topic.year && !knownBefore(a, topic.year)) return false;
     return a.library === "owner" || a.kindOnly || (assetOnTopic(a, topic) && !placeElsewhere(a, topic));
   });
+}
+
+/** The stored assets less those a candidate now says to turn and that were never turned. @param {any[]} stored @param {any[]} candidates */
+export function standUp(stored, candidates) {
+  const turn = new Set((candidates ?? []).filter((c) => turnFilter(String(c?.fileUrl ?? ""))).map((c) => String(c.id)));
+  return (stored ?? []).filter((a) => a.turned || !turn.has(String(a.id)));
 }
 
 /** Candidates the stored bank does not hold already: by id, by the file's hash, by its page. @param {any[]} candidates @param {any[]} stored */
