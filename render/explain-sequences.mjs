@@ -216,7 +216,7 @@ export function cameras(q, cuts, visit = 0) {
 /** A drawing of a bare number (a year, an hour, a crowd, a span) gives way to a real photograph that was matched to those words. */
 const NUMBER_CARD = /^g(?:Date|Clock|People|Time)$/;
 const matched = (/** @type {any} */ v) => v.still && fitsForReal(v) && Boolean(v.bankLine || v.eyes?.fits === true);
-const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.visualPlan && v.graphic?.template === "cinema");
+const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.graphic?.data?.failure || v.visualPlan && v.graphic?.template === "cinema");
 const designed = (/** @type {any} */ v) => Boolean(v) && v.type !== "black" && Boolean(templateOf(v) || v.type === "card") && !isStill(v) && !overPicture(v);
 
 /**

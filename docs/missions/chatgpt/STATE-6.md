@@ -7,8 +7,10 @@ Updated 2027-01-02. Lead's revised order is binding: start now; no well blowout;
    - Not a surveyed or event-specific model: no dimensions or historical location asserted. Both the geometry and video are schematic. No film job, deployment or merge.
    - Reuse existing 3D builder, Cinema camera interpolation and join/QC; explicit kind/part/cause and all three facts required. Fallback reason on unsupported input or failed render.
    - Film timing, unseen stories, before/after 13-dimension scores and 8.5 bar are NOT yet proven. Lead tests a real film; no changes to planner or judges.
-   - Water-only follow-up: shots 5/6 and rounded stones in shot 3; three before/after pairs in `failure-stills/earth-dam/water-v3/`. Two stored native 720p clips via `render/cinema/failures/baked/earth-dam/`, 88 source frames, 2/2 Cinema QC, 11 regression tests. No global score, planner, choice or film run. Lead reviews/merges.
-2. Hanging walkway — next, separate PR; schematic hotel atrium, safe scale people and actual rod/nut/box-beam mechanism.
+   - Water-only follow-up: shots 5/6 and rounded stones in shot 3; three before/after pairs in `failure-stills/earth-dam/water-v3/`. Two stored native 720p clips via `render/cinema/failures/baked/earth-dam/`, 88 source frames, 2/2 Cinema QC, 11 regression tests. No global score, planner, choice or film run. Merged by lead in #953.
+2. Hanging walkway — standalone proof complete in #957; lead review pending.
+   - Six shots, 264 sampled frames, 6/6 existing Cinema QC, 32.75 s decoded, 15 new regression checks; first full pass 612.56 s, corrected proof interval 850.91 s including incremental rerenders. Six stills, native 1920 px break, silent preview and receipt: `failure-stills/hanging-walkway/`.
+   - Schematic hotel atrium, source-backed rod/nut/box-beam details, no people during failure. Not an exact hotel reconstruction or measured structural simulation. No film run or score claim.
 3. Ship striking a pier — pending.
 4. Bridge member — pending.
 5. Concrete column — pending.

@@ -19,7 +19,7 @@ export const FAILURES = Object.freeze({
       cutaway: /\b(?:seep\w*|leak\w*|core|inside|through the|under|internal erosion|piping|path)\b/i,
       erosion: /\b(?:erod\w+|erosion|piping|carr\w+|wash\w+|soil|grains?|sand|muddy|material)\b/i,
       cavity: /\b(?:hole|tunnel|cavity|void|gap|sinkhole|erosion)\b/i,
-      break: /\b(?:collaps\w+|breach\w*|gave way|broke|burst|failed|failure|crest (?:fell|dropped|sank))\b/i,
+      break: /\b(?:collaps\w+|breach\w*|gave way|broke|burst|failed|failure|crest\b[^.!?]{0,30}\b(?:fell|dropped|sank|sagged))\b/i,
       outflow: /\b(?:reservoir|water|flood)\b.*\b(?:rush\w*|pour\w*|burst|discharg\w+|through|down the valley|broke)\b/i,
     }),
   }),

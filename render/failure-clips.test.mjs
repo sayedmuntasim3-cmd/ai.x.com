@@ -18,11 +18,11 @@ test("a line of another moment does not get the breach", () => {
   assert.match(whyNoFailure(dam("none"), "x", "Piping."), /no shot/);
 });
 
-test("Teton's visuals file places its four stored shots, none refused", () => {
+test("Teton's visuals file places its five stored shots, none refused", () => {
   const plan = JSON.parse(read("23-teton-dam-v5.visuals.json"));
   const r = replay(read("23-teton-dam-v5.txt"), { never: plan.never, drawings: plan.drawings, facts: read("23-teton-dam-v5.facts.md") });
   const shots = r.video.filter((v) => v.graphic?.data?.failure).map((v) => v.graphic.data.failure.shot);
-  assert.deepEqual([...new Set(shots)].sort(), ["cavity", "cutaway", "erosion", "whole"]);
+  assert.deepEqual([...new Set(shots)].sort(), ["break", "cavity", "cutaway", "erosion", "whole"]);
   assert.deepEqual(r.refused, []);
 });
 
