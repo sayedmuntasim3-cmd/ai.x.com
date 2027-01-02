@@ -43,3 +43,13 @@ test("Hyatt's visuals file places the walkway's five stored shots, none refused,
   assert.deepEqual(r.refused, []);
   assert.match(whyNoFailure({ sequence: "hanging-walkway", shot: "pullthrough" }, "The nut slipped through the opening.", read("23-teton-dam-v5.facts.md")), /doubled load/);
 });
+
+test("each ship sequence is shown only for its own bridge; Skyway's script places four shots", () => {
+  const r3 = (/** @type {string} */ f) => readFileSync(new URL(`../docs/voices/v3/${f}`, import.meta.url), "utf8");
+  const plan = JSON.parse(r3("34-sunshine-skyway.visuals.json"));
+  const r = replay(r3("34-sunshine-skyway.txt"), { drawings: plan.drawings, facts: r3("34-sunshine-skyway.facts.md") });
+  const shots = r.video.filter((v) => v.graphic?.data?.failure).map((v) => v.graphic.data.failure.shot);
+  assert.deepEqual([...new Set(shots)].sort(), ["contact", "deck-drop", "off-channel", "pier-failure"]);
+  assert.deepEqual(r.refused, []);
+  assert.match(whyNoFailure({ sequence: "ship-key-bridge", shot: "contact" }, "Then it struck the anchor pier.", r3("34-sunshine-skyway.facts.md")), /Key Bridge/);
+});
