@@ -16,6 +16,7 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 from earth_dam_spec import validate as validate_dam
 from hanging_walkway_spec import validate as validate_walkway
+from ship_pier_spec import validate as validate_ship_pier
 
 HERE = Path(__file__).resolve().parent
 LABEL = "SCHEMATIC  /  TIME COMPRESSED"
@@ -29,6 +30,9 @@ def select_renderer(spec):
     if spec.get("kind") == "hanging walkway":
         validate_walkway(spec)
         return "walkway_failure.py"
+    if spec.get("kind") == "ship striking bridge pier":
+        validate_ship_pier(spec)
+        return "ship_pier_failure.py"
     raise ValueError("fallback: unsupported failure sequence")
 
 
