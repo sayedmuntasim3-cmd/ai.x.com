@@ -43,3 +43,8 @@ False drawings were read in random samples of 30 to 45 and their causes removed;
 - New: "gReport", a report, letter, memo or study as the paper itself, with the date the voice gives. "Size to scale" redrawn with ground, ruler marks and a shape by what is named.
 - Replay share now, per story (%): hyatt 24, tacoma 20, st francis 21, teton 17, silver 18, i35w 13, surfside 29, molasses 14, oroville 23, johnstown 17, old river 19, deepwater 30, willow 38, buffalo 38, skyway 46. Developed 23.8, held-out 18.0. The spacing rule takes about one point off.
 - Not built: a flow split from "X of Y" (the saved stories have almost no such sentence beyond the river percent that "gSplit" draws).
+
+## Third round (2 Jan 2027)
+- #932: a drawing runs on over the next sentences of the same idea, and a figure or name they say is added on it.
+- History lines: dated lines share one timeline (who, a drawing of what happened, shares as bars); places a flood reaches make a route.
+- Replay (%): developed 24.2, held-out 18.6; old river 19. Stretching over any next sentence gives old river only 25: 35 % needs new drawings for other kinds of sentence (decisions without a date, causes, comparisons), not longer ones.
