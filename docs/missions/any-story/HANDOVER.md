@@ -87,3 +87,15 @@ Counted over ten stories' undrawn sentences (rough, by pattern): word sent from 
 changed about 22 in 9 (too mixed for one drawing), people leaving 13, where a place is 12 in 8 (undercounted). Built: gPlace and
 gMessage, named only from a visuals file (no word rules). Replay now: teton 25.9, johnstown 24.6, st francis 26.2, silver 24.5,
 tacoma 26.4 %. Not yet seen in a rendered film.
+
+## 2 Jan, 04:50 UTC: handover, next order (not started)
+The lead's order: ChatGPT's 3D earth dam sequence (#944, branch chatgpt/job6-earth-dam; render/cinema/failure_delivery.py,
+failures/earth-dam.json) is the best drawing there is, nothing uses it, and it is too slow to render inside a film.
+Render once, use in every story:
+1. A workflow on the free runner renders such a sequence shot by shot in parallel at 1920x1080, film frame rate, and stores each
+   shot as a clip in the general library (the way #927's clips went in), marked schematic drawing, kind of structure and cause recorded.
+2. A scene the visuals file can name (sequence + shot) that plays the stored clip with the normal on-screen label. The strict check
+   lets it stand only where the line or facts tell of that cause: internal erosion is true for Teton, not for Johnstown
+   (overtopped). It counts as a drawing because it is one; change no weight or threshold.
+3. Try with shots 1 to 4 (5 and 6 are still being repaired). Measure minutes with one shot first; stop and tell the lead if one
+   shot needs more than two hours over all parts. Walkway, ship and pier, bridge member and column come the same way later.
