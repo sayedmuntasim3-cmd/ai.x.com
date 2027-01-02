@@ -138,13 +138,18 @@ const out=ease('inOut',seg(t,T-Math.min(.4,T*.15),T));$('.box').style.opacity=St
   /** Lower third (over footage, rendered with alpha): an accent bar wipes, the name slides out of it. */
   lowerThird: {
     seconds: 5,
-    html(/** @type {{ name: string, role?: string }} */ d, /** @type {Frame} */ f, alpha = true) {
-      return page({ frame: f, alpha, data: d, body: `<div class="lt"><div class="bar"></div><div class="txt"><div class="name">${esc(d.name)}</div>${d.role ? `<div class="role">${esc(d.role)}</div>` : ""}</div></div>`,
+    // A named person keeps one look (render/templates.test): his own colour on the bar and name; the first time his role and where he is,
+    // afterwards (`small`) only the short name.
+    html(/** @type {{ name: string, role?: string, where?: string, colour?: string, small?: boolean }} */ d, /** @type {Frame} */ f, alpha = true) {
+      const colour = /^#[0-9a-f]{6}$/i.test(String(d.colour ?? "")) ? d.colour : "";
+      return page({ frame: f, alpha, data: d, body: `<div class="lt${d.small ? " small" : ""}"><div class="bar"></div><div class="txt"><div class="name">${esc(d.name)}</div>${d.role && !d.small ? `<div class="role">${esc(d.role)}</div>` : ""}${d.where && !d.small ? `<div class="where">${esc(d.where)}</div>` : ""}</div></div>`,
         css: `.lt{position:absolute;left:7%;bottom:${Number(d.lift ?? 12)}%;display:flex;align-items:stretch;gap:1.6em}
 .bar{width:.55em;background:var(--accent);transform-origin:bottom}
 .txt{overflow:hidden;padding:.6em 2.4em .8em 1.6em;background:linear-gradient(90deg,rgba(12,17,19,.82),rgba(12,17,19,.55) 75%,rgba(12,17,19,0))}
 .name{font-family:var(--display);font-weight:700;font-size:5.4em;line-height:1.05;color:var(--ink);white-space:nowrap}
-.role{font-family:var(--text);font-weight:700;font-size:4.5em;letter-spacing:.26em;text-transform:uppercase;color:var(--accent);margin-top:.55em;white-space:nowrap}`,
+.role{font-family:var(--text);font-weight:700;font-size:4.5em;letter-spacing:.26em;text-transform:uppercase;color:var(--accent);margin-top:.55em;white-space:nowrap}
+.where{font-family:var(--text);font-weight:700;font-size:4.5em;color:var(--ink);opacity:.82;margin-top:.45em;white-space:nowrap}
+.small .name{font-size:4.5em}${colour ? `.bar{background:${colour}}.name,.role{color:${colour}}` : ""}`,
         seek: `const inn=ease('out',seg(t,0,.55));const out=ease('inOut',seg(t,T-.55,T));$('.bar').style.transform='scaleY('+inn*(1-out)+')';const s=ease('out',seg(t,.18,.9));const x=$('.txt');x.style.clipPath='inset(0 '+(100-100*s*(1-out))+'% 0 0)';$('.name').style.transform='translateX('+(1-s)*-3+'em)';const r=$('.role');if(r){const q=ease('out',seg(t,.45,1.1));r.style.opacity=String(q*(1-out));r.style.transform='translateX('+(1-q)*-2+'em)';}`,
       });
     },
