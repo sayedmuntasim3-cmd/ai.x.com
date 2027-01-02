@@ -116,8 +116,15 @@ def lamp(kind, at, power, colour, size=1.0, aim=None, parent=None, spread=None):
 SODIUM, WHITE = (1.0, 0.62, 0.28), (0.82, 0.90, 1.0)
 
 
-def build(night=True, lit=True, rack=True):
+# Heights of the night film (metres, sea = 0 at the 23 m operating draught; hull 121 x 78 m, keel to main deck 41.5 m:
+# Transocean rig specification as cited by https://en.wikipedia.org/wiki/Deepwater_Horizon; "the oil derrick rose over 20
+# stories above the top deck": National Commission report p.1). Deck-box depth, drill floor and column places: schematic.
+CITED = {"DECK_LOW": 9.5, "DECK_TOP": 18.5, "FLOOR": 25.0, "DERRICK_TOP": 81.0}
+
+
+def build(night=True, lit=True, rack=True, DECK_LOW=DECK_LOW, DECK_TOP=DECK_TOP, FLOOR=FLOOR, DERRICK_TOP=DERRICK_TOP):
     """The whole rig under one empty, which may list and sink. Returns (root, lamps)."""
+    def up(z): return FLOOR + (z - 34.0) * (DERRICK_TOP - FLOOR) / 74.0  # heights inside the derrick
     rng = np.random.default_rng(5)
     root = bpy.data.objects.new("rig", None); bpy.context.scene.collection.objects.link(root)
     white = paint("white", (0.55, 0.55, 0.52), 0.45, wear=0.30, plates=6.0)
@@ -184,17 +191,17 @@ def build(night=True, lit=True, rack=True):
         for y in (-13, 13): b.tube(steel, (x, y, DECK_TOP), (x, y, FLOOR), 0.8, 10)
     b.box(deck, (-15, -15, FLOOR - 0.8), (15, 15, FLOOR)); b.rail(yellow, [(-15, -15, FLOOR), (15, -15, FLOOR), (15, 15, FLOOR), (-15, 15, FLOOR), (-15, -15, FLOOR)])
     b.lattice(derrick, (0, 0, FLOOR), (0, 0, DERRICK_TOP), 9.0, 3.2, 12, 0.5, 0.22)
-    for z, half in ((55, 7.6), (78, 5.6)):
+    for z, half in ((up(55), 7.6), (up(78), 5.6)):
         b.box(deck, (-half, -half, z), (half, -half + 1.4, z + 0.2)); b.box(deck, (-half, half - 1.4, z), (half, half, z + 0.2))
         b.rail(yellow, [(-half, -half, z), (half, -half, z), (half, half, z), (-half, half, z), (-half, -half, z)])
     b.box(steel, (-4, -4, DERRICK_TOP), (4, 4, DERRICK_TOP + 1.6))
     for x in (-1.6, 0, 1.6): b.tube(pipe, (x, -0.5, DERRICK_TOP + 1.8), (x, 0.5, DERRICK_TOP + 1.8), 1.3, 14, caps=True)
     b.box(red, (-0.5, -0.5, DERRICK_TOP + 4.2), (0.5, 0.5, DERRICK_TOP + 5.2))
-    for x in (-1.0, 1.0): b.tube(steel, (x, 0, DERRICK_TOP), (x, 0, 63), 0.09, 4)
-    b.box(yellow, (-1.9, -1.2, 59), (1.9, 1.2, 63)); b.box(steel, (-1.0, -0.8, 54), (1.0, 0.8, 59))  # travelling block and top drive
-    b.tube(pipe, (0, 0, FLOOR), (0, 0, 54), 0.16, 10)
+    for x in (-1.0, 1.0): b.tube(steel, (x, 0, DERRICK_TOP), (x, 0, up(63)), 0.09, 4)
+    b.box(yellow, (-1.9, -1.2, up(59)), (1.9, 1.2, up(63))); b.box(steel, (-1.0, -0.8, up(54)), (1.0, 0.8, up(59)))  # travelling block and top drive
+    b.tube(pipe, (0, 0, FLOOR), (0, 0, up(54)), 0.16, 10)
     for x in np.arange(5.4, 7.6, 0.55) if rack else ():  # pipe stands racked in the derrick
-        for y in np.arange(-4.0, 4.1, 0.55): b.tube(pipe, (x * 0.95, y, FLOOR), (x * 0.74, y * 0.82, 70.0), 0.085, 4)
+        for y in np.arange(-4.0, 4.1, 0.55): b.tube(pipe, (x * 0.95, y, FLOOR), (x * 0.74, y * 0.82, up(70)), 0.085, 4)
     for z in np.arange(FLOOR + 6, DERRICK_TOP - 4, 8.0):
         half = 9.0 - 5.8 * (z - FLOOR) / (DERRICK_TOP - FLOOR)
         for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -255,7 +262,7 @@ def build(night=True, lit=True, rack=True):
     if night and lit:
         for x, y, z, p, c in ((-40, -30, 45, 9000, SODIUM), (-20, 28, 43, 8000, WHITE), (24, -28, 44, 8000, WHITE), (20, 28, 42, 7000, SODIUM), (-48, 0, 40, 7000, SODIUM),
                               (10, -10, 52, 6000, WHITE), (-9, 9, 70, 3500, WHITE), (6, -6, 92, 2500, SODIUM), (30, 0, 38, 4000, SODIUM), (60, 0, 52, 2500, WHITE)):
-            lamps.append(lamp("POINT", (x, y, z), p, c, 0.6, parent=root))
+            lamps.append(lamp("POINT", (x, y, up(z) if z > 45 else DECK_TOP + z - 27), p, c, 0.6, parent=root))
         for side in (-1, 1):  # floods under the deck edge, onto the columns and the water
             for x in (-37, 0, 37):
                 lamps.append(lamp("AREA", (x, side * 42, DECK_LOW), 9000, SODIUM if x else WHITE, 3.0, aim=(x, side * 46, -5), parent=root))
