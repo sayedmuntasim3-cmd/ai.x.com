@@ -405,3 +405,49 @@ export function summarizeMix(mixes) {
   const med = (/** @type {number[]} */ a) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
   return { films: mixes.length, ...Object.fromEntries(MIX_KINDS.map(([k]) => [k, med(mixes.map((m) => Number(m[k])).filter(Number.isFinite))])) };
 }
+
+// HOW the films show things (2 Jan 2027, owner: "learn from twenty of the best"): people, places, time, recreations,
+// repeats. "show" asks the questions; "check" asks some again another way, so two answers per film can be compared.
+export const SHOW_PREFIX = "research/youtube-show/";
+export const CHECK_PREFIX = "research/youtube-check/";
+/** The study is a one-off, so it may also use the other flash models (each has its own free daily quota). */
+export const STUDY_MODELS = Object.freeze(["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+const SHOWS = ["true-photo", "same-photo-again", "real-footage", "silhouette", "actor", "3d-figure", "drawing", "name-in-type", "generic-stock", "map", "diagram", "document", "a-different-person", "other"];
+const S = { type: "STRING" }, N = { type: "NUMBER" };
+const SEEN = { type: "STRING", enum: SHOWS };
+const obj = (/** @type {Record<string, any>} */ properties) => ({ type: "OBJECT", required: Object.keys(properties), properties });
+const list = (/** @type {Record<string, any>} */ p, /** @type {string} */ d) => ({ type: "ARRAY", description: d, items: obj(p) });
+export const SHOW_SCHEMA = Object.freeze(obj({
+  people: list({ name: S, role: S, firstMentionSec: N, firstShows: SEEN, later: list({ sec: N, shows: SEEN }, "Up to 5 later mentions.") }, "Every person the narration names, at most 8, the most mentioned first."),
+  noPicture: list({ sec: N, narration: S, onScreen: S }, "Up to 8 sentences for which no real picture can exist (private moments, thoughts, what happened unseen): what is on screen."),
+  repeats: list({ picture: S, times: { type: "ARRAY", items: N }, changed: S }, "Pictures that come back: every time in seconds, and how it is changed (crop, zoom, colour, label) or 'unchanged'."),
+  howPlace: { type: "STRING", description: "How the viewer is told WHERE we are (map, caption, establishing shot...), with two times." },
+  howTime: { type: "STRING", description: "How the viewer is told WHAT TIME or date it is (clock, card, timeline...), with two times." },
+  recreations: obj({ used: S, labelled: { type: "STRING", enum: ["always", "sometimes", "never", "no-recreations"] }, labelText: S }),
+  first30: list({ sec: N, onScreen: S }, "Each new picture in the first 30 seconds."),
+  betterThanZoom: list({ sec: N, technique: S }, "Up to 6 moments where a still or fact is shown better than a plain photo with a slow zoom."),
+}));
+export const CHECK_SCHEMA = Object.freeze(obj({
+  portraits: list({ sec: N, who: S, kind: SEEN }, "Every moment a picture of one particular human fills or shares the screen, at most 20, in time order."),
+  mostRepeated: obj({ picture: S, times: { type: "ARRAY", items: N } }),
+  placeAndTimeCards: list({ sec: N, text: S }, "Up to 12 on-screen words that name a place, date or clock time."),
+  reconstructionLabels: { type: "STRING", description: "The exact words of any on-screen label saying a picture is a recreation, illustration or not the real thing, with a time; 'none seen' if none." },
+  first30Pictures: { type: "NUMBER", description: "How many different pictures appear in the first 30 seconds." },
+}));
+const RULES = "Answer only from what you see and hear in this film. Times are seconds from 0:00. If you are not sure, leave the entry out; never invent a name, a time or a label.";
+export const SHOW_PROMPT = `You are a picture editor studying how this documentary SHOWS things. ${RULES}\nFor every named person say what is on screen at the first mention and at later mentions. Use "true-photo" only for a photograph that is really of that person; "a-different-person" when someone else is shown while the name is spoken.`;
+export const CHECK_PROMPT = `Watch the pictures of this documentary and log them. ${RULES}`;
+/** @param {string} videoId @param {"show" | "check"} kind */
+export function buildStudyRequest(videoId, kind) {
+  const check = kind === "check";
+  return {
+    contents: [{ role: "user", parts: [{ fileData: { fileUri: watchUrl(videoId) } }, { text: check ? CHECK_PROMPT : SHOW_PROMPT }] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: check ? CHECK_SCHEMA : SHOW_SCHEMA },
+  };
+}
+/** @param {any} raw @param {"show" | "check"} kind */
+export function validateStudy(raw, kind) {
+  const need = (kind === "check" ? CHECK_SCHEMA : SHOW_SCHEMA).required;
+  const errors = need.filter((/** @type {string} */ k) => raw?.[k] === undefined).map((/** @type {string} */ k) => `missing ${k}`);
+  return errors.length ? { ok: /** @type {const} */ (false), errors } : { ok: /** @type {const} */ (true), value: Object.fromEntries(need.map((/** @type {string} */ k) => [k, raw[k]])), errors };
+}
