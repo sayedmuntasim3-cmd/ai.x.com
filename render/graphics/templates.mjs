@@ -167,11 +167,12 @@ const out=ease('inOut',seg(t,T-Math.min(.4,T*.15),T));$('.box').style.opacity=St
       const src = `data:image/jpeg;base64,${readFileSync(new URL(`../assets/places/${view}.jpg`, import.meta.url)).toString("base64")}`;
       const pc = (/** @type {number} */ n) => (Math.max(0, Math.min(1, Number(n) || 0)) * 100).toFixed(2);
       const { x, y, w, h } = d.spot;
-      return page({ frame: f, alpha, data: d, body: `<div class="v"><img src="${src}"><div class="shade"></div><div class="spot"></div></div><div class="where">${esc(d.label)}</div>`,
+      return page({ frame: f, alpha, data: d, body: `<div class="v"><img src="${src}"><div class="shade"></div><div class="spot"></div></div><div class="where">${esc(d.label)}</div><div class="recon">3D reconstruction</div>`,
         css: `.v{position:absolute;inset:0;transform-origin:${pc(x)}% ${pc(y)}%}.v img{width:100%;height:100%;object-fit:cover}
 .shade{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse ${pc(w * 0.75)}% ${pc(h * 0.75)}% at ${pc(x)}% ${pc(y)}%,rgba(3,8,18,0) 60%,rgba(3,8,18,.62) 100%)}
 .spot{position:absolute;opacity:0;left:${pc(x - w / 2)}%;top:${pc(y - h / 2)}%;width:${pc(w)}%;height:${pc(h)}%;border:.25em solid #ffc861;border-radius:.8em;box-shadow:0 0 2em rgba(255,200,97,.7)}
-.where{position:absolute;left:7%;bottom:12%;border-left:.55em solid var(--accent);padding:.5em 1.6em;background:rgba(8,14,22,.78);font-family:var(--display);font-weight:700;font-size:5.4em;color:var(--ink)}`,
+.where{position:absolute;left:7%;bottom:12%;border-left:.55em solid var(--accent);padding:.5em 1.6em;background:rgba(8,14,22,.78);font-family:var(--display);font-weight:700;font-size:5.4em;color:var(--ink)}
+.recon{position:absolute;right:4%;top:${((Number(f.bar)||0)*100+4).toFixed(2)}%;font-family:var(--text);font-size:1.9em;text-transform:uppercase;color:rgba(255,255,255,.72);text-shadow:1px 1px 2px rgba(0,0,0,.6)}`,
         seek: `const p=ease('inOut',seg(t,.4,1.6));$('.shade').style.opacity=String(p);$('.spot').style.opacity=String(p);$('.v').style.transform='scale('+(1+.1*(t/T))+')';$('.where').style.opacity=String(ease('out',seg(t,.9,1.6)))`,
       });
     },

@@ -611,3 +611,9 @@ test("a named person keeps one look: his colour, the role and place once, then o
   assert.ok(first.includes("On the drill floor") && first.includes("#ffd589"));
   assert.ok(!later.includes('class="where"') && !later.includes('class="role"') && later.includes("#ffd589"));
 });
+
+test("the place view says it is a 3D reconstruction, below the letterbox bar", async () => {
+  const { TEMPLATES } = await import("./templates.mjs");
+  const html = TEMPLATES.placeview.html({ view: "deepwater-rig-night", label: "Drill floor", spot: { x: 0.5, y: 0.5, w: 0.2, h: 0.2 } }, { width: 1280, height: 720, fps: 30, seconds: 5, bar: 0.1 });
+  assert.ok(html.includes('<div class="recon">3D reconstruction</div>') && html.includes("top:14.00%"));
+});
