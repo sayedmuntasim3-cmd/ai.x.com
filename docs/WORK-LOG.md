@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+2 Jan 2027 · Job 4 · claude/job4-exam-result · Picture exam result table (open 4 variants + blind base/lines, each pair counted once from CI shard logs): docs/missions/pictures10/EXAM-RESULT.md. Blind base lets 64/181 wrong through, lines throws 8/19 right away; cartoons worst.
+
 2 Jan 2027 · Picture Boss 12 · claude/pictures-boss12 (#962, #966) · General pictures stand by a scene word and say so on screen; Buffalo Creek (456) and Old River (1041) banks restored after an old-code rebuild; DVIDS refuses the stored key (new key needed); bank builds now print SOURCES BROKEN.
 
 2 Jan 2027 · Picture Boss 12 · claude/pictures-boss12 · 56 clips of people at work in general-footage (Pixabay; never under a name, a quote or the dead). The -6 line rule is closed: on saved Deepwater 7 better, 9 same, 4 worse, with new wrong ones.
