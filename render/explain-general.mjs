@@ -387,7 +387,7 @@ const DEEDS = /** @type {[string, RegExp][]} */ ([
 ]);
 export const deed = (/** @type {string} */ t) => DEEDS.find(([, x]) => x.test(t))?.[0] ?? "";
 /** What one line puts on the story's timeline: its year (the sentence must give it), who, and a share if it states one. */
-export function dated(/** @type {string} */ t) {
+export function timelineEntry(/** @type {string} */ t) {
   const d = UNSURE.test(t) || /\?["”']?$/.test(t) || /\b(?:would|could|might|may|next|if)\b/i.test(t) ? null : dateSaid(t);
   if (!d) return null;
   const share = /\b(\d{1,2}|100) percent\b/.exec(t);
@@ -449,14 +449,14 @@ export function planGeneral(words, o = {}) {
     }
     // A dated line starts a history: the dated lines after it go on the same timeline, with at most one undated line of the same matter between.
     /** @type {any[]} */ const events = [];
-    const head = first.scene === "gDate" ? dated(S[i].text) : null;
+    const head = first.scene === "gDate" ? timelineEntry(S[i].text) : null;
     if (head) {
       events.push({ ...head, at: 0 });
       const matter = content(S[i].text);
       for (let j = i + 1, bare = 0; j < S.length && events.length < 4; j += 1) {
         const s = S[j];
         if (s.end - start > GENERAL.more || told[j] && told[j].scene !== "gDate" || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
-        const e = dated(s.text), words = content(s.text);
+        const e = timelineEntry(s.text), words = content(s.text);
         if (e) { if (!events.some((q) => q.year === e.year)) events.push({ ...e, at: +(timeAt(s, 0) - start).toFixed(2) }); last = j; bare = 0; }
         else if (bare++ || ![...words].some((w) => matter.has(w)) && !/^(?:it|that|this|they|he|she|so|the)\b/i.test(s.text)) break;
         for (const w of words) matter.add(w);

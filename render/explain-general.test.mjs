@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, brings, clocked, counts, dated, dateSaid, planGeneral, sentenceShows } from "./explain-general.mjs";
+import { amount, brings, clocked, counts, timelineEntry, dateSaid, planGeneral, sentenceShows } from "./explain-general.mjs";
 import { applySequences, cameras } from "./explain-sequences.mjs";
 import { EXPLAIN_SCENE, SCENES } from "./explain-scenes.mjs";
 
@@ -90,8 +90,8 @@ test("a drawing runs on while the same idea brings a figure or a name, and stops
 });
 
 test("dated lines share one timeline with who and what; places make a route only when there are two", () => {
-  assert.deepEqual(dated("In nineteen sixty-four, Congress authorized the project."), { year: 1964, who: "Congress", deed: "law", share: 0 });
-  assert.equal(dated("The river could be gone by 1990."), null);
+  assert.deepEqual(timelineEntry("In nineteen sixty-four, Congress authorized the project."), { year: 1964, who: "Congress", deed: "law", share: 0 });
+  assert.equal(timelineEntry("The river could be gone by 1990."), null);
   const q = planGeneral(spoken("By 1900, it was 13 percent. By 1920, 18 percent. By 1940, 23 percent."), { topic: "river" });
   assert.deepEqual(q[0].facts.g.events.map((/** @type {any} */ e) => [e.year, e.share]), [[1900, 13], [1920, 18], [1940, 23]]);
   const r = planGeneral(spoken("The flood reached Piru, Fillmore and Bardsdale. It went on to Santa Paula and Saticoy."), { topic: "flood" });
