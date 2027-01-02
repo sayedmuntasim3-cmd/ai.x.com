@@ -477,11 +477,11 @@ S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.m
 <g id="card">${box(480, 220, 640, 370, "#f1eadb", 50)}<rect x="480" y="220" width="640" height="92" fill="${C.red}"/><path d="M600 190v66M1000 190v66" stroke="#f1eadb" stroke-width="20" stroke-linecap="round"/>${big(800, 522, y, "num", 220, "#0a1926")}</g>${tag("lD", 800, 130, d.g?.day, "middle", C.amber)}`;
       },
       draw: `const y=Number(D.g.year),a=P('at',Math.min(3.2,D.span*.6)),num=document.getElementById('num');
-if(document.getElementById('ev0')){(D.g.events||[]).slice(0,4).forEach((n,i)=>{const at=i?n.at:(cue('at')||{at:0}).at,k=ease('out',seg(t,at,at+.9));O('ev'+i,k);const b=document.getElementById('bar'+i);if(b){const h=+b.dataset.h*k;b.setAttribute('y',600-h);b.setAttribute('height',h);}});return;}
+if(document.getElementById('ev0')){(D.g.events||[]).slice(0,4).forEach((n,i)=>{const at=i?n.at:(cue('at')||{at:0}).at,k=ease('out',seg(t,at,at+.9));O('ev'+i,k);const b=document.getElementById('bar'+i);if(b){const h=+b.dataset.h*k;b.setAttribute('y',600-h);b.setAttribute('height',h);}});}else{
 if(document.getElementById('road')){const now=y-40*(1-a);X('road',{transform:'translate('+((y-now)*70+(a>=1?Math.sin(t*.8)*6:0))+' 0)'});num.textContent=String(Math.round(now));O('num',a>0?1:0);}
 else if(document.getElementById('arc')){O('was',a>0?1:0);X('arc',{'stroke-dasharray':'1','stroke-dashoffset':1-ease('out',seg(a,.2,.8))});O('now',ease('out',seg(a,.6,.9)));O('lV',ease('out',seg(a,.7,1)));}
 else{const w=260+1080*.8*a+ (a>=1?Math.min(40,t*6):0);X('fill',{width:Math.max(0,w-200)});X('dot',{cx:w});X('card',{transform:'translate(800 405) scale('+(.7+.3*a+.012*t/Math.max(1,D.span)*4)+') translate(-800 -405)'});O('card',Math.min(1,a*3));num.textContent=String(Math.round(y-40*(1-a)));}
-O('lD',ease('out',seg(a,.5,1)));`,
+O('lD',ease('out',seg(a,.5,1)));}`,
     },
     // A report, a letter, a study: the paper slides onto a desk, a line of it is marked, and the papers named before lie behind it.
     gReport: {
