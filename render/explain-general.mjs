@@ -8,6 +8,8 @@ export const GENERAL = Object.freeze({
   least: 3.6, most: 20, gap: 1, quiet: 5.5,
   /** A drawing stays while the next sentences are still about it: so long at most. */
   stay: 15,
+  /** With a new figure or name at a sentence it goes on longer, through one sentence without one at most. */
+  more: 32,
   /** Seconds between two number drawings, and between two of the same kind. */
   anyNumber: 14, sameNumber: 45,
   /** Share of the film all explanations together may take. */
@@ -149,6 +151,8 @@ const RULES = [
   // A building going down.
   { scene: "gFloors", a: "fall", re: re(String.raw`\b(?:the |a )?(?:building|tower|structure|floors?|upper floors)\b[^.]{0,30}\b(?:came down|fell|collapsed|pancaked|began to fall)\b`), need: re(String.raw`\b(?:building|tower|floors?)\b`), film: /\bfloors?\b/i, g: (t) => ({ thing: named(t, "(?:tower|building)") }) },
   { scene: "gFloors", a: "stand", re: re(String.raw`\b(?:building|tower)\b[^.]{0,30}\b(?:stor(?:y|ies|eys?)|floors)\b|\b(?:twelve|ten|seven|twenty)[- ]stor(?:y|ey|ies)\b`), film: /\bcolumns?\b/i, g: (t) => ({ thing: named(t, "(?:tower|building)") }) },
+  // The places a flood reaches, or that lie along a river, in the order the voice names them.
+  { scene: "gStops", a: "go", re: /\b(?:(?:water|flood(?:water)?s?|wave|[Ii]t|oil|molasses|mud)\b[^.]{0,80}\b(?:reached|went on to|swept (?:on )?(?:through|into)|tore through)|on the (?:old|new) path,? were)\b(?=.*[A-Z])/, film: /\b(?:flood|river|wave)\b/i, g: (t, m) => ({ stops: stops(t.slice(m.index)) }) },
   // Distances.
   { scene: "gRoute", a: "go", re: re(String.raw`\b(?:(?:about|nearly|almost|more than|some|a few|less than) )?(?:${NUMBER}|a few |several )(?: and a half)? ?(?:miles?|kilometers?) (?:downstream|upstream|away|below|above|from|north|south|east|west|down|out|off|offshore|inland)\b|\b(?:for|after|over) (?:more than |nearly |about )?(?:${NUMBER}) miles\b`), g: (t, m) => far(t, m) },
   // How an earth dam is made.
@@ -159,6 +163,11 @@ const RULES = [
   { scene: "gWell", a: "mud", re: re(String.raw`\b(?:drilling )?mud\b[^.]{0,50}\b(?:hold\w*|held|weight|heavy|pressure|down|column|keep\w*)\b|\bheavy (?:drilling )?mud\b`), film: /\bwell\b/i, g: (t, m, w) => ({ mud: true, sea: /\b(?:sea|gulf|ocean|offshore)\b/i.test(w) }) },
   { scene: "gWell", a: "drill", re: re(String.raw`\b(?:drill(?:ed|ing|s)?)\b[^.]{0,40}\b(?:well|feet|miles|rock|seabed|sea floor|reservoir|oil)\b`), film: /\bwell\b/i, g: (t, m, w) => ({ sea: /\b(?:sea|gulf|ocean|offshore)\b/i.test(w), stuff: named(t, "(?:oil and gas|oil|gas)") }) },
 ];
+
+/** The places named after the verb: capitalised names that stand in a list, or end the sentence. */
+function stops(/** @type {string} */ t) {
+  return [...t.matchAll(/(?<![A-Za-z]|[.?!] )(?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+){0,2})(?=,| and\b|\.|$| on\b| between\b)/g)].map((m) => m[1]).filter((n) => !/^(?:The|It|On|In|At|A|He|She|They|Below|Above|America|United States|Gulf)$/.test(n)).slice(0, 5);
+}
 
 /** The number a sentence gives for a level, in its own words. */
 function level(/** @type {string} */ t) {
@@ -291,7 +300,7 @@ function chain(/** @type {string} */ t) {
 }
 
 /** Words that keep a sentence on the same subject as the drawing before it. */
-const STILL = /** @type {Record<string, RegExp>} */ ({
+export const STILL = /** @type {Record<string, RegExp>} */ ({
   gRust: /\b(?:rust|steel|rebar|concrete|salt|water|crack|corro)\w*/i, gUnder: /\b(?:water|slab|pressure|crack|drain|joint|under|rock|lift)\w*/i,
   gOver: /\b(?:water|over|top|dam|weir|levee|wash|lake)\w*/i, gCut: /\b(?:water|rock|soil|erod|erosion|hole|crater|hill|channel|wash|cut)\w*/i,
   gLevel: /\b(?:lake|water|reservoir|river|level|rose|rising|feet)\w*/i, gCrack: /\b(?:crack|steel|bar|flaw|break|broke|metal|brittle|pin|eye|plate)\w*/i,
@@ -306,6 +315,26 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gReport: /\b(?:report|letter|memo|study|concluded|found|warned|warning|recommended|commission)\w*/i,
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
+
+/** Words too common to show that two sentences speak of one thing. */
+const COMMON = /^(?:that|this|these|those|there|their|they|them|then|than|with|from|into|onto|over|under|about|after|before|would|could|should|were|was|have|been|what|when|where|which|while|because|every|each|some|more|most|much|many|other|only|just|also|still|even|back|down|first|second|next|last|long|large|little|same|very|made|make|took|take|come|came|went|going|years?|time|days?|people|thing|things|place|never|nothing|something|nobody|called|knew|know|story|feet|foot|miles?|percent|about|around|almost|nearly)$/i;
+const content = (/** @type {string} */ t) => new Set((t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.test(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, "")));
+/** Where the story leaves the idea it was on: a question, another date or place in time, an announced new subject. */
+const TURN = /\?["”']?$|^(?:(?:and|but|so),? )?(?:in|by|on|after|before|during) (?:the )?(?:\d{4}\b|\w+ of \d{4}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|nineteen|eighteen|twenty)|^(?:here is|this is|meanwhile|today|tonight|years later|now,|there (?:was|is) (?:one|a|another) (?:man|woman)|a generation|then came)\b/i;
+
+/**
+ * The one new thing a sentence brings to a drawing that stays: a figure with its unit, or a name of two words or more; in the voice's words.
+ * @param {string} t
+ */
+export function brings(t) {
+  const figure = re(String.raw`\b(?:(?:about|nearly|almost|more than|less than|at least|over|only|some|around) )?(?:${NUMBER})(?: (?:hundred|thousand|million|billion))?(?: of)? (?:percent|(?:square |cubic )?(?:feet|foot|miles?|meters?)|inches|inch|kilometers?|tons?|pounds|gallons|barrels|gates|piles|bolts|rivets|eyebars|floors|stories|homes|houses|people|workers|places|days|hours|minutes|months|weeks|megawatts|degrees)\b`).exec(t);
+  if (figure && !/\b(?:tenth|half|quarter|third|hundredth|fraction|part) of $/i.test(t.slice(0, figure.index))) {
+    const verb = /\b(?:dropped|rose|fell|sank|grew) $/i.exec(t.slice(0, figure.index))?.[0] ?? "", way = /^ (?:deep|wide|long|high|tall|thick|below|above)\b/i.exec(t.slice(figure.index + figure[0].length))?.[0] ?? "";
+    return verb + figure[0] + way;
+  }
+  const name = /(?<=[a-z,;] )(?:the )?((?:[A-Z][a-z]+\.? (?:of |de )?){1,3}[A-Z][a-z]+)\b/.exec(t)?.[1] ?? "";
+  return /^(?:The|A|An|But|And|So|If|In|On|By|At) /.test(name) || name.length > 34 ? "" : name;
+}
 
 const FOLK = "(?:people|men|women|workers|children|residents|passengers|sailors|miners|families|guests|students|victims)";
 const COUNT = new RegExp(`\\b(?:(?:about|nearly|almost|more than|at least|over|some) )?(${NUMBER}) (?:(?:other|more) )?(${FOLK})\\b`, "i");
@@ -342,6 +371,27 @@ export function sentenceShows(text, whole) {
   if (DENIED.test(text)) return null;
   const folk = counts(text);
   return chain(text) ?? counted(text, whole) ?? (folk ? { scene: "gPeople", a: "count", at: folk.at, g: { n: folk.n, value: folk.value } } : when(text));
+}
+
+/** Who a dated line says did it: a body or a person's name, in the voice's words. */
+const ACTOR = /(?<![A-Z][a-z]+ )\b(Congress|(?:Army )?Corps of Engineers|Bureau of Reclamation|NTSB|BP|Transocean|Halliburton|(?:Chemical Safety|Safety) Board|(?:grand )?jury|(?:the )?(?:state|county|city|court|company|commission|board)(?= (?:\w+ )?(?:ordered|decided|approved|chose|voted|concluded|reported|passed|built|announced|opened|closed|hired|refused|found|ruled|agreed|signed|began|finished|took))|(?:(?:Captain|Senator|President|Governor|General|Doctor|Professor|Engineer) )?[A-Z][a-z]+(?: [A-Z]\.)? [A-Z][a-z]+(?= (?:cut|built|chose|designed|ordered|decided|wrote|published|finished|warned|concluded|bought|drew|mapped|signed)\b))/;
+export function actor(/** @type {string} */ t) {
+  const who = ACTOR.exec(t)?.[1]?.replace(/^the /, "") ?? "";
+  return /^(?:The|But|And|So|In|On|By|At|It|New|Old|Lake|Low|Red) /.test(who) || who.length > 26 ? "" : who.charAt(0).toUpperCase() + who.slice(1);
+}
+/** What the dated line says happened, as one of the pictures the timeline can draw: "" when none fits. */
+const DEEDS = /** @type {[string, RegExp][]} */ ([
+  ["fire", /\b(?:fire|burn\w*)\b/i], ["cut", /\b(?:cut|dug|dig\w*|excavat\w*|canal)\b/i], ["law", /\b(?:congress|law|laws|act|authori[sz]\w*|ordered|voted|ruled|court|jury|charges|standards)\b/i],
+  ["paper", /\b(?:report\w*|study|memo|letter|concluded|findings|warned|published|plans?|drawings)\b/i], ["fall", /\b(?:collaps\w*|failed|fell|broke|burst|flood\w*|demolish\w*|destroyed|disaster)\b/i],
+  ["build", /\b(?:built|build\w*|finished|completed|opened|construct\w*|bought|chartered)\b/i],
+]);
+export const deed = (/** @type {string} */ t) => DEEDS.find(([, x]) => x.test(t))?.[0] ?? "";
+/** What one line puts on the story's timeline: its year (the sentence must give it), who, and a share if it states one. */
+export function timelineEntry(/** @type {string} */ t) {
+  const d = UNSURE.test(t) || /\?["”']?$/.test(t) || /\b(?:would|could|might|may|next|if)\b/i.test(t) ? null : dateSaid(t);
+  if (!d) return null;
+  const share = /\b(\d{1,2}|100) percent\b/.exec(t);
+  return { year: d.year, who: actor(t), deed: deed(t), share: share && !/\b(?:less|more|about|under|over) than\b|\b(?:chance|probability)\b/i.test(t) ? Number(share[1]) : 0 };
 }
 
 /**
@@ -391,6 +441,28 @@ export function planGeneral(words, o = {}) {
     }
     cues.sort((a, b) => a.at - b.at);
     const start = S[i].start;
+    if (first.scene === "gStops") {
+      g.stops = [];
+      for (let k = i; k <= last; k += 1) for (const name of told[k]?.g.stops ?? []) if (g.stops.length < 6 && !g.stops.some((/** @type {any} */ q) => q.name === name)) g.stops.push({ name, at: +(timeAt(S[k], Math.max(0, S[k].text.indexOf(name))) - start).toFixed(2) });
+      // One place is not a route.
+      if (g.stops.length < 2) { i = last; continue; }
+    }
+    // A dated line starts a history: the dated lines after it go on the same timeline, with at most one undated line of the same matter between.
+    /** @type {any[]} */ const events = [];
+    const head = first.scene === "gDate" ? timelineEntry(S[i].text) : null;
+    if (head) {
+      events.push({ ...head, at: 0 });
+      const matter = content(S[i].text);
+      for (let j = i + 1, bare = 0; j < S.length && events.length < 4; j += 1) {
+        const s = S[j];
+        if (s.end - start > GENERAL.more || told[j] && told[j].scene !== "gDate" || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
+        const e = timelineEntry(s.text), words = content(s.text);
+        if (e) { if (!events.some((q) => q.year === e.year)) events.push({ ...e, at: +(timeAt(s, 0) - start).toFixed(2) }); last = j; bare = 0; }
+        else if (bare++ || ![...words].some((w) => matter.has(w)) && !/^(?:it|that|this|they|he|she|so|the)\b/i.test(s.text)) break;
+        for (const w of words) matter.add(w);
+      }
+      g.events = events;
+    }
     // The voice goes on about the same thing: the drawing goes on too, on a new camera.
     for (let j = last + 1; !alone && j < S.length; j += 1) {
       const s = S[j];
@@ -398,12 +470,31 @@ export function planGeneral(words, o = {}) {
       if (!STILL[first.scene]?.test(s.text) && !/^(?:and |but |so )?(?:it|that|this|they|each|both|then)\b/i.test(s.text)) break;
       last = j;
     }
+    // The same idea is still being told and each sentence gives something to add: the drawing stays and takes it on.
+    /** @type {{ at: number, text: string }[]} */ const notes = [];
+    const idea = content(S.slice(i, last + 1).map((s) => s.text).join(" "));
+    for (let j = last + 1, bare = 0; !alone && j < S.length; j += 1) {
+      const s = S[j];
+      if (told[j] || s.end - start > GENERAL.more || !free(s.start, s.end) || ASIDE.test(s.text) || TURN.test(s.text)) break;
+      const words = content(s.text);
+      if (![...words].some((w) => idea.has(w)) && !STILL[first.scene]?.test(s.text) && !/^(?:it|that|this|they|each|both)\b/i.test(s.text)) break;
+      const add = brings(s.text);
+      if (!add) { for (const w of words) idea.add(w); if (STILL[first.scene]?.test(s.text)) { bare = 0; last = j; } else if (bare++) break; continue; }
+      bare = 0; last = j;
+      for (const w of words) idea.add(w);
+    }
+    // What each sentence the drawing stays through adds to it: its figure or its name, on the word that says it.
+    for (let k = i + 1; !alone && k <= last; k += 1) {
+      const add = told[k] ? "" : brings(S[k].text);
+      if (add && !notes.some((n) => n.text === add)) notes.push({ at: timeAt(S[k], S[k].text.indexOf(add)), text: add });
+    }
+    if (notes.length) g.notes = notes.map((n) => ({ at: +(n.at - start).toFixed(2), text: n.text }));
     // A short sentence lends the drawing the next quiet seconds, so that it can be read.
     let end = S[last].end;
     const next = told.findIndex((t, k) => k > last && t), limit = Math.min(next < 0 ? Infinity : S[next].start - GENERAL.gap, ...(o.taken ?? []).filter((x) => x.start >= end).map((x) => x.start - GENERAL.gap));
     if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[Math.min(last + 1, S.length - 1)].end));
     // A year, a time, a count or a size is a picture of a number: never two of them near each other, and one kind not twice in a minute.
-    const crowded = NUMBERS.test(first.scene) && out.some((q) => NUMBERS.test(q.scene) && start - q.end < (q.scene === first.scene ? GENERAL.sameNumber : GENERAL.anyNumber));
+    const crowded = NUMBERS.test(first.scene) && !(g.events?.length > 1) && out.some((q) => NUMBERS.test(q.scene) && start - q.end < (q.scene === first.scene ? GENERAL.sameNumber : GENERAL.anyNumber));
     if (end - start >= GENERAL.least && !crowded) {
       const visit = (seen[first.scene] = (seen[first.scene] ?? 0) + 1) - 1;
       if (first.scene === "gDate") { years.push(g.year); g.years = [...new Set(years)].slice(-6); }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, clocked, counts, dateSaid, planGeneral, sentenceShows } from "./explain-general.mjs";
+import { amount, brings, clocked, counts, timelineEntry, dateSaid, planGeneral, sentenceShows } from "./explain-general.mjs";
 import { applySequences, cameras } from "./explain-sequences.mjs";
 import { EXPLAIN_SCENE, SCENES } from "./explain-scenes.mjs";
 
@@ -78,4 +78,22 @@ test("a year drawing gives way to a photograph matched to its words, and stands 
   const drawn = (/** @type {any} */ list) => applySequences(list, [q], { duration: 120 }).video.filter((/** @type {any} */ v) => v.graphic).length;
   assert.ok(drawn(shot({})) > 0);
   assert.equal(drawn(shot({ bankLine: true })), 0);
+});
+
+test("a drawing runs on while the same idea brings a figure or a name, and stops at a turn", () => {
+  assert.equal(brings("Behind it the river dropped about 4 feet."), "dropped about 4 feet");
+  assert.equal(brings("It was built by the State of California."), "State of California");
+  assert.equal(brings("The river was not jumping."), "");
+  const q = planGeneral(spoken("The water went over the top of the dam. It stood there for a long while and kept pouring. The dam had been raised by about 4 feet. In nineteen thirty the town had a new school."), { topic: "dam" });
+  assert.deepEqual(q[0].facts.g.notes.map((/** @type {any} */ n) => n.text), ["about 4 feet"]);
+  assert.ok(!q[0].text.includes("new school"));
+});
+
+test("dated lines share one timeline with who and what; places make a route only when there are two", () => {
+  assert.deepEqual(timelineEntry("In nineteen sixty-four, Congress authorized the project."), { year: 1964, who: "Congress", deed: "law", share: 0 });
+  assert.equal(timelineEntry("The river could be gone by 1990."), null);
+  const q = planGeneral(spoken("By 1900, it was 13 percent. By 1920, 18 percent. By 1940, 23 percent."), { topic: "river" });
+  assert.deepEqual(q[0].facts.g.events.map((/** @type {any} */ e) => [e.year, e.share]), [[1900, 13], [1920, 18], [1940, 23]]);
+  const r = planGeneral(spoken("The flood reached Piru, Fillmore and Bardsdale. It went on to Santa Paula and Saticoy."), { topic: "flood" });
+  assert.deepEqual(r[0].facts.g.stops.map((/** @type {any} */ s) => s.name), ["Piru", "Fillmore", "Bardsdale", "Santa Paula", "Saticoy"]);
 });

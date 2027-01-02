@@ -251,10 +251,12 @@ export const EXPLAIN_SCENE = {
       body: `<svg class="ex" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${DEFS}<g id="cam"><g id="scene">${scene.svg(d)}</g></g>
 <rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${top + 53}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
 <rect y="${rail}" width="1600" height="200" fill="#071522"/><path d="M88 ${rail}h1424" stroke="${C.amber}" stroke-width="3"/>
+${(d.g?.notes ?? []).map((/** @type {any} */ n, /** @type {number} */ i) => { const w = String(n.text).length * 27 + 56; return `<g class="say" id="say${i}" opacity="0"><rect x="${1540 - w}" y="${top - 2}" width="${w}" height="78" rx="10" fill="#071522" stroke="${C.amber}" stroke-width="3"/><text x="${1540 - w / 2}" y="${top + 53}" text-anchor="middle" style="font:800 48px var(--text);fill:#fff">${esc(String(n.text))}</text></g>`; }).join("")}
 <text class="cap" id="cap" x="88" y="${rail+73}"></text><text class="nt" x="1512" y="${rail+72}" text-anchor="end">Schematic</text></svg>`,
       seek: `${HELP}
 const P=(a,s)=>{const c=cue(a);return c&&t>=c.at?ease('out',seg(t,c.at,c.at+s)):0;},G=(a)=>Boolean(cue(a)&&cue(a).ghost);
 ${isPressure(d.scene)?scene.draw:"{"+scene.draw+"}"}
+(D.g&&D.g.notes||[]).forEach((n,i,all)=>{const e=document.getElementById('say'+i),next=all[i+1];if(e)e.setAttribute('opacity',String(next&&t>=next.at?0:ease('out',seg(t,n.at,n.at+.6))));});
 let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
 const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
 $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
