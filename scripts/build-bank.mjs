@@ -751,6 +751,16 @@ export async function reportPicks(topicId, data) {
   ]));
 }
 
+/**
+ * The ffmpeg filter for a source that serves its own photograph on its side: "#turn=270" on the file's address is a quarter
+ * turn anticlockwise, "#turn=90" clockwise. Looked at by eye, never guessed: DVIDS sends such a file with no camera mark.
+ * @param {string} url
+ */
+export function turnFilter(url) {
+  const turn = /#turn=(90|270)$/.exec(url)?.[1];
+  return turn ? (turn === "90" ? "transpose=1" : "transpose=2") : "";
+}
+
 /** One page of a report PDF as a JPEG (poppler's pdftoppm; the report is downloaded once a build). @param {string} url @param {string} dir @param {string} name @param {any} stats */
 async function renderPage(url, dir, name, stats) {
   const page = PDF_PAGE.exec(url)?.[1] ?? "1";
@@ -1456,6 +1466,13 @@ export async function fetchAsset(asset, dir, o, stats) {
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
       // A library's TIFF master (LOC's HABS/HAER sheets have no large JPEG): made a JPEG here, then handled like any picture.
       if (/\.tiff?$/i.test(candidate) && !isVideo && (await hasFfmpeg())) buf = (await cropImage(buf, "scale='min(2600,iw)':-2", { maxBytes: MAX_SOURCE_BYTES }))?.buf ?? buf;
+      const turn = turnFilter(candidate);
+      if (turn && !isVideo) {
+        const stood = await cropImage(buf, turn, { maxBytes: MAX_SOURCE_BYTES });
+        // Never kept on its side: without the turn the picture is left out of this build.
+        if (!stood) { asset.lost = "could not be turned upright"; continue; }
+        buf = stood.buf;
+      }
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }

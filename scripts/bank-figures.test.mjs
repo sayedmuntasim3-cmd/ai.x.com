@@ -46,3 +46,13 @@ test("one kind of picture keeps only its share, hand-picked ones stay", () => {
   assert.equal(capCrowds(list, [["boom", 1]], new Set(["p"])), 1);
   assert.deepEqual(list.map((x) => x.id), ["p", "a", "c"]);
 });
+
+test("a photograph its source serves on its side is stood upright by a note on its address", async () => {
+  const { turnFilter } = await import("./build-bank.mjs");
+  const { BANK_TOPICS } = await import("../engine/src/topic-banks.mjs");
+  assert.equal(turnFilter("https://x/a.jpg#turn=270"), "transpose=2");
+  assert.equal(turnFilter("https://x/a.jpg#turn=90"), "transpose=1");
+  assert.equal(turnFilter("https://x/a.jpg"), "");
+  const turned = JSON.stringify(BANK_TOPICS).match(/photos\/1312\/\d+\/2000w_q95\.jpg#turn=270/g) ?? [];
+  assert.deepEqual([...new Set(turned.map((u) => u.split("/")[2]))].sort(), ["1098142", "1098145", "1098147"]);
+});
