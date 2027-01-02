@@ -41,6 +41,7 @@ import {
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
 import { LEFT_VIEW, cardKind, greyGrid, pageGrid, printedPage } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
+import { BEFORE_MIN, GENERAL_MIN, phaseSearches, knownBefore, generalBefore, phaseCounts } from "./bank-phase.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
@@ -1614,7 +1615,7 @@ export async function askSources(sources, step, harvested, together) {
   if (!together) { for (const [name, fn] of sources) await step(name, fn, Infinity, harvested); return; }
   /** @type {any[][]} */
   const found = sources.map(() => []);
-  const oneHost = (/** @type {string} */ name) => (name === "chronicling-america" ? "loc" : name);
+  const oneHost = (/** @type {string} */ name) => (name === "chronicling-america" || name === "before-loc" ? "loc" : name === "before-commons" ? "commons" : name);
   /** @type {Map<string, number[]>} */
   const chains = new Map();
   sources.forEach(([name], i) => chains.set(oneHost(name), [...(chains.get(oneHost(name)) ?? []), i]));
@@ -1697,6 +1698,28 @@ async function buildOne(o, seed) {
     for (const [name, fn] of MORE_ARCHIVES) add(name, () => fn(topic, o, stats));
   }
   add("stock", () => harvestStock(topic, o, stats));
+  // The phase before the event, asked by itself (scripts/bank-phase.mjs): kept apart, so the limit and the walls made for the
+  // event's own pictures do not push it out. Without a year nothing can be dated before, so nothing is asked.
+  const phase = topic.year && !topic.general ? phaseSearches(topic, facts?.extract ?? "") : null;
+  /** @type {any[]} */
+  const own = [], general = [];
+  if (phase) {
+    const asks = (/** @type {string[]} */ queries) => ({ ...topic, commonsCategories: [], commonsQueries: queries, locQueries: queries, title: queries[0] ?? topic.title, aliases: topic.aliases ?? [], things: [], nasaQueries: [] });
+    const ownAsk = { ...asks(phase.own), title: topic.title };
+    const dated = async (/** @type {Promise<any[]>} */ p, /** @type {any[]} */ into, /** @type {(a: any) => boolean} */ ok) => { into.push(...(await p).filter(ok)); return []; };
+    const ownOk = (/** @type {any} */ a) => knownBefore(a, topic.year) && assetOnTopic(a, topic) && !placeElsewhere(a, topic);
+    const generalOk = (/** @type {any} */ a) => generalBefore(a, phase.kinds, topic.year) && assetOnTopic(a, { mustSay: [] });
+    add("before-commons", async () => {
+      await dated(harvestCommons(ownAsk, o, stats), own, ownOk);
+      if (phase.general.length) await dated(harvestCommons(asks(phase.general), o, stats), general, generalOk);
+      return [];
+    });
+    add("before-loc", async () => {
+      await dated(harvestLoc(ownAsk, o, stats), own, ownOk);
+      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.general.slice(0, 3)), title: topic.title }, o, stats), general, generalOk);
+      return [];
+    });
+  }
   await askSources(sources, step, harvested, searchEnds !== Infinity);
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
@@ -1796,6 +1819,16 @@ async function buildOne(o, seed) {
   // would have tried the same first 418 again. A 27-minute film has 372 shots and 290 bank pictures to give them.
   const grown = o.grow && o.download ? await storedBank(o, topic) : null;
   let limit = o.limit;
+  // The phase's own candidates, each once: they go first and have their own room beside the limit.
+  const seenEarly = new Set();
+  const early = [...own.map((a) => ({ ...a, phase: "before" })), ...general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false }))]
+    .filter((a) => { const key = a.sha1 ?? a.sourceUrl ?? a.id; if (seenEarly.has(key)) return false; seenEarly.add(key); return true; });
+  const stored = grown?.assets ?? [];
+  const room = {
+    own: Math.max(0, BEFORE_MIN - stored.filter((a) => !a.kindOnly && knownBefore(a, topic.year)).length),
+    general: Math.max(0, GENERAL_MIN - stored.filter((a) => a.kindOnly && knownBefore(a, topic.year)).length),
+  };
+  if (phase) console.log(`  before the event (${topic.year}): ${own.length} own and ${general.length} general candidates; room for ${room.own} and ${room.general}`);
   if (grown) {
     const before = ordered.length;
     ordered.splice(0, ordered.length, ...notStored(ordered, grown.assets));
@@ -1805,6 +1838,13 @@ async function buildOne(o, seed) {
 
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
+  if (early.length) {
+    const fresh = grown ? notStored(early, grown.assets) : early;
+    const mine = new Set(fresh.map((a) => a.sha1 ?? a.sourceUrl ?? a.id));
+    ordered.splice(0, ordered.length, ...fresh, ...ordered.filter((a) => !mine.has(a.sha1 ?? a.sourceUrl ?? a.id)));
+  }
+  let rest = 0;
+  const roomFor = (/** @type {any} */ a) => (a.phase === "before" ? room[a.kindOnly ? "general" : "own"] > 0 : rest < limit);
   /** @type {any[]} */
   const kept = [];
   const deadline = o.deadline ?? Infinity;
@@ -1850,9 +1890,13 @@ async function buildOne(o, seed) {
   o.stopNow = () => (closed ? null : saveSoFar(true));
   const ticker = setInterval(() => saveSoFar(false), o.saveEveryMs);
   const worker = async () => {
-    while (next < ordered.length && kept.length + inFlight < limit) {
+    while (next < ordered.length) {
       if (Date.now() > deadline) { stoppedAtDeadline = true; return; }
       const asset = ordered[next++];
+      if (!roomFor(asset)) continue;
+      // The place is taken before the download, and given back when the file does not come.
+      const slot = asset.phase === "before" ? (asset.kindOnly ? "general" : "own") : null;
+      if (slot) room[slot] -= 1; else rest += 1;
       inFlight += 1;
       let row = null;
       try { row = o.download ? await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS / 2 - Date.now()), "download") : asset; }
@@ -1860,7 +1904,7 @@ async function buildOne(o, seed) {
       inFlight -= 1;
       tried += 1;
       if (tried % 50 === 0) console.log(`  downloaded ${tried} of ${ordered.length} candidates, kept ${kept.length}`);
-      if (!row || kept.length >= limit) continue;
+      if (!row) { if (slot) room[slot] += 1; else rest -= 1; continue; }
       if (!o.download) { row.file = null; }
       kept.push({
         ...row,
@@ -1917,6 +1961,8 @@ async function buildOne(o, seed) {
   await saving;
   const manifest = manifestOf(kept, added.length);
   await writeManifest(work, manifest);
+  const p = phaseCounts(kept, topic.year);
+  console.log(`  phases of ${topic.id} (${topic.year || "no year"}): before ${p.before}, before general ${p.beforeGeneral}, during ${p.during}, after ${p.after}, time unknown ${p.unknown}`);
   return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic, added: grown ? added : null };
 }
 
