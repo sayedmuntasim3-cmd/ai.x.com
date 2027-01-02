@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "schematic": true,
+  "budgetSeconds": 900,
+  "fpsSampled": 8,
+  "size": "480x270",
+  "frames": 264,
+  "clips": {
+    "whole": {
+      "ok": true,
+      "why": "",
+      "file": "whole-e8b2efb539.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 1823969,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "cutaway": {
+      "ok": true,
+      "why": "",
+      "file": "cutaway-0e64474c27.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 1962990,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "erosion": {
+      "ok": true,
+      "why": "",
+      "file": "erosion-223886a6f5.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 2202473,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "cavity": {
+      "ok": true,
+      "why": "",
+      "file": "cavity-e68d24d8c7.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 1823802,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "break": {
+      "ok": true,
+      "why": "",
+      "file": "break-2785e23858.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 2226813,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    },
+    "outflow": {
+      "ok": true,
+      "why": "",
+      "file": "outflow-4d6f2879e6.mp4",
+      "seconds": 5.5,
+      "frames": 44,
+      "bytes": 2148774,
+      "decodedSeconds": 5.458333,
+      "decodedFrames": 131
+    }
+  },
+  "elapsedSeconds": 25.94,
+  "localProof": {
+    "renderSeconds": 625.44,
+    "renderSegments": [
+      {
+        "frames": "0:176",
+        "seconds": 408.98
+      },
+      {
+        "frames": "176:264",
+        "seconds": 216.46
+      }
+    ],
+    "joinAndVerificationSeconds": 25.94,
+    "totalMeasuredSeconds": 651.38,
+    "note": "First four shots were rendered before the discharge-only mask adjustment; final two were rendered after it. Timing is local with concurrent native still rendering, not measured on the GitHub runner. Still rendering and review encode excluded from production render budget.",
+    "decodedSeconds": 32.75,
+    "nativeStillCount": 6,
+    "nativeStillSize": [
+      1920,
+      1080
+    ],
+    "stillRenderSeconds": 442.49,
+    "tests": {
+      "evidence": 5,
+      "landscape": 4
+    },
+    "filmRuns": 0
+  }
+}
