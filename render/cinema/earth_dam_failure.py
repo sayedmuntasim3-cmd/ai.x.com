@@ -11,10 +11,8 @@ from build_scene import reset_scene, material, mesh_object, assign, srgb
 from camera_path import camera_at
 from earth_dam_geometry import embankment, section, smooth, breach_center, breach_width
 from failure_place import (smoothstep,river_center,valley_height,noise_material,daylight,
-                           grid,landscape,trees,outcrops,multi_facets,water_material)
+                           grid,landscape,trees,outcrops,multi_facets,splash,water_material)
 from earth_dam_spec import validate
-from failure_water import (flood as continuous_flood, flood_material, wet_soil, wet_bank,
-                           rounded_batch, mist_material)
 
 # Whole valley, section, close erosion, enlarged void, low downstream failure,
 # and wide downstream consequence. Camera does not fly through earth or water.
@@ -23,8 +21,8 @@ SHOTS=(
     ((8,-40,13),(-5,0,3.7),34,(5,-35,11),(-4,0,3.5),35),
     ((9,-9.5,3.8),(6,0,1.45),42,(6.5,-8.4,3.3),(3.7,0,1.45),42),
     ((-1,-31,11),(-4,0,3),37,(-3,-28,9),(-4,0,2.8),37),
-    ((33,-10,13),(3,0,4),29,(29,-8,10),(5,0,3.2),28),
-    ((88,-19,48),(23,0,3),24,(126,-23,70),(48,0,2),23),
+    ((27,-9,11),(0,0,4.8),30,(23,-7,8.7),(0,0,4.2),31),
+    ((49,-15,13),(5,0,5),29,(56,-18,17),(10,0,5),29),
 )
 
 
@@ -106,7 +104,7 @@ def reservoir(t,cut,water):
     return level,shore,objs
 
 
-def tunnel(t,mud,stone,rounded=False):
+def tunnel(t,mud,stone):
     if t<=7: return []
     xs=np.linspace(max(-20,14-32*smooth(7,22,t)),22,116)
     _,lo,hi,live=section(t,0,xs)
@@ -131,17 +129,76 @@ def tunnel(t,mud,stone,rounded=False):
         fall=(t*g.uniform(.55,1.5)+g.random())%1
         h=max(float(floor)+.035,float(roof)-fall*fall*(float(roof-floor)+.04))
         if k%3: h=float(np.interp(x,xs,z))+.05
-        r=g.uniform(.032,.113); pos.append((x,g.uniform(-.035,.37),h)); sizes.append((r*g.uniform(.77,1.28),r*g.uniform(.57,1.15),r*g.uniform(.44,1.05)) if rounded else (r,r*.8,r*.7))
-    grains=(rounded_batch if rounded else multi_facets)("grains torn from tunnel wall",pos,sizes,stone,88)
+        r=g.uniform(.032,.113); pos.append((x,g.uniform(-.035,.37),h)); sizes.append((r,r*.8,r*.7))
+    grains=multi_facets("grains torn from tunnel wall",pos,sizes,stone,88)
     if grains:objs.append(grains)
     return objs
 
 
-def flood(t,level,shore,mud,foam,soil,mist=None,wood=None):
-    return continuous_flood(t,level,shore,mud,foam,soil,stream_center,bed,mist,wood)
+def flood(t,level,shore,mud,foam,soil):
+    if t<23.85:return []
+    amount=smooth(23.4,26.7,t)
+    # Continuous free surface starts INSIDE the reservoir, turns down through
+    # the steep torn opening and fans across the curving floor, to the horizon.
+    xs=np.unique(np.r_[np.linspace(shore-4,17,120),np.linspace(17,65,75),np.linspace(65,260,55)])
+    u=np.linspace(-1,1,51); X=np.broadcast_to(xs,(len(u),len(xs)))
+    center=stream_center(xs)
+    throat=(1.04-.29*smoothstep(-5,0,xs))*breach_width(t,xs)
+    spread=smoothstep(11,45,xs)*((4.1+5.8*amount)-throat)
+    width=np.maximum(.4,throat+spread)*(1+.08*np.sin(xs*.5)+.035*np.sin(xs*1.7-t*.8))
+    Y=center+u[:,None]*width
+    B=bed(t,X,Y)
+    # Upstream head is continuous with reservoir. Over the lip a curved falling
+    # surface develops into a thick turbulent toe and spreading shallow wave.
+    fall=smoothstep(-4.2,10.2,X)**.72
+    downstream=valley_height(X,Y)+.58+1.1*amount*np.exp(-((X-13)/13)**2)
+    H=level*(1-fall)+downstream*fall
+    wet=(B<=np.where(X<=-4.15,level,H)+.12)
+    # Curve banks down into terrain; the center has visibly more mass.
+    edge=np.clip((1-np.abs(u[:,None]))*6,0,1)
+    shore_edge=(.86+.14*edge)*(1-smoothstep(-1,12,X))+(.25+.75*edge)*smoothstep(-1,12,X)
+    H=B+(np.maximum(H,B+.055)-B)*shore_edge
+    # For overlap with the lake, head matches its free surface instead of a black seam.
+    H=np.where(X<=-4.15,level+.05,H)
+    phases=(.19*X*X-10*t+Y*2.1)
+    turbulence=np.exp(-((X-6)/12)**2)*amount
+    H+=edge*(.05+.19*turbulence)*np.sin(phases)+edge*.11*turbulence*np.sin(X*11-Y*5-t*17)
+    H=np.maximum(B+.035,H)
+    ob=grid("continuous breach flood and downstream runout",X,Y,H,mud,True,wet=wet)
+    aer=(.23+.83*turbulence+.29*np.exp(-((X-13)/22)**2))*amount
+    aer*=(.60+.40*edge)*(.62+.38*np.sin(X*4.2-Y*3.1-t*11)**2)
+    aer=np.clip(aer,.04,1.)
+    attr=ob.data.attributes.new("aeration","FLOAT","POINT"); attr.data.foreach_set("value",aer.astype(np.float32).ravel())
+    objs=[ob]
+    # The side surfaces taper into the ground rather than levitating above it.
+    for j in (0,len(u)-1):
+        vs=[(float(x),float(y),float(z)) for x,y,z in zip(X[j],Y[j],H[j])]
+        vs += [(float(x),float(y),float(z)-.025) for x,y,z in zip(X[j],Y[j],B[j])]
+        n=len(xs)
+        fs=[(i,i+1,n+i+1,n+i) for i in range(n-1) if wet[j,i] and wet[j,i+1]]
+        if fs:objs.append(assign(mesh_object("submerged flood edge",vs,fs),mud))
+    # White patches on the free surface, shaped as torn, streaking turbulence;
+    # batched into one object rather than dozens of expensive curve objects.
+    fv=[]; ff=[]; rng=np.random.default_rng(70)
+    for k in range(270):
+        j=int(rng.integers(4,len(u)-4)); v=(t*rng.uniform(.15,.42)+rng.random())%1
+        i=int(v*min(len(xs)-6,170))
+        if X[j,i]<shore+1 or not np.all(wet[j,i:i+5]):continue
+        if rng.random()>max(.1,float(aer[j,i])):continue
+        length=int(rng.integers(2,5)); start=len(fv)
+        for q in range(i,min(i+length,len(xs)-1)):
+            w=.027+rng.random()*.06
+            for sy in (-1,1):fv.append((float(X[j,q]),float(Y[j,q]+sy*w),float(H[j,q]+.035)))
+        for p in range((len(fv)-start)//2-1):ff.append((start+2*p,start+2*p+1,start+2*p+3,start+2*p+2))
+    if ff:objs.append(assign(mesh_object("surface whitewater streaks",fv,ff),foam))
+    def splash_surface(x,y):
+        k=int(np.clip(np.searchsorted(xs,x),0,len(xs)-1)); j=int(np.clip(np.searchsorted(Y[:,k],y),0,len(u)-1))
+        return float(max(bed(t,x,y),H[j,k]))
+    objs.extend(splash(t,amount,stream_center,splash_surface,foam,soil))
+    return objs
 
 
-def exposed_stones(t,cut,stone,rounded=False):
+def exposed_stones(t,cut,stone):
     if not cut:return []
     g=np.random.default_rng(211); pos=[]; sizes=[]
     for k in range(155):
@@ -149,8 +206,8 @@ def exposed_stones(t,cut,stone,rounded=False):
         if top<=.35:continue
         z=g.uniform(.12,float(top)-.1)
         if live>.01 and lo-.05<z<hi+.08:continue
-        r=g.uniform(.023,.14); pos.append((x,-.022,z)); sizes.append((r*g.uniform(.7,1.42),r*g.uniform(.44,1.16),r*g.uniform(.50,1.2)) if rounded else (r,r*.67,r*.72))
-    o=(rounded_batch if rounded else multi_facets)("stones in exposed compacted lifts",pos,sizes,stone,11)
+        r=g.uniform(.023,.14); pos.append((x,-.022,z)); sizes.append((r,r*.67,r*.72))
+    o=multi_facets("stones in exposed compacted lifts",pos,sizes,stone,11)
     return [o] if o else []
 
 
@@ -183,9 +240,8 @@ def main():
     dark=noise_material("wet cavity",["#28251E","#5E4A35","#7C6244"],4,.85,.05,layered=True)
     water=water_material("reservoir water",["#264D49","#456A61","#78908A"],.43,.36)
     seep_mud=water_material("muddy tunnel water",["#38271A","#62452F","#8F704F"],3.5,.20)
-    mud=flood_material(); wet=wet_soil(soil); mist=mist_material()
-    foam=material("tiny water drops","#B8B6A4",rough=.14)
-    foam.node_tree.nodes.get("Principled BSDF").inputs["Transmission Weight"].default_value=.65
+    mud=water_material("sediment-heavy turbulent water",["#48301C","#795339","#A77B4E","#C3A575"],2.3,.23,True)
+    foam=material("white turbulence and spray","#EEE9D8",rough=.34)
     road=noise_material("crest gravel road",["#706A60","#AAA594","#CDC5AB"],5,.95,.03)
     leaf=noise_material("valley vegetation",["#223520","#475A2D","#627443"],2,.88,.02,haze=True)
     trunk=material("bark","#504331",rough=.87)
@@ -210,14 +266,9 @@ def main():
                 if ob.hide_render != (mode!=cut or shot>=4):ob.hide_render=(mode!=cut or shot>=4)
         obs=embankment(t,cut,soil,face,dark)
         obs.append(crest_road(t,cut,road))
-        if shot>=4 and t>=23:
-            level=6.35-1.6*smooth(26,33,t);shore=-20+level/.46
-        else:
-            level,shore,res=reservoir(t,cut,water);obs.extend(res)
-        if cut:obs.extend(tunnel(t,seep_mud,stone,shot==2));obs.extend(exposed_stones(t,True,stone,shot==2))
-        else:
-            wet_bank(t,obs,level,stream_center,bed,wet)
-            obs.extend(flood(t,level,shore,mud,foam,soil,mist,trunk))
+        level,shore,res=reservoir(t,cut,water);obs.extend(res)
+        if cut:obs.extend(tunnel(t,seep_mud,stone));obs.extend(exposed_stones(t,True,stone))
+        else:obs.extend(flood(t,level,shore,mud,foam,soil))
         a,b,l,c,d,m=SHOTS[shot];key=camera_at([(0,*a,*b,l),(5.5,*c,*d,m)],t-shot*5.5)
         cam.location=key[:3];cam.rotation_euler=(Vector(key[3:6])-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.lens=key[6]
         sc.render.filepath=str(out/(f"{shot+1:02d}-{spec['shots'][shot]['id']}.jpg" if o.stills else f"{f:05d}.jpg"))

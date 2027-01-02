@@ -2582,10 +2582,6 @@
     }
   ],
   "drawings": [
-    {"quote":"The water washed material away faster","scene":"gCut","actions":[{"a":"run","word":"water"},{"a":"cut","word":"washed material away"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"erosion"}},
-    {"quote":"The tunnel grows, and the erosion speeds","scene":"gCut","actions":[{"a":"cut","word":"tunnel grows"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"cavity"}},
-    {"quote":"So the reason a modern dam washed away","scene":"gCut","actions":[{"a":"run","word":"found a path"},{"a":"cut","word":"carved"}],"g":{"water":"water"},"failure":{"sequence":"earth-dam","shot":"cutaway"}},
-    {"quote":"But an earth dam is only as watertight","scene":"gUnder","actions":[{"a":"in","word":"sits on"}],"g":{"water":"Water","thing":"Dam"},"failure":{"sequence":"earth-dam","shot":"whole"}},
     {"quote":"On June fifth, nineteen seventy-six, the Teton","scene":"gBreach","actions":[{"a":"break","word":"failed"}],"g":{"kind":"earth","thing":"Dam"}},
     {"quote":"For about a month, water in the wells beside","scene":"gLevel","actions":[{"a":"up","word":"rising"}],"g":{"water":"water"}},
     {"quote":"In places, the water in the wells had climbed","scene":"gLevel","actions":[{"a":"up","word":"climbed"}],"g":{"water":"water"}},

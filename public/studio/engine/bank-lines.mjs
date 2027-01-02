@@ -33,19 +33,16 @@ export const namesPlace = (place, line) => {
 };
 
 /** "Most coal camps", "every mine": words about such things in general, not about the story's own. */
-const IN_GENERAL = /\b(?:any|every|each|all|most|many|other|typical) (?:(?!(?:of|the|this|that|its) )[a-z]+ ){0,2}(?:town|camp|mine|dam|bridge|tower|tunnel|house|company|companie)s?\b/;
-
-/** A line that tells what happened: another structure under it reads as the event itself (a Swedish bridge, unjoined, as the broken Skyway). */
-const TELLS_EVENT = /\b(?:collaps\w*|fell|fallen|struck|rammed|gave way|broke|broken|failed|disaster|wreck\w*|explo\w*|flooded|killed|died|that (?:morning|night|day))\b/;
+const IN_GENERAL = /\b(?:any|every|each|all|most|many|other|typical) (?:[a-z]+ ){0,2}(?:town|camp|mine|dam|bridge|tower|tunnel|house|company|companie)s?\b/;
 
 /**
  * A picture borrowed from another place of the same kind (`borrowed`: the story's own names) never stands as the story's own place:
- * only under words about such things in general that name none of the story's and tell nothing of what happened. Buffalo Creek's bank held a museum town at Beckley
+ * only under words about such things in general that name none of the story's. Buffalo Creek's bank held a museum town at Beckley
  * and company houses at Grant Town, offered to any line. @param {string[]} names @param {unknown} line
  */
 export const borrowedFits = (names, line) => {
   const said = plain(line);
-  return IN_GENERAL.test(said) && !TELLS_EVENT.test(said) && !names.some((n) => said.includes(` ${n} `));
+  return IN_GENERAL.test(said) && !names.some((n) => said.includes(` ${n} `));
 };
 
 /** May this bank picture be offered to this line: the film's own place always, another one only when the line names it. @param {any} entry @param {unknown} line */
