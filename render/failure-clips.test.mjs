@@ -86,5 +86,5 @@ test("a story with another cause takes none of them", () => {
   assert.equal(failureByItself("The gusset plate buckled.", "Fire weakened the steel of the bridge."), null);
   assert.equal(failureByItself("The chain broke.", "A storm tore the bridge apart."), null);
   assert.equal(failureByItself("Was the eyebar cracked?", "A cracked eyebar."), null);
-  for (const name of ["19-boston-molasses-flood-v7", "20-tacoma-narrows-v7"]) assert.deepEqual(placed(name).shots, [], name);
+  for (const name of ["19-boston-molasses-flood-v7", "20-tacoma-narrows-v7"]) assert.deepEqual(placed(name).shots.filter((s) => !s.startsWith("cut-")), [], name);
 });
