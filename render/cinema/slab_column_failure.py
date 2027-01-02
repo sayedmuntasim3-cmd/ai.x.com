@@ -41,8 +41,8 @@ def build(spec):
     # ------------------------------------------------------------------------------- ground, beach, sea
     b = Builder("ground")
     box(b, floor_m, (.5, -11.75, under - gh - .2), (deck_x1 - deck_x0, deck_y1 - deck_y0, .4))
-    for lo, hi in (((-200, deck_y1, -.5), (60, 200, -.05)), ((-200, -200, -.5), (deck_x0, deck_y1, -.05)),
-                   ((deck_x1, -200, -.5), (60, deck_y1, -.05)), ((deck_x0, -200, -.5), (deck_x1, deck_y0, -.05))):
+    for lo, hi in (((-650, deck_y1, -.5), (60, 650, -.05)), ((-650, -650, -.5), (deck_x0, deck_y1, -.05)),
+                   ((deck_x1, -650, -.5), (60, deck_y1, -.05)), ((deck_x0, -650, -.5), (deck_x1, deck_y0, -.05))):
         b.box(paving, lo, hi)
     b.box(beach, (60, -900, -1.6), (96, 900, -.7))
     b.box(paving, (-200, -900, -4.5), (-199, 900, -.05))
@@ -81,6 +81,8 @@ def build(spec):
             box(tubes, tube, (x + bay / 2 - 1.2, y, under - gh + 2.38), (1.3, .12, .07))
     tube_obs = tubes.make()
     garage_lamps = [lamp((x, y, under - .62), 85, (.86, .92, 1.0), .25) for x in (-13.5, -6.5, .5, 7.5) for y in (-20.5, -13.5, -6.5, .5)]
+
+    work_light = lamp((K[0] + 2.6, K[1] - 1.6, under - 1.9), 0, (1.0, .88, .7), 1.2, "AREA", (K[0], K[1], under - .5))
 
     # ------------------------------------------------------------------------------- columns (they stand when the slab goes)
     b = Builder("columns")
@@ -142,7 +144,7 @@ def build(spec):
             f = field(px, py, state)
             held = np.clip((deck_y1 - py) / 5.0, 0, 1) ** .7          # still tied to the tower along its north edge
             z = -depth * f * held
-            wave = .10 * np.sin(px * 1.7 + py * .9) + .07 * np.sin(px * 3.1 - py * 2.3)
+            wave = .03 * np.sin(px * 1.1 + py * .6) + .018 * np.sin(px * 2.3 - py * 1.7)
             z += wave * np.clip(f * 3, 0, 1) * min(1.0, depth)
             z = np.maximum(z, -(gh - .25) - (v[:, 2] - deck_top) * 0)
             p = v.copy(); p[:, 2] += z
@@ -250,7 +252,7 @@ def build(spec):
     site_light = [lamp((x, y, 14), 0, (1.0, .8, .55), 3.0, "AREA", (0, 8, 6)) for x, y in ((45, -25), (-20, -40))]
 
     # ------------------------------------------------------------------------------- the section (weight and water), drawn apart
-    SX = 900.0
+    SX = -900.0
     conc_cut = mat("cut concrete", "#BFB8A6", .9, noise=.2, scale=7)
     water_drop = mat("seeping water", "#5FC7FF", .1, glow=3.2)
     force = mat("weight arrow", "#FF8A2A", glow=6)
@@ -283,7 +285,7 @@ def build(spec):
             q = p + Vector((float(rng.uniform(-.05, .05)) - x * .012, 0, -(t_slab - .03) / 5))
             beam(bb, crack, p, q, .012, .008); p = q
         sec_cracks += bb.make()
-    drop_me = Builder("drop"); drop_me.box(water_drop, (-.014, -.014, -.035), (.014, .014, .035))
+    drop_me = Builder("drop"); drop_me.box(water_drop, (-.007, -.007, -.026), (.007, .007, .026))
     seed_drop = drop_me.make()[0]
     first = seed_drop.data
     bpy.data.objects.remove(seed_drop)
@@ -317,7 +319,7 @@ def build(spec):
         state, depth = {}, 0.0
         if shot == 3:                                   # punching at one column
             state = {K: ease(1.1, 2.2, s)}
-            depth = .08 * ease(.5, 1.1, s) + .6 * ease(1.1, 2.2, s) + .5 * ease(2.2, 5.5, s)
+            depth = .04 * ease(.5, 1.1, s) + .42 * ease(1.1, 2.2, s) + .3 * ease(2.2, 5.5, s)
         elif shot == 4:                                 # it spreads; the deck hangs from the tower edge
             state = {c: 1.0 if c == K else ease(order[c], order[c] + 2.0, s) for c in columns}
             depth = .9 + 1.55 * ease(0, 4.6, s)
@@ -342,9 +344,12 @@ def build(spec):
         inside_ = shot in (1, 3, 4)
         for l in garage_lamps:
             l.data.energy = 85 if inside_ else (25 if shot == 0 else 0)
-        for i, l in enumerate(garage_lamps):            # a lamp dies when the slab reaches it
-            if state and float(field(np.array([l.location.x]), np.array([l.location.y]), state)[0]) * depth > .55:
-                l.data.energy = 14
+        for i, l in enumerate(garage_lamps):            # a lamp rides down with the slab above it, and dims
+            f = float(field(np.array([l.location.x]), np.array([l.location.y]), state)[0]) * depth if state else 0.0
+            l.location.z = max(under - gh + .4, under - .62 - f)
+            if f > 1.2:
+                l.data.energy = 30
+        work_light.data.energy = 70 if shot == 3 else 0
         for o in tube_obs:
             o.hide_render = shot == 5 or shot == 4 and s > 2.5
         # section: weight on top, water finding its way down to the steel
@@ -426,7 +431,7 @@ def build(spec):
         [(0, 112, -112, 30, -6, 2, 15, 36), (5.5, 88, -92, 22, -6, 3, 16, 37)],
         [(0, k0 - 4.9, k1 - 5.6, inside_z - .5, k0 + .2, k1, under - .75, 22), (5.5, k0 - 2.7, k1 - 3.4, inside_z - .2, k0, k1, under - .45, 24)],
         [(0, SX - .9, -7.0, .45, SX, 0, -.55, 48), (5.5, SX + .4, -4.6, -.05, SX, 0, -.5, 50)],
-        [(0, k0 + 3.5, k1 - 4.1, under - 1.35, k0, k1, under - .45, 30), (5.5, k0 + 2.7, k1 - 4.7, under - 1.7, k0, k1, under - .85, 28)],
+        [(0, k0 + 3.3, k1 - 3.9, under - 1.5, k0, k1, under - .35, 30), (5.5, k0 + 2.5, k1 - 4.3, under - 1.85, k0, k1, under - .65, 28)],
         [(0, k0 + 14, -54, 15, k0 + 1, -8, -1.2, 40), (5.5, k0 + 5, -47, 12, k0, -6, -1.5, 40)],
         [(0, 132, -150, 30, -4, 8, 16, 47), (5.5, 150, -172, 38, -4, 8, 13, 47)],
     ]

@@ -101,7 +101,7 @@ def sky(horizon, zenith, strength=1.0, glow=None, glow_dir=(0, 1, .05), stars=Fa
     bg = n.get("Background")
     v = n.new("ShaderNodeTexCoord").outputs["Generated"]
     sep = n.new("ShaderNodeSeparateXYZ"); l.new(v, sep.inputs[0])
-    r = n.new("ShaderNodeMapRange"); r.inputs["From Max"].default_value = .45; r.interpolation_type = "SMOOTHSTEP"
+    r = n.new("ShaderNodeMapRange"); r.inputs["From Max"].default_value = .22; r.interpolation_type = "SMOOTHSTEP"
     l.new(sep.outputs["Z"], r.inputs["Value"])
     mix = n.new("ShaderNodeMixRGB"); mix.inputs[1].default_value = (*horizon, 1); mix.inputs[2].default_value = (*zenith, 1)
     l.new(r.outputs[0], mix.inputs[0]); col = mix.outputs[0]

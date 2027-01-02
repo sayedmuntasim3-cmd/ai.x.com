@@ -3,6 +3,7 @@
 // rust, a load, a hanging deck, columns, pressure, wind, a level, a size, amounts, a span of time. Code only, from the voice's own words.
 // A wrong drawing is worse than none: a sentence that denies, supposes, asks or compares gets nothing.
 import { namedDrawings } from "./named-drawings.mjs";
+import { failureByItself } from "./failure-clips.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 
 export const GENERAL = Object.freeze({
@@ -408,6 +409,8 @@ export function planGeneral(words, o = {}) {
   const timeAt = (/** @type {any} */ s, /** @type {number} */ index) => (s.words.find((/** @type {any} */ k) => k.from + k.text.length > index) ?? s.words[0]).start;
   let aside = 0;
   const own = namedDrawings(o.drawings ?? [], S, o.facts ?? "");
+  // A shot the visuals file names stays on its own line; the story does not take the same one a second time.
+  const byItself = new Set([...own.told.values()].filter((d) => d.failure).map((d) => `${d.failure.sequence} ${d.failure.shot}`));
   o.refused?.push(...own.refused);
   const told = S.map((s, i) => {
     // "Think of a pipe that freezes": what follows is still about the pipe.
@@ -421,6 +424,13 @@ export function planGeneral(words, o = {}) {
       // What the story's tank or wave holds, when the line does not say it: the same reading the rules make of the whole story.
       const stuff = /^g(?:Tank|Flood)$/.test(named.scene) && !named.g?.stuff && /\bmolasses\b/i.test(whole) ? { stuff: "Molasses" } : {};
       return { scene: named.scene, a: cues[0].a, at: cues[0].index, g: { ...stuff, ...named.g }, cues, named: true, failure: named.failure };
+    }
+    // The moment of a failure this story's own cause tells takes its stored 3D shot by itself, once each.
+    const stored = failureByItself(s.text, `${o.facts ?? ""}\n${whole}`);
+    if (stored && !byItself.has(`${stored.sequence} ${stored.shot}`)) {
+      byItself.add(`${stored.sequence} ${stored.shot}`);
+      const { sequence, shot, scene, a, at, g } = stored;
+      return { scene, a, at, g, cues: [{ a, index: at }], failure: { sequence, shot } };
     }
     return sentenceShows(s.text, whole);
   });

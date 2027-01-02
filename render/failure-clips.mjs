@@ -1,7 +1,7 @@
 // Stored 3D moment-of-failure shots (render/cinema/failures/<name>.json, rendered once by failure-3d.yml into
 // banks/cinema-failure-<name>/). A script's visuals file names one for a sentence: {"failure": {"sequence", "shot"}} on a
 // drawing entry. The clip is a schematic DRAWING, never footage; the entry's flat drawing stands in when it cannot be fetched.
-// A new sequence = its spec and <name>_failure.py in render/cinema, one row here, `gh workflow run failure-3d.yml -f sequence=<name>`.
+// A new sequence = its spec and <kind>_failure.py in render/cinema (select_renderer), one row here, `gh workflow run failure-3d.yml -f sequence=<name>`.
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../engine/src/topic-banks.mjs";
 
 /**
@@ -24,6 +24,68 @@ function shipStrike(bridge, named) {
     }),
   });
 }
+
+/**
+ * A kind-based sequence: the close shots show a mechanism any story with that cause may use; the `own` shots show one
+ * structure's own shape, so the story must name it. `auto`: the shots a line may take without a visuals file, each on a
+ * line that speaks of its `subject`; the flat drawing that stands in when the clip cannot be fetched is `flat`.
+ */
+const MEMBER = Object.freeze({
+  "bridge-gusset": Object.freeze({
+    kind: "steel deck truss",
+    cause: "a gusset plate too thin for its load",
+    tells: /^(?=[\s\S]*\bgusset)(?=[\s\S]*\b(?:too thin|half an inch|half as thick|undersized|inadequate)\b)/i,
+    seconds: 5.5,
+    own: { shots: ["whole", "fall"], named: /\bI-35W\b|\binterstate (?:thirty[- ]five|35) ?w\b/i },
+    shots: Object.freeze({
+      whole: /\b(?:bridge|truss)\b/i,
+      joint: /\b(?:gussets?|joints?|knot)\b/i,
+      load: /\b(?:forces?|push\w*|pull\w*|squeez\w*|load\w*|carr\w+)\b/i,
+      bow: /\b(?:bow|bowed|bowing|bend\w*|bent|buckl\w+)\b/i,
+      break: /\b(?:plates?|joint|gussets?|knot)\b.*\b(?:tore|torn|broke|fail\w*|gave way|ripped|buckled)\b|\b(?:tore|broke|failed|gave way|buckled)\b.*\b(?:plates?|joint|gussets?)\b/i,
+      fall: /\b(?:spans?|bridge|truss)\b.*\b(?:fell|collapsed|came down|dropped)\b|\b(?:fell|collapsed|came down)\b.*\b(?:spans?|bridge|river)\b/i,
+    }),
+    auto: Object.freeze(["break", "bow", "load", "joint"]),
+    subject: /\b(?:gussets?|plates?|joint)\b/i,
+    flat: { scene: "gJoint", a: "join", g: { thing: "" } },
+  }),
+  "bridge-eyebar": Object.freeze({
+    kind: "eyebar chain bridge",
+    cause: "a cracked eyebar",
+    tells: /^(?=[\s\S]*\beye[- ]?bars?\b)(?=[\s\S]*\b(?:crack\w*|fractur\w+)\b)/i,
+    seconds: 5.5,
+    own: { shots: ["whole", "fall"], named: /\bSilver Bridge\b|\bPoint Pleasant\b/i },
+    shots: Object.freeze({
+      whole: /\b(?:bridge|chains?)\b/i,
+      joint: /\b(?:eye[- ]?bars?|pins?|joints?|links?)\b/i,
+      load: /\b(?:chains?|eye[- ]?bars?|ring)\b.*\b(?:carr\w+|held|hold\w*|pull\w*|tension|stress|load|weight)\b|\b(?:carr\w+|hold\w*|pull\w*|tension|stress|load|weight)\b.*\b(?:chains?|eye[- ]?bars?|ring)\b/i,
+      crack: /\b(?:crack|cracks|cracked|flaw)\b/i,
+      break: /\b(?:broke|broken|snapped|split|fractured|slipped|came apart|cut)\b/i,
+      fall: /\b(?:bridge|spans?|towers?)\b.*\b(?:fell|fallen|collapsed|came down|topple\w*)\b|\b(?:fell|fallen|collapsed)\b.*\b(?:bridge|river)\b|\b(?:It|tower) fell\b/,
+    }),
+    auto: Object.freeze(["break", "crack", "load", "joint"]),
+    subject: /\b(?:eye[- ]?bars?|pin|chain|eye)\b/i,
+    flat: { scene: "gCrack", a: "crack", g: { material: "steel" } },
+  }),
+  "slab-column": Object.freeze({
+    kind: "flat slab on columns",
+    cause: "punching shear at a column",
+    tells: /^(?=[\s\S]*\bpunch\w*)(?=[\s\S]*\b(?:slab|flat plate|deck)\b)/i,
+    seconds: 5.5,
+    own: { shots: ["whole", "water", "hanging", "down"], named: /\bSurfside\b|\bChamplain Towers\b/i },
+    shots: Object.freeze({
+      whole: /\b(?:building|tower|condominium|balconies)\b|\b(?:twelve|12) stories\b/i,
+      below: /\b(?:columns?|garage|slab)\b/i,
+      water: /\b(?:water|rain|salt|leak\w*|weight|heavy|heavier|load|planters?|rust\w*)\b/i,
+      punching: /\bpunch\w*\b|\bslab\b.*\b(?:drop\w*|fell|broke|gave way)\b/i,
+      hanging: /\b(?:hang\w*|hung|sag\w*|pull\w*)\b/i,
+      down: /\b(?:tower|building|section)\b.*\b(?:came down|fell|collapsed|began to fall)\b|\b(?:came down|collapsed)\b.*\b(?:tower|building)\b|\bprogressive collapse\b/i,
+    }),
+    auto: Object.freeze(["punching", "below"]),
+    subject: /\b(?:slab|columns?)\b/i,
+    flat: { scene: "gColumns", a: "punch", g: {} },
+  }),
+});
 
 /**
  * Per sequence: the kind of structure, the CAUSE, the words by which a story tells of that cause (line or facts), and per
@@ -60,6 +122,7 @@ export const FAILURES = Object.freeze({
       pullthrough: /\b(?:pull\w*|slip\w*) through\b/i,
     }),
   }),
+  ...MEMBER,
 });
 
 const NAME = "failure-";
@@ -88,7 +151,30 @@ export function whyNoFailure(f, text, facts) {
   if (!says) return `"${f.sequence}" has no shot "${f.shot}"`;
   if (!row.tells.test(`${text}\n${facts}`)) return `neither the line nor the facts tell of ${row.cause}`;
   if (!says.test(text)) return `the line does not tell the "${f.shot}" moment`;
+  if (row.own?.shots.includes(String(f.shot)) && !row.own.named.test(`${text}\n${facts}`)) return `the "${f.shot}" shot draws one structure's own shape and the story does not name it`;
   return "";
+}
+
+/**
+ * The stored shot a line takes by itself: only a kind-based sequence, only when the story's own words or facts tell its
+ * cause, the line speaks of its subject and tells the moment, and it is neither a question nor a comparison.
+ * @param {string} text the sentence @param {string} story the story's facts and words
+ * @returns {{ sequence: string, shot: string, scene: string, a: string, at: number, g: Record<string, string> } | null}
+ */
+export function failureByItself(text, story) {
+  if (/\?["”']?$/.test(text) || /\b(?:like an?|think of|imagine|not|never|no)\b/i.test(text)) return null;
+  for (const [sequence, row] of Object.entries(MEMBER)) {
+    const subject = row.subject.exec(text);
+    if (!subject || !row.tells.test(`${text}\n${story}`)) continue;
+    for (const shot of row.auto) {
+      if (!(/** @type {any} */ (row.shots)[shot]).test(text)) continue;
+      /** @type {Record<string, string>} */ const g = { ...row.flat.g };
+      if ("thing" in g || sequence !== "bridge-gusset") g.thing = subject[0];
+      if (sequence === "slab-column") delete g.thing;
+      return { sequence, shot, scene: row.flat.scene, a: row.flat.a, at: subject.index, g };
+    }
+  }
+  return null;
 }
 
 /** What the film writes in the corner over a stored shot. */

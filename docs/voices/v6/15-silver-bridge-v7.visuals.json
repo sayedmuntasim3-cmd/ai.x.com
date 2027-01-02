@@ -1,5 +1,9 @@
 {
  "drawings": [
+    {"quote": "It was a suspension bridge, the kind where the road hangs from chains", "scene": "gHang", "actions": [{"a": "hang", "word": "hangs"}], "g": {}, "failure": {"sequence": "bridge-eyebar", "shot": "whole"}},
+    {"quote": "Each link in those chains was made of just two eyebars side by side", "scene": "gJoint", "actions": [{"a": "join", "word": "Each link"}], "g": {}, "failure": {"sequence": "bridge-eyebar", "shot": "joint"}},
+    {"quote": "But a tower that can rock stands up only because the chains hold it from both sides", "scene": "gHang", "actions": [{"a": "hang", "word": "hold"}], "g": {}, "failure": {"sequence": "bridge-eyebar", "shot": "load"}},
+    {"quote": "The crack had been growing on the lower side of that ring.", "scene": "gCrack", "actions": [{"a": "grow", "word": "growing"}], "g": {"material": "steel"}, "failure": {"sequence": "bridge-eyebar", "shot": "crack"}},
   {
    "quote": "Thirty-one vehicles went down with it, into",
    "scene": "gHang",
@@ -90,7 +94,7 @@
     "load": "loads"
    }
   },
-  {
+  {"failure": {"sequence": "bridge-eyebar", "shot": "break"}, 
    "quote": "The eyebar known as number three thirty, in",
    "scene": "gCrack",
    "actions": [
@@ -133,7 +137,7 @@
     "material": "steel"
    }
   },
-  {
+  {"failure": {"sequence": "bridge-eyebar", "shot": "fall"}, 
    "quote": "Without the chain, the tower on the Ohio side",
    "scene": "gHang",
    "actions": [

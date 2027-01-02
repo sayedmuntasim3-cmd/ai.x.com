@@ -56,8 +56,8 @@ def landscape(m, deck_z, half_len, river_half):
     glow = mat("far windows", "#FFD48A", glow=2.2)
     b = Builder("bank")
     for s in (-1, 1):
-        box(b, rock, (s * (river_half + 10), 0, .8), (14, 2400, 3.6))
-        box(b, earth, (s * (river_half + 520), 0, 1.6), (1010, 2400, 4.2))
+        box(b, rock, (s * (river_half + 10), 0, .8), (14, 12000, 3.6))
+        box(b, earth, (s * (river_half + 2010), 0, 1.6), (3990, 12000, 4.2))
         for _ in range(520):
             x = s * (river_half + float(g.uniform(8, 260))); y = float(g.uniform(-520, 700))
             if abs(y) < 45:
@@ -72,6 +72,11 @@ def landscape(m, deck_z, half_len, river_half):
             for z in np.arange(6, h, 3.4):
                 if g.random() < .45:
                     box(b, glow, (x + float(g.uniform(-w / 3, w / 3)), y - w / 2 - .05, float(z) + 3), (1.6, .05, 1.2))
+    far = mat("far wooded hills", "#31424A", .95, noise=.25, scale=.02)
+    for i in range(46):                 # low hills close the horizon
+        a = i / 46 * math.tau
+        r = float(g.uniform(1500, 2100)); h = float(g.uniform(45, 110)); w = float(g.uniform(240, 420))
+        b.tube(far, (r * math.cos(a), r * math.sin(a), -2), (r * math.cos(a), r * math.sin(a), h), w, 14, r1=w * .25, caps=True)
     b.make()
 
 
@@ -132,7 +137,8 @@ def truss(spec):
             for yy in np.linspace(-a, a, 5):
                 beam(b, steel2, (x, float(yy), top), (x, float(yy), deck_z - .55), .18)
             for sgn in (-1, 1):
-                beam(b, steel2, (x, sgn * a, top - 1.4), (x, sgn * deck_w / 2, deck_z - .6), .2)
+                if not (sgn * face > 0 and i == joint_i):
+                    beam(b, steel2, (x, sgn * a, top - 1.4), (x, sgn * deck_w / 2, deck_z - .6), .2)
         x_a, x_b = xs[i0], xs[i1]
         box(b, concrete, ((x_a + x_b) / 2, 0, deck_z - .28), (x_b - x_a - .06, deck_w, .45))
         box(b, road, ((x_a + x_b) / 2, 0, deck_z - .02), (x_b - x_a - .06, deck_w - 1.6, .08))
@@ -204,8 +210,27 @@ def truss(spec):
                 hit = not hit
         return hit
 
-    def below_tear(x, z):   # the corner the compression diagonal drives into
-        return z < -.62 - .95 * (x + 1.85) * .62 + .07 * math.sin(x * 23) + .05 * math.sin(x * 51)
+    def tear_z(x):          # the corner the compression diagonal drives into
+        return -.62 - .95 * (x + 1.85) * .62 + .07 * math.sin(x * 23) + .05 * math.sin(x * 51)
+
+    def below_tear(x, z):
+        return z < tear_z(x)
+
+    def trim(x, z):
+        """A grid point pulled onto the plate's edge or the tear line, so neither is a staircase."""
+        if not inside(x, z):
+            best = None
+            for (ax_, az), (bx, bz) in zip(outline, outline[1:] + outline[:1]):
+                ex, ez = bx - ax_, bz - az
+                u = min(1.0, max(0.0, ((x - ax_) * ex + (z - az) * ez) / (ex * ex + ez * ez)))
+                q = (ax_ + ex * u, az + ez * u)
+                d2 = (q[0] - x) ** 2 + (q[1] - z) ** 2
+                if best is None or d2 < best[0]:
+                    best = (d2, q)
+            return best[1]
+        if abs(z - tear_z(x)) < step * .7:
+            return x, tear_z(x)
+        return x, z
 
     stress = bpy.data.materials.new("gusset plate"); stress.use_nodes = True
     nt, ln = stress.node_tree.nodes, stress.node_tree.links
@@ -216,19 +241,19 @@ def truss(spec):
     mul = nt.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; ln.new(att.outputs["Fac"], mul.inputs[0]); ln.new(amount.outputs[0], mul.inputs[1])
     bs.inputs["Emission Color"].default_value = (1.0, .16, .02, 1); ln.new(mul.outputs[0], bs.inputs["Emission Strength"])
 
-    step, plates = .045, []
+    step, plates = .03, []
     for y_off in (face * .33, -face * .33):
         for torn in (False, True):
             ids, verts, faces = {}, [], []
-            for i in range(int(3.7 / step) + 1):
-                for k in range(int(2.72 / step) + 1):
+            for i in range(int(3.7 / step) + 2):
+                for k in range(int(2.72 / step) + 2):
                     x, z = -1.85 + i * step, -2.3 + k * step
                     if not inside(x + step / 2, z + step / 2) or below_tear(x + step / 2, z + step / 2) != torn:
                         continue
                     quad = []
                     for a, c in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)):
                         if (a, c) not in ids:
-                            ids[a, c] = len(verts); verts.append((-1.85 + a * step, 0, -2.3 + c * step))
+                            ids[a, c] = len(verts); px, pz = trim(-1.85 + a * step, -2.3 + c * step); verts.append((px, 0, pz))
                         quad.append(ids[a, c])
                     faces.append(quad)
             me = bpy.data.meshes.new("gusset"); me.from_pydata(verts, [], faces); me.materials.append(stress)
@@ -284,8 +309,8 @@ def truss(spec):
     m_w = built_member("chord U9-U10", Vector((-1, 0, 0)), panel, .6, .6)
     m_e = built_member("chord U10-U11", Vector((1, 0, 0)), panel, .6, .6)
 
-    hot = mat("compression arrow", ORANGE, glow=6)
-    cold = mat("tension arrow", BLUE, glow=6)
+    hot = mat("compression arrow", ORANGE, glow=2.5)
+    cold = mat("tension arrow", BLUE, glow=2.5)
     front = face * .42
     P = lambda v, r: tuple(N + v * r + Vector((0, front, 0)))
     flows = [flow(hot, 9, P(dir_l9, 5.2), P(dir_l9, .45), .075), flow(cold, 9, P(dir_l11, .45), P(dir_l11, 5.2), .075),
@@ -311,7 +336,7 @@ def truss(spec):
         heat = {0: 0.0, 1: 0.0, 2: .5 * ease(.4, 3.5, s), 3: .45 + .5 * ease(0, 4, s), 4: 1.1 * (1 - ease(1.6, 3.0, s)), 5: 0.0}[shot]
         amount.outputs[0].default_value = heat
         node_drop = 1.15 * ease(2.3, 5.5, s) ** 2 if shot == 4 else 0.0
-        slide = Vector((.55, face * .55, .18)) * broke     # the squeezed diagonal is driven on, past the torn corner
+        slide = Vector((.5, face * .17, .22)) * broke     # the squeezed diagonal is driven on, past the torn corner
         for me, base, torn, o in plates:
             v = base.copy()
             v[:, 1] = bulge(v[:, 0], v[:, 2], amp)
@@ -379,7 +404,7 @@ def truss(spec):
         [(0, -215, -335, 88, 0, 0, 22, 34), (5.5, -150, -312, 66, 6, 0, 22, 36)],
         [(0, x - 95, -175, 66, x, -11, 24, 40), (2.6, x - 22, -52, 38, x, -11, 30, 45), (5.5, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38)],
         [(0, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38), (5.5, x + 1.2, N.y - 7.4, N.z - .5, x, N.y, N.z - 1.0, 40)],
-        [(0, x - 4.9, N.y - 3.9, N.z + .55, x - .55, N.y - .1, N.z - 1.15, 52), (5.5, x - 4.4, N.y - 2.5, N.z + .75, x - .6, N.y - .15, N.z - 1.15, 55)],
+        [(0, x - 4.8, N.y - 3.0, N.z + .75, x - .55, N.y - .1, N.z - 1.15, 52), (5.5, x - 4.1, N.y - 1.65, N.z + .95, x - .6, N.y - .15, N.z - 1.2, 52)],
         [(0, x + 2.4, N.y - 5.4, N.z - .5, x - .45, N.y, N.z - 1.15, 45), (2.5, x + 2.9, N.y - 5.9, N.z - .7, x - .45, N.y, N.z - 1.3, 45),
          (5.5, x + 4.0, N.y - 9.5, N.z - 1.6, x - .3, N.y, N.z - 1.9, 40)],
         [(0, -118, -232, 34, -6, 0, 20, 32), (2.4, -122, -240, 36, -6, 0, 14, 32), (5.5, -158, -292, 60, -4, 0, 10, 33)],
@@ -462,7 +487,7 @@ def eyebar(spec):
         p, q = Vector((p[0], y, p[1])), Vector((q[0], y, q[1]))
         for off in (-.07, .07):
             o = Vector((0, off, 0))
-            beam(b, m_, p + o, q + o, T, W)
+            beam(b, m_, p + o, q + o, W, T)
             for c_, e in ((p, q), (q, p)):
                 ax = (e - c_).normalized()
                 b.tube(m_, c_ + o + Vector((0, -T / 2, 0)), c_ + o + Vector((0, T / 2, 0)), R * .93, 14, caps=True)
@@ -543,7 +568,7 @@ def eyebar(spec):
 
     def bar_body(name, m_, y, far_end=True):
         b = Builder(name)
-        beam(b, m_, ax * (R * .72), ax * (length - R * .72), T, W)
+        beam(b, m_, ax * (R * .72), ax * (length - R * .72), W, T)
         if far_end:
             b.tube(m_, ax * length + Vector((0, -T / 2, 0)), ax * length + Vector((0, T / 2, 0)), R, 28, caps=True)
         o = empty(name, tuple(joint + Vector((0, y, 0)))); b.make(o)
@@ -560,11 +585,11 @@ def eyebar(spec):
     sis = [arc("sister eye", sister_m, ysis, 0, 360), bar_body("sister eyebar", sister_m, ysis)]
     back = Vector((west_out[0][0], joint.y, west_out[0][1]))
     inner = []
-    for y in (-.0, .15):
+    for y in (-.0, -.15):
         b = Builder(f"inner link {y}")
         v = back - joint
         u = v.normalized()
-        beam(b, sister_m, u * (R * .72), v, T, W)
+        beam(b, sister_m, u * (R * .72), v, W, T)
         for c_ in (Vector((0, 0, 0)), v):
             ring = [(c_ + (ax * math.cos(a) + up * math.sin(a)) * r + Vector((0, yy, 0))) for a in np.linspace(0, 2 * math.pi, 37)[:-1] for r in (hole, R) for yy in (-T / 2, T / 2)]
             faces = []
@@ -576,7 +601,7 @@ def eyebar(spec):
     b = Builder("pin C13N")
     pin_m = mat("pin steel", "#5C646A", .35, .85, noise=.15, scale=20)
     b.tube(pin_m, (0, -.18, 0), (0, .24, 0), hole * .985, 32, caps=True)
-    b.tube(pin_m, (0, .215, 0), (0, .245, 0), hole * 1.25, 6, caps=True)
+    b.tube(pin_m, (0, .215, 0), (0, .245, 0), hole * .7, 6, caps=True)
     beam(b, brace, (0, -.04, -hole), (0, -.04, -(joint.z - top_z)), .13)
     pin = empty("pin", tuple(joint)); b.make(pin)
 
@@ -599,11 +624,11 @@ def eyebar(spec):
     for sgn in (1, -1):
         faces_.append(ribbon("break face", face_m, [(-up) * (hole + limb * i / 12) + ax * (jag[i] + .0) for i in range(13)], [.007] * 13, y_face + .001))
 
-    cold = mat("tension arrow", BLUE, glow=6)
+    cold = mat("tension arrow", BLUE, glow=2.2)
     front = Vector((0, y330 + .09, 0))
-    flows = [flow(cold, 7, joint + ax * .45 + front, joint + ax * 4.2 + front, .035),
-             flow(cold, 5, joint + (back - joint).normalized() * .45 + front + Vector((0, .07, 0)), joint + (back - joint).normalized() * 3.4 + front + Vector((0, .07, 0)), .035),
-             flow(cold, 4, joint + front - up * .4, joint + front - up * 2.6, .025)]
+    flows = [flow(cold, 7, joint + ax * .45 + front, joint + ax * 4.2 + front, .055),
+             flow(cold, 5, joint + (back - joint).normalized() * .45 + front, joint + (back - joint).normalized() * 3.4 + front, .055),
+             flow(cold, 4, joint + front - Vector((0, .1, .45)), joint + front - Vector((0, .1, 2.6)), .022)]
     fill = lamp(tuple(joint + Vector((-1.4, 2.6, 1.0))), 0, (1.0, .84, .64), 1.6, "AREA", tuple(joint))
     rim = lamp(tuple(joint + Vector((2.0, -1.4, .6))), 0, (.55, .7, 1.0), 1.0, "AREA", tuple(joint))
     chips = Bits(face_m, 30, 41, tuple(joint - up * (hole + limb * .5) + Vector((0, y330, 0))), (.02, .02, .08), (.8, 1.2, .8), (.006, .03), 1.0, .08, -1e9, 4.0)
