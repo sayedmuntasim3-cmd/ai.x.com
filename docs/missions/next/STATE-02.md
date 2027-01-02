@@ -31,3 +31,8 @@ NOT done: seven films stay under 60 %. What is left uncovered is mostly question
 - Tacoma NARA scans carry the card border and a "MICROFILMED" stamp: crop in the bank.
 - A drawing on a line of two words, or on words also said earlier, cannot be placed (the film listens for three words, first place).
 - Not verified: no full film rendered with these picks; bank clips without a thumbnail were judged by their record.
+
+## Test film (3 Jan: script-24-johnstown-flood-v7@0-3, own models only; My films record dd856a8e, marked TEST)
+- Machine score 8.7 (13 dimensions), 8.5 without house rules; pictures 6, thumbnail 7.4, animation 7.6, moving footage 0 %. Quality gate blocked: SC0022-2 out of place; SC0012-1-after and SC0020-1 wrong for the line.
+- Seen in the planned pictures (the rendered video was not watched: its file host is blocked): flood wreck under the pre-1889 story; a 2026 river photo and the modern Conemaugh River Lake Dam under the old story;
+  one house three times in a row; stereo cards shown doubled; 19 of 51 shots are cards. These are the film's own automatic choices, not the hand picks: fix in the picture choice (story time, later-year places).
