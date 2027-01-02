@@ -246,8 +246,9 @@ jobs:
           window="${window%%+*}"
           [[ "$name" =~ ^[0-9a-z-]+$ ]] || { echo "::error::Not a script name."; exit 1; }
           [ -z "$window" ] || [[ "$window" =~ ^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::A window is @<from>-<to> in minutes, like @0-4."; exit 1; }
-          src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v3/$name"
-          [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5 or v3."; exit 1; }
+          src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v6/$name"
+          [ -f "$src.txt" ] || src="docs/voices/v3/$name"
+          [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5, v6 or v3."; exit 1; }
           # The film finds the fact table beside the script (script.facts.md).
           if [ -f "$src.facts.md" ]; then cp "$src.facts.md" script.facts.md; fi
           # Its planned drawings and structure too (script.visuals.json): without this copy the film silently had none of them.
