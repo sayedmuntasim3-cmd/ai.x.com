@@ -1,3 +1,23 @@
+# Deepwater: handover (2 Jan 2027, 12:30 UTC; branch `claude/deepwater-film-3`)
+
+## Now (read this first)
+- In main: #961, #969, #972 (pictures and cards on empty lines; stretches over 6 s with nothing said on screen: 24 / 278 s -> 16 / 159 s
+  by replay), #971 (loosened picture rules). PR 975 (rig view at 4 changes of place, one name card per person from `people`) waits for CI;
+  the Boss lands it. None of this has run on a film.
+- Night segment: NOT yet started (Teton run 53283047503 was still running). A watcher in the session dispatches it when that run ends.
+  Check the run list of `voice-film.yml` for voice id `00000000-0000-4000-8000-5e6000002603`; write the number here.
+  Dispatch by hand: ref main, voice_id above, ticket `selftest`, kind `narration`, ext `wav`, topic `Deepwater Horizon`,
+  selftest `script-26-deepwater-horizon-v5d@11.8-16.8+eyes`.
+- Whole film: NOT started. If the segment goes well, the same dispatch with selftest `script-26-deepwater-horizon-v5d+eyes` and a new
+  5e6 voice id, from main. Never two judged films at once.
+- After the segment: one frame per ten seconds, count wrong / topic-only / empty shots by eye; compare with run 53217443717 (pictures 4.7).
+- Open: "3D reconstruction" label on the rig view (same small label as the cinema shots; next PR after 975). Night 3D shots
+  (`NIGHT-3D-SHOTS.md`) are built by other sessions and attach through `engine/data/cinema/deepwater-horizon.json`.
+  Casting of true portraits or signs: PR 973, another session, same `people` entry.
+
+---
+
+## Older (1 Jan)
 # Deepwater: handover (1 Jan 2027, about 19:40 UTC; branch `claude/deepwater-film`)
 
 ## Where it stands
