@@ -107,6 +107,14 @@ export function sceneWordFits(entry, line) {
   return SCENES.some(([l, r]) => /** @type {RegExp} */ (l).test(said) && /** @type {RegExp} */ (r).test(record));
 }
 
+/** What may never be a general picture: it shows a thing going wrong, or mourns one. */
+const NOT_GENERAL = /\b(?:on fire|fires?|burn\w*|explo\w*|blow[- ]?outs?|sink\w*|sank|spill\w*|slicks?|wreck\w*|disaster\w*|collaps\w*|funeral|memorial|casualt\w*)\b/i;
+/** Can this record stand as a general picture at all: it shows a thing of the scene words and no harm. @param {{ title?: unknown, caption?: unknown }} entry */
+export function showsScene(entry) {
+  const record = `${entry?.title ?? ""} ${entry?.caption ?? ""}`.replace(/corps of engineers/gi, " ");
+  return !NOT_GENERAL.test(record) && SCENES.some(([, r]) => /** @type {RegExp} */ (r).test(record));
+}
+
 /** A general picture under a line: words about such things in general, or the scene-word rule. @param {any} entry @param {unknown} line */
 export const generalFits = (entry, line) => borrowedFits(entry.borrowed, line) || (sceneWordFits(entry, line) && !entry.borrowed.some((/** @type {string} */ n) => plain(line).includes(` ${n} `)));
 
