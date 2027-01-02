@@ -100,7 +100,7 @@ import { exactShots, keepClock, verifyPictureCopy } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
-import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
+import { generalStillsOnCards, keepToNamedLines, labelGeneral, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
 import { generalOnCards } from "../engine/src/general-clips.mjs";
 import { isBorrowedShot, keepStockOffOwn, licensedFirst, responseEarly, storyDecade } from "../engine/src/own-structure.mjs";
 import { plannedPictures } from "../engine/src/planned-pictures.mjs";
@@ -1430,6 +1430,9 @@ export async function guardTimeline(t, o) {
     const s = /** @type {any} */ (sum); s.generalFootage = [...(s.generalFootage ?? []), ...gc.map((x) => ({ id: x.id, title: x.title }))];
   };
   putGeneral();
+  { const gs = generalStillsOnCards(t.video, wholeBank, { captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
+    if (gs.length) log(`General pictures: ${gs.length} bare card(s) show a general still of what their words name (${gs.slice(0, 6).map((x) => `${x.id} "${x.title.slice(0, 40)}"`).join(", ")}).`);
+    /** @type {any} */ (sum).generalStills = gs.map((x) => ({ id: x.id, title: x.title })); }
   { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
     if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
@@ -1676,6 +1679,8 @@ export async function renderFilm(o) {
   // The motion law's caps on what the gate reads (render/shot-caps.mjs): no picture or card over 6 s (a drawing that moves to its end 8 s: SHOT_CAPS.drawn),
   // a film clip cut into beats that play on, one picture never past 9 s over shots. Once, on the plan (a canonical part or join reads it as is).
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
+  // A general picture says so on screen, after every pass that picks (engine/src/bank-lines.mjs labelGeneral).
+  if (!o.canonical && !o.joinParts) { const n = labelGeneral(t.video, o.bank ?? []); if (n) log(`General pictures: ${n} shot(s) labelled on screen.`); }
   // The title card of the opening, after every pass that turns a card into a picture (a canonical plan already has it).
   if (!o.canonical) await applyOpeningTitle(t, log);
   // Last, on the final cuts: the source lines and the voice's own lines over pictures (after the opening title, so neither lands on it).

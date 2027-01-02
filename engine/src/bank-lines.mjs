@@ -33,10 +33,10 @@ export const namesPlace = (place, line) => {
 };
 
 /** "Most coal camps", "every mine": words about such things in general, not about the story's own. */
-const IN_GENERAL = /\b(?:any|every|each|all|most|many|other|typical) (?:(?!(?:of|the|this|that|its) )[a-z]+ ){0,2}(?:town|camp|mine|dam|bridge|tower|tunnel|house|company|companie)s?\b/;
+const IN_GENERAL = /\b(?:any|every|each|all|(?<!\bthe )most|many|other|typical) (?:(?!(?:of|the|this|that|its) )[a-z]+ ){0,2}(?:town|camp|mine|dam|bridge|tower|tunnel|house|company|companie)s?\b/;
 
 /** A line that tells what happened: another structure under it reads as the event itself (a Swedish bridge, unjoined, as the broken Skyway). */
-const TELLS_EVENT = /\b(?:collaps\w*|fell|fallen|struck|rammed|gave way|broke|broken|failed|disaster|wreck\w*|explo\w*|flooded|killed|died|that (?:morning|night|day))\b/;
+export const TELLS_EVENT = /\b(?:collaps\w*|fell|fallen|struck|rammed|gave way|broke|broken|failed|disaster|wreck\w*|explo\w*|flooded|killed|died|that (?:morning|night|day))\b/;
 
 /**
  * A picture borrowed from another place of the same kind (`borrowed`: the story's own names) never stands as the story's own place:
@@ -48,8 +48,116 @@ export const borrowedFits = (names, line) => {
   return IN_GENERAL.test(said) && !TELLS_EVENT.test(said) && !names.some((n) => said.includes(` ${n} `));
 };
 
+/**
+ * The things and works a general picture may stand for: [what the line says, what the picture's own record shows]. No whole
+ * structure (bridge, dam, rig, reservoir): another one of those reads as the story's own.
+ */
+const SCENES = [
+  [/\b(?:drill(?:s|ed|ing)?|drillers?|drill ?floor|drill ?pipe|derrick)\b/i, /\b(?:drill(?:ing|er|ers)?|drill ?floor|drill ?pipe|derrick)\b/i],
+  [/\b(?:control room|consoles?|gauges?|control panels?)\b/i, /\b(?:control room|consoles?|control panels?|gauges?)\b/i],
+  [/\b(?:drilling mud|mud pits?|mud pumps?)\b/i, /\b(?:drilling mud|mud pits?|mud pumps?|shale shakers?)\b/i],
+  [/\b(?:pumps?|pumping)\b/i, /\b(?:pumps?|pumping)\b/i],
+  [/\b(?:crews?|workers|workmen)\b/i, /\b(?:crews?|workers?|workmen|laborers?|roughnecks?|men at work)\b/i],
+  [/\b(?:coal mines?|miners?|mine shafts?|tipples?)\b/i, /\b(?:coal mines?|miners?|mine shafts?|tipples?|colliery)\b/i],
+  [/\b(?:coal camps?|company towns?|mining towns?)\b/i, /\b(?:coal camps?|company (?:town|houses?)|mining (?:camp|town))\b/i],
+  [/^(?!.*\b(?:water|river|current|flood)\b).*\b(?:excavat\w+|digging|dug|steam shovels?)\b/i, /\b(?:excavat\w+|digging|steam shovels?)\b/i],
+  [/\b(?:concrete|cofferdams?)\b/i, /\b(?:concrete|cofferdams?)\b/i],
+  [/\b(?:pile ?driv\w+|piles)\b/i, /\b(?:pile ?driv\w+|piles)\b/i],
+  [/\b(?:weld\w*|rivet\w*)\b/i, /\b(?:weld\w*|rivet\w*)\b/i],
+  [/\bcranes?\b/i, /\bcranes?\b/i],
+  [/\bbarges?\b/i, /\bbarges?\b/i],
+  [/\b(?:tugboats?|tugs)\b/i, /\b(?:tugboats?|tugs?)\b/i],
+  [/\b(?:helicopters?)\b/i, /\bhelicopters?\b/i],
+  [/\b(?:boats?|vessels?|ships?|freighters?)\b/i, /\b(?:boats?|vessels?|ships?|freighters?)\b/i],
+  [/\b(?:at sea|open water|ocean|offshore|waves)\b/i, /\b(?:at sea|open water|ocean|offshore|waves)\b/i],
+  [/\b(?:inspectors?|inspections?)\b/i, /\b(?:inspectors?|inspect(?:s|ing|ion|ions)?)\b/i],
+  [/\b(?:laborator(?:y|ies))\b/i, /\blaborator(?:y|ies)\b/i],
+];
+const STRUCTURE = /\b(?:dams?|bridges?|spillways?|reservoirs?|viaducts?|tunnels?|towers?|walkways?)\b/i;
+const OWN_PARTS = /\b(?:dam|bridge|spillway|reservoir|rig|platform|tunnel|tower|walkway|structure|gates?|walls?|piers?|spans?)\b/i;
+const NAME_FOLLOWS = /^(?:\p{Lu}\S*|and|had|has|was|said|says|ran|went|saw|told|took|got|stood|came|left|wrote|asked|knew|began|watched|looked|called|worked|would|could)$/u;
+const EXACT_DATE = /\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|\bMay\s+\d|\b(?:1[6-9]\d\d|20\d\d)\b|\b\d{1,2}:\d\d\b|\b[ap]\.m\./i;
+/** Words a sentence opens with that are nobody's name. */
+const OPENERS = new Set("the a an in on at of to he she they it we you i this that these those there here then but and or so yet when while where for by with from as after before during every each most many some no not only even now still soon later once all both his her their its our one two three four five six seven eight nine ten crews crew workers men women miners drillers driller engineers inspectors drilling building pumps boats ships barges cranes helicopters inside outside below above beneath beside down up far deep out over under near between through around if because although until since how what why who which such another other more less first next last finally instead today tonight".split(" "));
+/** A line that names a person, a place or an exact date: a capital inside a sentence, an unusual first word, a date or a clock. @param {unknown} line */
+export function namesWhoWhereWhen(line) {
+  const text = String(line ?? "");
+  if (EXACT_DATE.test(text)) return true;
+  return text.split(/(?<=[.!?]["”']?)\s+/).some((sentence) => {
+    const words = sentence.split(/\s+/).map((w) => w.replace(/^[^\p{L}]+|[^\p{L}’']+$/gu, "")).filter(Boolean);
+    // The first word is capital anyway: a name when a capital, a possessive or what a person does follows it.
+    return words.some((w, i) => /^\p{Lu}/u.test(w) && w !== "I" && (i > 0 || (!OPENERS.has(w.toLowerCase()) && (/['’]s$/.test(w) || /^\p{Lu}{2}/u.test(w) || NAME_FOLLOWS.test(words[1] ?? "")))));
+  });
+}
+/** The same words of harm the general clips are held to, beside what tells of the event itself. */
+const HARM = /\b(?:blasts?|blew|blow[- ]?outs?|fires?|fireball|burn\w*|sank|sink\w*|collaps\w+|fail(?:s|ed|ure|ures|ing)?|burst\w*|breach\w*|ruptur\w+|falls?|died|dies|dead|deaths?|injur\w+|disaster\w*|catastroph\w+|crash\w*|leak\w*|spill\w*|flood\w*|crater|erosion|erod\w+|evacuat\w+|damage\w*|fear\w*|hit|hits|strikes?|brushed|victims?|survivors?|missing|rescue\w*|bodies|body|alarms?|warn\w+|trapped|escaped?|blown|blowing|yell\w+|scream\w+|shout\w+|lights? (?:went )?out|went dark|kick(?:ed)?|flowing in(?:to)?|coming into|not sealed|not quiet|high pressure|pressure .{0,30}rose|buckl\w+|miswired|too late|no power|(?:not|never) close[d]?)\b/i;
+export const tellsHarm = (/** @type {unknown} */ line) => TELLS_EVENT.test(plain(line)) || HARM.test(String(line ?? ""));
+
+/**
+ * The scene-word rule: may a general picture stand under this line because the line names the thing or the work the picture's own record
+ * shows ("the driller watched the pressure": a driller's console)? Never under what happened, a name, a place or an exact date.
+ * @param {{ title?: unknown, caption?: unknown }} entry @param {unknown} line
+ */
+export function sceneWordFits(entry, line) {
+  const said = String(line ?? "");
+  if (tellsHarm(said) || namesWhoWhereWhen(said)) return false;
+  const record = `${entry?.title ?? ""} ${entry?.caption ?? ""}`.replace(/corps of engineers/gi, " ");
+  // Another dam or bridge under a line about the story's own one, or its parts, reads as it ("the most important dam", "11 gates").
+  if (STRUCTURE.test(record) && (OWN_PARTS.test(said) || /^\s*(?:it|this|each)\b/i.test(said))) return false;
+  return SCENES.some(([l, r]) => /** @type {RegExp} */ (l).test(said) && /** @type {RegExp} */ (r).test(record));
+}
+
+/** A general picture under a line: words about such things in general, or the scene-word rule. @param {any} entry @param {unknown} line */
+export const generalFits = (entry, line) => borrowedFits(entry.borrowed, line) || (sceneWordFits(entry, line) && !entry.borrowed.some((/** @type {string} */ n) => plain(line).includes(` ${n} `)));
+
+/** The small on-screen words that say a picture is of the kind and not of the story (credit-chips.mjs draws them always). */
+export const GENERAL_LABEL = Object.freeze({ still: "Representative image", clip: "Representative footage" });
+
+/**
+ * Every shot showing a general picture wears the word, and a shot that lost it drops it. Last, after every pass that picks. In place.
+ * @param {any[]} video @param {any[]} bank the whole bank, the marked entries too @returns {number} shots labelled
+ */
+export function labelGeneral(video, bank) {
+  const urls = new Set((bank ?? []).filter((e) => e?.borrowed).map((e) => String(e.url ?? e.mediaUrl)));
+  let n = 0;
+  for (const v of video) {
+    const rest = String(v.chip ?? "").split(" · ").filter((x) => x && x !== v.generalLabel);
+    const label = v.type === "clip" && v.url && (v.general === true || urls.has(String(v.url))) ? (v.still ? GENERAL_LABEL.still : GENERAL_LABEL.clip) : "";
+    if (!label && !v.generalLabel) continue;
+    if (label) { v.generalLabel = label; rest.push(label); n += 1; } else delete v.generalLabel;
+    v.chip = rest.join(" · ");
+  }
+  return n;
+}
+
+/**
+ * A card still bare takes a general still whose record shows what its words name (the same rule as the general clips), each once. In place.
+ * @param {any[]} video @param {any[]} bank @param {{ captions?: any[], bad?: Set<string>, refuse?: (url: string) => boolean, accept?: (entry: any) => boolean }} [o]
+ * @returns {{ id: string, title: string, line: string }[]}
+ */
+export function generalStillsOnCards(video, bank, o = {}) {
+  const used = new Set(video.map((v) => String(v.url ?? "")));
+  const pool = (bank ?? []).filter((e) => e?.borrowed && e.still !== false && e.document !== true && e.aiGenerated !== true);
+  const moves = video.filter((v) => v?.move).map((v) => v.move);
+  /** @type {{ id: string, title: string, line: string }[]} */ const out = [];
+  for (const v of video) {
+    if (v?.type !== "card" || strategyKind(v) !== "kinetic" || v.moment || v.locked || v.owner || v.coldOpen) continue;
+    const line = `${v.said ?? ""} ${v.text ?? ""} ${spokenOver(o.captions, Number(v.start), Number(v.end))}`;
+    const e = pool.find((x) => { const url = String(x.url ?? x.mediaUrl); return url && !used.has(url) && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(x)) && generalFits(x, line) && (!x.elsewhere || namesPlace(String(x.elsewhere), line)); });
+    if (!e) continue;
+    const url = String(e.url ?? e.mediaUrl);
+    used.add(url);
+    for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "smallDocument"]) delete v[f];
+    Object.assign(v, { type: "clip", shotType: "archival-photo", url, sourceIn: 0, still: true, motion: "push", held: false });
+    wearRecord(v, e);
+    if (!v.move) fillMove(v, moves);
+    out.push({ id: String(v.id), title: String(e.title ?? ""), line: line.trim() });
+  }
+  return out;
+}
+
 /** May this bank picture be offered to this line: the film's own place always, another one only when the line names it. @param {any} entry @param {unknown} line */
-export const offeredTo = (entry, line) => (!entry?.borrowed || borrowedFits(entry.borrowed, line)) && (!entry?.elsewhere || namesPlace(String(entry.elsewhere), line));
+export const offeredTo = (entry, line) => (!entry?.borrowed || generalFits(entry, line)) && (!entry?.elsewhere || namesPlace(String(entry.elsewhere), line));
 
 /**
  * The last word on other places: a shot showing a bank picture of another structure, under words that do not name it (held over from
