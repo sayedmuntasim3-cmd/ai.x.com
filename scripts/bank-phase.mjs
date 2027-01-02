@@ -89,11 +89,16 @@ export function knownBefore(a, eventYear) {
 /** A drawing, a page or a print of no moment: not a photograph of a structure. */
 const NOT_A_PHOTO = /\b(?:poster|stamp|map|diagram|drawing|figure|plan|blueprint|logo|cover|advertisement|cartoon|painting|engraving|sketch|report|page|book|letter|patent)\b/i;
 
+/** What shows the type of structure being made or seen whole, and not a station, a street or a visit that only has its name. */
+const OF_THE_WORK = /construct|\bbuil[dt]|\bpiers?\b|\bdecks?\b|cable|girder|\bspans?\b|caisson|aerial|\bshell\b|spillway|excavat|\bview\b|works?\b/i;
+const NOT_OF_IT = /\b(?:station|bus|church|ambassador|visit\w*|ceremony|parade|TM \d|truck|street)\b/i;
+
 /** A general picture: the type of structure, photographed in the years before the event. @param {any} a @param {readonly any[]} kinds @param {string | number} eventYear */
 export function generalBefore(a, kinds, eventYear) {
   const year = Number(String(eventYear ?? "").slice(0, 4)) || 0;
   if (!knownBefore(a, year) || sourceYear(a) < year - GENERAL_SPAN) return false;
-  if (NOT_A_PHOTO.test(String(a.title ?? ""))) return false;
+  const title = String(a.title ?? "");
+  if (NOT_A_PHOTO.test(title) || NOT_OF_IT.test(title) || !OF_THE_WORK.test(title)) return false;
   const record = `${a.title ?? ""} ${String(a.caption ?? "")} ${(a.categories ?? []).join(" ")}`.toLowerCase();
   return kinds.some((k) => k.must.some((/** @type {string} */ m) => record.includes(m)) || new RegExp(k.say.source, "i").test(String(a.title ?? "")));
 }

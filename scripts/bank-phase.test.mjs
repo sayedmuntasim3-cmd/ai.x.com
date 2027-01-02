@@ -27,6 +27,7 @@ test("before only by the picture's own date or words; unknown stays unknown", ()
 test("a general picture is a photograph of the type of structure from the years before", () => {
   const { kinds } = phaseSearches(topic);
   assert.equal(generalBefore({ title: "Suspension bridge cable work", year: "1957" }, kinds, 1980), true);
+  assert.equal(generalBefore({ title: "Bus at the bridge station", year: "1957" }, kinds, 1980), false);
   assert.equal(generalBefore({ title: "Bridge poster", year: "1957" }, kinds, 1980), false);
   assert.equal(generalBefore({ title: "Suspension bridge", year: "1890" }, kinds, 1980), false);
   assert.equal(generalBefore({ title: "Steam locomotive", year: "1957" }, kinds, 1980), false);
