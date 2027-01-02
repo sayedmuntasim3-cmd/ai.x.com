@@ -2,6 +2,7 @@
 // kind of structure each; these are chosen by what a sentence SAYS HAPPENS: water under or over something, ground cut or sliding, a crack,
 // rust, a load, a hanging deck, columns, pressure, wind, a level, a size, amounts, a span of time. Code only, from the voice's own words.
 // A wrong drawing is worse than none: a sentence that denies, supposes, asks or compares gets nothing.
+import { withCutaways } from "./cutaway-clips.mjs";
 import { namedDrawings } from "./named-drawings.mjs";
 import { failureByItself } from "./failure-clips.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
@@ -412,7 +413,7 @@ export function planGeneral(words, o = {}) {
   // A shot the visuals file names stays on its own line; the story does not take the same one a second time.
   const byItself = new Set([...own.told.values()].filter((d) => d.failure).map((d) => `${d.failure.sequence} ${d.failure.shot}`));
   o.refused?.push(...own.refused);
-  const told = S.map((s, i) => {
+  const drawn = S.map((s, i) => {
     // "Think of a pipe that freezes": what follows is still about the pipe.
     if (ASIDE.test(s.text)) { aside = 2; return null; }
     if (aside > 0) { aside -= 1; return null; }
@@ -434,6 +435,8 @@ export function planGeneral(words, o = {}) {
     }
     return sentenceShows(s.text, whole);
   });
+  // A stored cutaway that says the same thing plays in place of the flat drawing (render/cutaway-clips.mjs).
+  const told = withCutaways(drawn, S, `${whole} ${o.facts ?? ""}`);
   // "none" in the file: this line stays a photograph, and no drawing runs on over it.
   const photo = (/** @type {number} */ k) => own.told.get(k)?.scene === "none";
   /** @type {any[]} */ const out = [];

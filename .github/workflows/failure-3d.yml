@@ -10,7 +10,17 @@ on:
       shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
       parts: { description: "Parts per shot (never more than 6 runners at once)", type: string, default: "6" }
       samples: { description: "Samples per pixel", type: string, default: "12" }
+      stills: { description: "Only one still of each shot (to look at)", type: boolean, default: false }
       clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
+  # cutaways-3d.yml films several sequences one after another in one run.
+  workflow_call:
+    inputs:
+      sequence: { type: string, default: "earth-dam" }
+      shots: { type: string, default: "1,2,3,4" }
+      parts: { type: string, default: "6" }
+      samples: { type: string, default: "12" }
+      clipsRun: { type: string, default: "" }
+      stills: { type: boolean, default: false }
   # Before the file is on main, a session's branch asks by changing its request file.
   push:
     branches: ["claude/three-d-library"]
@@ -33,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q pillow
       - id: plan
-        env: { SHOTS: "${{ inputs.shots || '1,2,3,4' }}", PARTS: "${{ inputs.parts || '6' }}" }
+        env: { SHOTS: "${{ inputs.shots || '1,2,3,4' }}", PARTS: "${{ inputs.stills && '1' || inputs.parts || '6' }}" }
         run: python3 render/cinema/failure_clips.py plan "$SEQ" "$SHOTS" "$PARTS" >> "$GITHUB_OUTPUT"
 
   shoot:
@@ -54,17 +64,39 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
           pip install -q bpy==4.3.0 "numpy<2" pillow
       - name: Shoot
-        env: { FRAMES: "${{ matrix.frames }}", SAMPLES: "${{ inputs.samples || '12' }}" }
+        env: { FRAMES: "${{ inputs.stills && 'stills' || matrix.frames }}", SAMPLES: "${{ inputs.samples || '12' }}" }
         run: |
           # Which script draws this kind of structure is the delivery's own choice (it also checks the spec).
           SCRIPT=$(python -c 'import json,sys; sys.path.insert(0, "render/cinema"); from failure_delivery import select_renderer as pick; print(pick(json.load(open(sys.argv[1]))))' "render/cinema/failures/$SEQ.json")
           python "render/cinema/$SCRIPT" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples "$SAMPLES" --frames "$FRAMES"
       - uses: actions/upload-artifact@v4
-        with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
+        with: { name: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
+
+  # Stills only: one small sheet, committed to the branch that asked, to be looked at (never on main).
+  sheet:
+    needs: shoot
+    if: inputs.stills && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-*", path: frames, merge-multiple: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -q pillow && npm ci --silent && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          python render/cinema/failure_clips.py sheet "$SEQ" frames docs/missions/next/cutaways-3d
+          case "$SEQ" in cut-*) node render/cinema/flat_sheet.mjs "$SEQ" frames docs/missions/next/cutaways-3d;; esac
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/missions/next/cutaways-3d && git commit -qm "Stills to look at: $SEQ"
+          for try in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep $((try * 7)); done
+          exit 1
 
   join:
     needs: shoot
-    if: always() && needs.shoot.result != 'skipped'
+    if: always() && needs.shoot.result != 'skipped' && !inputs.stills
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -72,11 +104,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - uses: actions/download-artifact@v4
-        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+        with: { pattern: "failure-frames-${{ inputs.sequence || 'earth-dam' }}-*", path: frames, merge-multiple: true }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy
       - run: python render/cinema/failure_clips.py join "$SEQ" frames clips
       - uses: actions/upload-artifact@v4
-        with: { name: failure-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
+        with: { name: "failure-clips-${{ inputs.sequence || 'earth-dam' }}", path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
 
   # The site takes a bank only from main, by GitHub's own identity.
   keep:
@@ -88,5 +120,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: failure-clips, path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: "failure-clips-${{ inputs.sequence || 'earth-dam' }}", path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
       - run: node render/cinema/keep.mjs "failure-$SEQ" clips

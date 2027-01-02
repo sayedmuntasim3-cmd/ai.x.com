@@ -3054,6 +3054,10 @@
    "g": {
     "thing": "Dam",
     "ground": "Mud"
+   },
+   "failure": {
+    "sequence": "cut-control-structure",
+    "shot": "whole"
    }
   },
   {
@@ -3581,6 +3585,51 @@
    ],
    "g": {
     "year": 1973
+   }
+  },
+  {
+   "quote": "Upstream, they cut a new channel, and across it",
+   "scene": "gGates",
+   "actions": [
+    {
+     "a": "stand",
+     "word": "gates"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-control-structure",
+    "shot": "gates"
+   }
+  },
+  {
+   "quote": "In 1961, after only three months of work, a hole",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "cut",
+     "word": "hole"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-control-structure",
+    "shot": "scour"
+   }
+  },
+  {
+   "quote": "And one day, in one flood, it breaks through",
+   "scene": "gChannel",
+   "actions": [
+    {
+     "a": "short",
+     "word": "shorter"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-control-structure",
+    "shot": "drop"
    }
   }
  ],

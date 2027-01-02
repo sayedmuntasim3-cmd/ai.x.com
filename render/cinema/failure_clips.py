@@ -56,9 +56,22 @@ def join(sequence, frames, out):
     (Path(out) / "manifest.json").write_text(json.dumps(m, indent=1))
 
 
+def sheet(sequence, frames, to):
+    """The stills of one sequence on one small page, to be looked at (and kept beside the work)."""
+    files = sorted(Path(frames).glob("*.jpg"))
+    w, h = 800, 450
+    page = Image.new("RGB", (w * 2, h * ((len(files) + 1) // 2)))
+    for i, f in enumerate(files):
+        page.paste(Image.open(f).convert("RGB").resize((w, h), Image.LANCZOS), ((i % 2) * w, (i // 2) * h))
+    Path(to).mkdir(parents=True, exist_ok=True)
+    page.save(Path(to) / f"{sequence}.jpg", quality=86)
+
+
 if __name__ == "__main__":
     what, sequence, *rest = sys.argv[1:]
-    if what == "plan":
+    if what == "sheet":
+        sheet(sequence, *rest)
+    elif what == "plan":
         print("matrix=" + json.dumps(ranges(sequence, rest[0].split(","), int(rest[1]))))
     else:
         join(sequence, *rest)

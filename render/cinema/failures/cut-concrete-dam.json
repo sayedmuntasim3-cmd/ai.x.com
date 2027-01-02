@@ -1,0 +1,41 @@
+{
+ "id": "cut-concrete-dam",
+ "title": "A concrete dam at work",
+ "kind": "concrete dam",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "concrete-dam",
+ "schematic": true,
+ "measures": {
+  "height": 14,
+  "crestWidth": 2.8,
+  "baseWidth": 11,
+  "water": 12.4
+ },
+ "names": {
+  "water": "Water",
+  "dam": "Concrete dam",
+  "foundation": "Rock",
+  "pressure": "Water pushes",
+  "weight": "Weight holds",
+  "uplift": "Water pushes up"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "push",
+   "seconds": 6
+  },
+  {
+   "id": "weight",
+   "seconds": 6
+  },
+  {
+   "id": "uplift",
+   "seconds": 6
+  }
+ ]
+}

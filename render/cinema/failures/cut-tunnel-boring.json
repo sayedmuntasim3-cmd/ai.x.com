@@ -1,0 +1,38 @@
+{
+ "id": "cut-tunnel-boring",
+ "title": "A tunnel boring machine at work",
+ "kind": "bored tunnel",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "tunnel-boring",
+ "schematic": true,
+ "measures": {
+  "radius": 4
+ },
+ "names": {
+  "machine": "Tunnel boring machine",
+  "lining": "Lining rings",
+  "rock": "Ground",
+  "head": "Cutting head",
+  "spoil": "Broken rock goes out",
+  "jacks": "Jacks push"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "head",
+   "seconds": 6
+  },
+  {
+   "id": "spoil",
+   "seconds": 6
+  },
+  {
+   "id": "rings",
+   "seconds": 6
+  }
+ ]
+}

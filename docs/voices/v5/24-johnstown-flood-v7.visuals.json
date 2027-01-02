@@ -3595,6 +3595,36 @@
    "g": {
     "water": "Canals"
    }
+  },
+  {
+   "quote": "It was serious work: a great bank of earth",
+   "scene": "gLayers",
+   "actions": [
+    {
+     "a": "pile",
+     "word": "bank"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-earth-dam",
+    "shot": "whole"
+   }
+  },
+  {
+   "quote": "A spillway at one end carried flood water around",
+   "scene": "gOver",
+   "actions": [
+    {
+     "a": "over",
+     "word": "carried"
+    }
+   ],
+   "g": {},
+   "failure": {
+    "sequence": "cut-earth-dam",
+    "shot": "spillway"
+   }
   }
  ],
  "pictures": [

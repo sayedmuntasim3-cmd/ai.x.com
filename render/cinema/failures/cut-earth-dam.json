@@ -1,0 +1,44 @@
+{
+ "id": "cut-earth-dam",
+ "title": "An earth dam cut open",
+ "kind": "earth dam",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "earth-dam",
+ "schematic": true,
+ "measures": {
+  "height": 10,
+  "crest": 4,
+  "upstreamSlope": 2.4,
+  "downstreamSlope": 2.0,
+  "water": 8.4
+ },
+ "names": {
+  "water": "Reservoir",
+  "dam": "Earth dam",
+  "foundation": "Foundation",
+  "core": "Clay core",
+  "filter": "Filter",
+  "seepage": "Seepage",
+  "under": "Under the dam",
+  "spillway": "Spillway"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "core",
+   "seconds": 6
+  },
+  {
+   "id": "seepage",
+   "seconds": 6
+  },
+  {
+   "id": "spillway",
+   "seconds": 6
+  }
+ ]
+}

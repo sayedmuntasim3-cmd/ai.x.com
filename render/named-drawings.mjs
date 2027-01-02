@@ -119,7 +119,7 @@ export function namedDrawings(drawings, sentences, facts = "") {
     const why = whyRefused(d, sentences[i].text, facts);
     if (why) { no(why); continue; }
     // A stored 3D shot of the failure: refused on its own, so the flat drawing of the entry still stands.
-    const not3d = d.failure ? whyNoFailure(d.failure, sentences[i].text, facts) : "";
+    const not3d = d.failure ? whyNoFailure(d.failure, sentences[i].text, facts, sentences.map((s) => s.text).join(" ")) : "";
     if (not3d) no(`3D shot: ${not3d}`);
     told.set(i, not3d ? { ...d, failure: undefined } : d);
   }
