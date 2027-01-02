@@ -117,13 +117,14 @@ def build(spec):
         me = bpy.data.meshes.new(name); me.from_pydata((V[used] + (0, 0, z)).tolist(), [], back[faces].tolist())
         me.materials.append(m_top); me.materials.append(m_side)
         o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-        mod = o.modifiers.new("t", "SOLIDIFY"); mod.thickness = thick; mod.offset = -1; mod.material_offset = 0
+        mod = o.modifiers.new("t", "SOLIDIFY"); mod.thickness = thick; mod.offset = -1; mod.material_offset_rim = 1
         return o, me, V[used] + (0, 0, z), used
 
     # the cones stay on their columns; the rest of the sheet is what falls
-    slab = sheet("pool deck slab", quads[~cone & ~in_pool], concrete, concrete, deck_top, t_slab)
+    fresh = mat("broken concrete", "#D6CBB4", .95, noise=.35, scale=11)
+    slab = sheet("pool deck slab", quads[~cone & ~in_pool], concrete, fresh, deck_top, t_slab)
     finish = sheet("pavers", quads[~cone & ~in_pool], pavers, pavers, 0.0, .14)
-    caps = sheet("punched cones", quads[cone], concrete, concrete, deck_top, t_slab)
+    caps = sheet("punched cones", quads[cone], fresh, fresh, deck_top, t_slab)
     capfin = sheet("cone pavers", quads[cone], pavers, pavers, 0.0, .14)
 
     order = {c: .15 + .16 * math.hypot(c[0] - K[0], c[1] - K[1]) / bay + .03 * ((i * 7) % 5) for i, c in enumerate(columns)}
@@ -177,7 +178,7 @@ def build(spec):
                 continue
             f = field(pts[:, 0], pts[:, 1], state)
             r = np.hypot(pts[:, 0] - c[0], pts[:, 1] - c[1])
-            z = under + t_slab * .6 - depth * f * np.clip((r - .25) / .8, 0, 1)
+            z = under + t_slab * .6 - depth * f * np.clip((r - .25) / 1.8, 0, 1)
             z = np.maximum(z, under - gh + .3)
             sp.points.foreach_set("co", np.column_stack((pts, z, np.ones(len(pts)))).astype(np.float32).reshape(-1))
 
@@ -304,7 +305,7 @@ def build(spec):
                  lamp((SX, 2.2, under - .5), 0, (.85, .92, 1.0), .3)]
 
     # ------------------------------------------------------------------------------- dust, rubble
-    gdust = puffs(14, puff_mat("garage dust", (.66, .62, .55), .35), 21)
+    gdust = puffs(14, puff_mat("garage dust", (.66, .62, .55), .18), 21)
     dust = puffs(46, puff_mat("collapse dust", (.62, .58, .52), .16), 22)
     rubble = Bits(concrete, 420, 23, (.5, 13, 2.0), (28, 9, 1.5), (6, 7, 5), (.35, 1.9), 1.1, 2.4, -.1)
     chunks = Bits(concrete, 130, 24, (K[0], K[1], under - .05), (.75, .75, .03), (.9, .9, .25), (.03, .22), 1.0, 1.6, under - gh + .08, 6.0)
@@ -431,7 +432,7 @@ def build(spec):
         [(0, 112, -112, 30, -6, 2, 15, 36), (5.5, 88, -92, 22, -6, 3, 16, 37)],
         [(0, k0 - 4.9, k1 - 5.6, inside_z - .5, k0 + .2, k1, under - .75, 22), (5.5, k0 - 2.7, k1 - 3.4, inside_z - .2, k0, k1, under - .45, 24)],
         [(0, SX - .9, -7.0, .45, SX, 0, -.55, 48), (5.5, SX + .4, -4.6, -.05, SX, 0, -.5, 50)],
-        [(0, k0 + 3.3, k1 - 3.9, under - 1.5, k0, k1, under - .35, 30), (5.5, k0 + 2.5, k1 - 4.3, under - 1.85, k0, k1, under - .65, 28)],
+        [(0, k0 + 2.4, k1 - 2.9, under - 1.4, k0, k1, under - .25, 28), (5.5, k0 + 1.9, k1 - 3.2, under - 1.75, k0, k1, under - .55, 27)],
         [(0, k0 + 14, -54, 15, k0 + 1, -8, -1.2, 40), (5.5, k0 + 5, -47, 12, k0, -6, -1.5, 40)],
         [(0, 132, -150, 30, -4, 8, 16, 47), (5.5, 150, -172, 38, -4, 8, 13, 47)],
     ]

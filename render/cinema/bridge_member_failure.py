@@ -216,21 +216,11 @@ def truss(spec):
     def below_tear(x, z):
         return z < tear_z(x)
 
-    def trim(x, z):
-        """A grid point pulled onto the plate's edge or the tear line, so neither is a staircase."""
-        if not inside(x, z):
-            best = None
-            for (ax_, az), (bx, bz) in zip(outline, outline[1:] + outline[:1]):
-                ex, ez = bx - ax_, bz - az
-                u = min(1.0, max(0.0, ((x - ax_) * ex + (z - az) * ez) / (ex * ex + ez * ez)))
-                q = (ax_ + ex * u, az + ez * u)
-                d2 = (q[0] - x) ** 2 + (q[1] - z) ** 2
-                if best is None or d2 < best[0]:
-                    best = (d2, q)
-            return best[1]
-        if abs(z - tear_z(x)) < step * .7:
-            return x, tear_z(x)
-        return x, z
+    def span_z(x):
+        """The plate's lower and upper edge above one point of its width (the outline is convex)."""
+        cuts = [az + (x - ax_) * (bz - az) / (bx - ax_) for (ax_, az), (bx, bz) in zip(outline, outline[1:] + outline[:1])
+                if bx != ax_ and min(ax_, bx) - 1e-9 <= x <= max(ax_, bx) + 1e-9]
+        return min(cuts), max(cuts)
 
     stress = bpy.data.materials.new("gusset plate"); stress.use_nodes = True
     nt, ln = stress.node_tree.nodes, stress.node_tree.links
@@ -241,21 +231,20 @@ def truss(spec):
     mul = nt.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; ln.new(att.outputs["Fac"], mul.inputs[0]); ln.new(amount.outputs[0], mul.inputs[1])
     bs.inputs["Emission Color"].default_value = (1.0, .16, .02, 1); ln.new(mul.outputs[0], bs.inputs["Emission Strength"])
 
-    step, plates = .03, []
+    plates, rows = [], 70
+    columns_x = sorted({round(float(x), 4) for x in np.linspace(-1.85, 1.85, 150)} | {p_[0] for p_ in outline})
     for y_off in (face * .33, -face * .33):
         for torn in (False, True):
-            ids, verts, faces = {}, [], []
-            for i in range(int(3.7 / step) + 2):
-                for k in range(int(2.72 / step) + 2):
-                    x, z = -1.85 + i * step, -2.3 + k * step
-                    if not inside(x + step / 2, z + step / 2) or below_tear(x + step / 2, z + step / 2) != torn:
-                        continue
-                    quad = []
-                    for a, c in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)):
-                        if (a, c) not in ids:
-                            ids[a, c] = len(verts); px, pz = trim(-1.85 + a * step, -2.3 + c * step); verts.append((px, 0, pz))
-                        quad.append(ids[a, c])
-                    faces.append(quad)
+            verts, faces, prev = [], [], None
+            for x in columns_x:
+                lo, hi = span_z(x)
+                cut = min(hi, max(lo, tear_z(x)))
+                a_, c_ = (lo, cut) if torn else (cut, hi)
+                ids = list(range(len(verts), len(verts) + rows + 1))
+                verts += [(x, 0, a_ + (c_ - a_) * k / rows) for k in range(rows + 1)]
+                if prev:
+                    faces += [(prev[0][k], ids[k], ids[k + 1], prev[0][k + 1]) for k in range(rows) if c_ - a_ > 1e-4 or prev[1] > 1e-4]
+                prev = (ids, c_ - a_)
             me = bpy.data.meshes.new("gusset"); me.from_pydata(verts, [], faces); me.materials.append(stress)
             base = np.array(verts)
             s = np.exp(-(((base[:, 0] + .75) / .6) ** 2 + ((base[:, 2] + 1.15) / .6) ** 2))
@@ -268,6 +257,12 @@ def truss(spec):
     def bulge(x, z, amp):
         return face * amp * np.exp(-(((x + .75) / .62) ** 2 + ((z + 1.15) / .66) ** 2))
 
+    # where the free edge stood before it bowed: a thin line, so the bow reads with the sound off
+    was = Builder("edge as drawn")
+    y_was = N.y + face * .33
+    for a_, c_ in (((-1.85, -.5), (-1.2, -2.0)), ((-1.85, .42), (-1.85, -.5)), ((-1.2, -2.0), (-.45, -2.3))):
+        beam(was, mat("drawn line", "#FFFFFF", glow=1.6), (N.x + a_[0], y_was, N.z + a_[1]), (N.x + c_[0], y_was, N.z + c_[1]), .012)
+    was = was.make()
     rivet = mat("rivet head", "#9AA8A4", .35, .7)
     rivets = []
     me = bpy.data.meshes.new("rivet"); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=.036, radius2=.022, depth=.03); bm.to_mesh(me); bm.free(); me.materials.append(rivet)
@@ -336,23 +331,24 @@ def truss(spec):
         heat = {0: 0.0, 1: 0.0, 2: .5 * ease(.4, 3.5, s), 3: .45 + .5 * ease(0, 4, s), 4: 1.1 * (1 - ease(1.6, 3.0, s)), 5: 0.0}[shot]
         amount.outputs[0].default_value = heat
         node_drop = 1.15 * ease(2.3, 5.5, s) ** 2 if shot == 4 else 0.0
-        slide = Vector((.5, face * .17, .22)) * broke     # the squeezed diagonal is driven on, past the torn corner
+        slide = Vector((.5, 0, .25)) * broke     # it stays between the two plates
+        fallen = Vector((-.22, face * .14, -.5)) * broke   # the torn corner drops out     # the squeezed diagonal is driven on, past the torn corner
         for me, base, torn, o in plates:
             v = base.copy()
             v[:, 1] = bulge(v[:, 0], v[:, 2], amp)
             if torn and broke:
-                v[:, 0] += slide.x * .7; v[:, 1] += slide.y; v[:, 2] += slide.z - .05 * broke
+                v[:, 0] += fallen.x; v[:, 1] += fallen.y; v[:, 2] += fallen.z
             me.vertices.foreach_set("co", v.astype(np.float32).reshape(-1)); me.update()
             o.location.z = N.z - node_drop
             o.hide_render = fall
         for o, x, y_off, z, torn in rivets:
-            dx, dy, dz = (slide.x * .7, slide.y, slide.z - .05 * broke) if torn else (0, 0, 0)
+            dx, dy, dz = tuple(fallen) if torn else (0, 0, 0)
             o.location = (N.x + x + dx, N.y + y_off + float(bulge(x, z, amp)) + dy, N.z + z + dz - node_drop)
             o.hide_render = fall or (torn and broke > .35 and (int(abs(x * 37)) % 3 == 0))
         # L9 turns about its far end: its top follows the bowing plate, then runs into the joint
-        turn = math.atan2(amp * .85, lengths(9))
+        turn = math.atan2(amp * .35, lengths(9))
         m_l9.rotation_euler = (0, 0, turn * (-face) * (1 if dir_l9.x < 0 else -1))
-        m_l9.location = N + Vector((slide.x, slide.y * .6, slide.z - node_drop))
+        m_l9.location = N + Vector((slide.x, 0, slide.z - node_drop))
         for o in (m_l11, m_v, m_w, m_e):
             o.location = N - Vector((0, 0, node_drop))
         m_e.rotation_euler = (0, .07 * broke if shot == 4 else 0, 0)
@@ -362,6 +358,8 @@ def truss(spec):
         for i, fl in enumerate(flows):
             fl(s * (.16 if i < 2 else .2), shot == 2 or (shot == 3 and s < 2.0))
         fill.data.energy = 0 if shot in (0, 5) else 170
+        for o in was:
+            o.hide_render = shot != 3
         chips.at(s, shot == 4)
         # traffic: present in the whole view; no vehicle is ever on a span that moves
         for name, root in traffic.items():
@@ -404,7 +402,7 @@ def truss(spec):
         [(0, -215, -335, 88, 0, 0, 22, 34), (5.5, -150, -312, 66, 6, 0, 22, 36)],
         [(0, x - 95, -175, 66, x, -11, 24, 40), (2.6, x - 22, -52, 38, x, -11, 30, 45), (5.5, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38)],
         [(0, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38), (5.5, x + 1.2, N.y - 7.4, N.z - .5, x, N.y, N.z - 1.0, 40)],
-        [(0, x - 4.8, N.y - 3.0, N.z + .75, x - .55, N.y - .1, N.z - 1.15, 52), (5.5, x - 4.1, N.y - 1.65, N.z + .95, x - .6, N.y - .15, N.z - 1.2, 52)],
+        [(0, x - 4.6, N.y - 3.4, N.z + .55, x - .6, N.y - .1, N.z - 1.15, 52), (5.5, x - 4.4, N.y - 2.1, N.z + .35, x - .75, N.y - .2, N.z - 1.2, 55)],
         [(0, x + 2.4, N.y - 5.4, N.z - .5, x - .45, N.y, N.z - 1.15, 45), (2.5, x + 2.9, N.y - 5.9, N.z - .7, x - .45, N.y, N.z - 1.3, 45),
          (5.5, x + 4.0, N.y - 9.5, N.z - 1.6, x - .3, N.y, N.z - 1.9, 40)],
         [(0, -118, -232, 34, -6, 0, 20, 32), (2.4, -122, -240, 36, -6, 0, 14, 32), (5.5, -158, -292, 60, -4, 0, 10, 33)],
@@ -487,7 +485,7 @@ def eyebar(spec):
         p, q = Vector((p[0], y, p[1])), Vector((q[0], y, q[1]))
         for off in (-.07, .07):
             o = Vector((0, off, 0))
-            beam(b, m_, p + o, q + o, W, T)
+            beam(b, m_, p + o, q + o, W, T * .94)
             for c_, e in ((p, q), (q, p)):
                 ax = (e - c_).normalized()
                 b.tube(m_, c_ + o + Vector((0, -T / 2, 0)), c_ + o + Vector((0, T / 2, 0)), R * .93, 14, caps=True)
@@ -501,7 +499,7 @@ def eyebar(spec):
                 if not (sgn > 0 and name == "side west" and i in (0, 1)):
                     link_bars(b, p, q, y, silver)
                 if not (sgn > 0 and name == "side west" and i == 0):
-                    b.tube(brace, (q[0], y - .2, q[1]), (q[0], y + .2, q[1]), hole * .95, 10, caps=True)
+                    b.tube(silver, (q[0], y - .17, q[1]), (q[0], y + .17, q[1]), hole * .6, 12, caps=True)
             b.make(root)
 
     # towers: rocker towers, two legs each, free at the foot
@@ -563,12 +561,11 @@ def eyebar(spec):
         me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.materials.append(m_)
         o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
         o.location = joint + Vector((0, y, 0))
-        bev = o.modifiers.new("edge", "BEVEL"); bev.width = .006; bev.segments = 2; bev.limit_method = "ANGLE"
         return o
 
     def bar_body(name, m_, y, far_end=True):
         b = Builder(name)
-        beam(b, m_, ax * (R * .72), ax * (length - R * .72), W, T)
+        beam(b, m_, ax * (R * .72), ax * (length - R * .72), W, T * .94)
         if far_end:
             b.tube(m_, ax * length + Vector((0, -T / 2, 0)), ax * length + Vector((0, T / 2, 0)), R, 28, caps=True)
         o = empty(name, tuple(joint + Vector((0, y, 0)))); b.make(o)
@@ -589,7 +586,7 @@ def eyebar(spec):
         b = Builder(f"inner link {y}")
         v = back - joint
         u = v.normalized()
-        beam(b, sister_m, u * (R * .72), v, W, T)
+        beam(b, sister_m, u * (R * .72), v, W, T * .94)
         for c_ in (Vector((0, 0, 0)), v):
             ring = [(c_ + (ax * math.cos(a) + up * math.sin(a)) * r + Vector((0, yy, 0))) for a in np.linspace(0, 2 * math.pi, 37)[:-1] for r in (hole, R) for yy in (-T / 2, T / 2)]
             faces = []
@@ -728,7 +725,7 @@ def eyebar(spec):
         [(0, -295, 252, 70, -20, 0, 30, 38), (5.5, -245, 268, 56, -18, 0, 30, 39)],
         [(0, J.x - 120, 185, 60, J.x + 30, 0, 36, 42), (2.7, J.x - 26, 52, J.z + 10, J.x, J.y, J.z, 45), (5.5, J.x - 1.9, J.y + 4.4, J.z + .7, J.x - .1, J.y, J.z - .05, 48)],
         [(0, J.x - 1.9, J.y + 4.4, J.z + .7, J.x - .1, J.y, J.z - .05, 48), (5.5, J.x + .7, J.y + 3.6, J.z + .25, J.x, J.y, J.z - .1, 52)],
-        [(0, J.x - .55, J.y + 2.05, J.z + .1, J.x + .02, J.y, J.z - .1, 60), (5.5, J.x - .2, J.y + 1.2, J.z - .16, J.x + .01, J.y, J.z - .22, 72)],
+        [(0, J.x - .7, J.y + 2.9, J.z + .1, J.x, J.y, J.z - .12, 65), (5.5, J.x - .25, J.y + 2.1, J.z - .15, J.x, J.y, J.z - .2, 75)],
         [(0, J.x - .6, J.y + 2.1, J.z + .05, J.x - .05, J.y, J.z - .12, 52), (2.8, J.x - .8, J.y + 2.5, J.z + .2, J.x - .15, J.y, J.z - .15, 48),
          (5.5, J.x - 2.2, J.y + 4.8, J.z + .5, J.x - .7, J.y, J.z - .9, 40)],
         [(0, -268, 226, 44, -20, 0, 30, 36), (2.6, -270, 232, 44, -20, 0, 20, 36), (5.5, -305, 272, 66, -18, 0, 12, 37)],
