@@ -139,7 +139,7 @@ if(now==='rCarry')X('dCarry',{transform:'translate('+(-380*ease('inOut',seg(sinc
 `;
 
 /** @param {Record<string, any>} actions the merged screen texts of the reviewed lines */
-export function rigScene(actions) {
+export function rigInsideScene(actions) {
   /** @type {Record<string, any>} */
   const own = {};
   for (const [a, focus] of Object.entries(rigFocus)) if (actions[a]) own[a] = { ...actions[a], focus };
