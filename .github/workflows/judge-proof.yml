@@ -1,23 +1,28 @@
 name: Judge proof
 
 # The last look's two judges on a real GitHub runner: fetch time, disk, memory, seconds a picture, and the verdicts against
-# docs/missions/pictures10/tools/judge-sets.json. No key and no quota. Runs by hand, or when the proof itself changes.
+# docs/missions/pictures10/tools/judge-sets.json and the 600-pair picture exam (eye-exam.json open / eye-exam-blind.json blind).
+# No key and no quota. Runs by hand, or when the proof or the exam files change.
 on:
   workflow_dispatch:
   push:
-    branches: [claude/pic-d1-measure]
+    branches: [main, claude/pic-d1-measure]
     paths:
       - ".github/workflows/judge-proof.yml"
       - "scripts/own-models.sh"
       - "render/frame-judge-two.mjs"
       - "render/last-look.mjs"
       - "docs/missions/pictures10/tools/judge-bench.mjs"
+      - "docs/missions/pictures10/eye-exam.json"
+      - "docs/missions/pictures10/eye-exam-blind.json"
+      - "docs/missions/pictures10/eye-exam-selfcheck.json"
 
 permissions:
   contents: read
 
 jobs:
   proof:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/claude/pic-d1-measure'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     steps:
@@ -44,3 +49,114 @@ jobs:
           echo "Last look: $(( $(date +%s) - start )) s"
           free -m
           for p in $(pgrep -f llama-server); do grep -E 'VmPeak|VmRSS|VmHWM' /proc/$p/status; done
+
+  # Open set (400 pairs), 10 shards. Each shard runs the base question and three bench variants on the same two models.
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: bash .github/scripts/install.sh ffmpeg
+      - name: Fetch and start the two judges
+        run: |
+          df -h / | tail -1; free -m | head -2
+          bash scripts/own-models.sh start brain see
+          du -sh ~/.cache/zupona-own
+      - name: Open exam shard ${{ matrix.shard }} (base, lines, strict, reverse)
+        run: |
+          [ -n "${ZUPONA_OWN_BRAIN_URL:-}" ] && [ -n "${ZUPONA_JUDGE_SEE_URL:-}" ] || { echo "::error::A judge did not start."; exit 1; }
+          for v in base lines strict reverse; do
+            node docs/missions/pictures10/tools/judge-bench.mjs --exam --variant "$v" --shard "${{ matrix.shard }}/10" --out "run/open-${{ matrix.shard }}-$v.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-${{ matrix.shard }}
+          path: run/open-*.json
+
+  # Pick the best variant on the open set only. The blind set is never looked at here.
+  choose:
+    needs: open
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: open-*
+          path: artifacts
+          merge-multiple: true
+      - name: Merge open results and choose the best variant
+        id: pick
+        run: |
+          node docs/missions/pictures10/tools/judge-bench.mjs --merge artifacts --out-prefix run/open-merged
+          node -e '
+            const s = JSON.parse(require("node:fs").readFileSync("run/open-merged-summary.json", "utf8"));
+            const rows = Object.values(s).filter((r) => r.set === "open");
+            for (const r of rows) if (r.pairs !== 400) { console.error("bad pair count for " + r.variant + ": " + r.pairs); process.exit(1); }
+            rows.sort((a, b) => a.mistakes - b.mistakes || a.thrown - b.thrown || a.letThrough - b.letThrough);
+            if (!rows.length) process.exit(1);
+            console.log("best variant on open: " + rows[0].variant + " (mistakes " + rows[0].mistakes + ", thrown " + rows[0].thrown + ", let through " + rows[0].letThrough + ")");
+            require("node:fs").appendFileSync(process.env.GITHUB_OUTPUT, "variant=" + rows[0].variant + "\n");
+          '
+
+  # Blind set (200 pairs), 4 shards, run once with the variant chosen on the open set.
+  blind:
+    needs: choose
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: bash .github/scripts/install.sh ffmpeg
+      - name: Fetch and start the two judges
+        run: |
+          df -h / | tail -1; free -m | head -2
+          bash scripts/own-models.sh start brain see
+          du -sh ~/.cache/zupona-own
+      - name: Blind exam shard ${{ matrix.shard }} (variant ${{ needs.choose.outputs.variant }})
+        run: |
+          [ -n "${ZUPONA_OWN_BRAIN_URL:-}" ] && [ -n "${ZUPONA_JUDGE_SEE_URL:-}" ] || { echo "::error::A judge did not start."; exit 1; }
+          node docs/missions/pictures10/tools/judge-bench.mjs --exam --blind --variant "${{ needs.choose.outputs.variant }}" --shard "${{ matrix.shard }}/4" --out "run/blind-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-${{ matrix.shard }}
+          path: run/blind-*.json
+
+  merge:
+    needs: blind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          path: artifacts
+          merge-multiple: true
+      - name: Merge open and blind results
+        run: |
+          node docs/missions/pictures10/tools/judge-bench.mjs --merge artifacts --out-prefix run/final
+          ls -lh run/final-*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exam-result
+          path: run/final-*.json
