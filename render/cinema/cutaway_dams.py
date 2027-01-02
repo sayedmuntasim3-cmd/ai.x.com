@@ -212,7 +212,7 @@ def control_structure(k, spec):
         "drop": {"cam": (((-2, -46, 9), (1, 0, 2), 50), ((2, -34, 6), (2, 0, 2.2), 52)), "anim": lambda t: (shut(t), drop(t)),
                  "labels": [label("river", (-10, -.3, hi), (-.04, -.14), EVENT + .6, True), label("lower", (14, -.3, lo), (.05, -.15), EVENT + .9, True), label("drop", (7.5, -.35, (hi + lo) / 2), (.15, -.08), EVENT + 1.8, True)]},
         "gates": {"cam": (((-22, -30, 17), (0, 5, 3.4), 46), ((-14, -24, 11), (0, 4, 3), 50)), "anim": open_,
-                  "labels": [label("gates", (-.5, 3.4, 5.6), (-.17, -.13), EVENT, True), label("lower", (14, 0, lo), (.07, -.16), EVENT + 2.4)]},
+                  "labels": [label("gates", (-.4, 3.4, 6.9), (-.17, -.13), EVENT, True), label("lower", (14, 0, lo), (.07, -.16), EVENT + 2.4)]},
         "scour": {"cam": (((1, -38, 5), (6, 0, -1), 50), ((9, -28, 2), (8, 0, -2), 54)), "anim": scour,
                   "labels": [label("scour", (14, -.3, -4.2), (.14, .07), EVENT + 2.2, True), label("piles", (2.4, -.2, -5.2), (-.16, .10), EVENT + .4)]},
     }
