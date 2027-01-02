@@ -2492,6 +2492,78 @@
      ]
     }
    }
+  },
+  {
+   "quote": "He went to his cabin",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Living quarters",
+     "spot": {
+      "x": 0.735,
+      "y": 0.53,
+      "w": 0.18,
+      "h": 0.2
+     }
+    }
+   }
+  },
+  {
+   "quote": "At the lifeboats, there was shouting",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Lifeboats",
+     "spot": {
+      "x": 0.665,
+      "y": 0.655,
+      "w": 0.17,
+      "h": 0.12
+     }
+    }
+   }
+  },
+  {
+   "quote": "The last group climbed into a life raft",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Life raft",
+     "spot": {
+      "x": 0.7,
+      "y": 0.74,
+      "w": 0.15,
+      "h": 0.14
+     }
+    }
+   }
+  },
+  {
+   "quote": "a tool pusher named Jason Anderson",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Drill floor",
+     "spot": {
+      "x": 0.54,
+      "y": 0.53,
+      "w": 0.16,
+      "h": 0.2
+     }
+    }
+   }
   }
  ],
  "pictures": [
@@ -3533,6 +3605,48 @@
     "thing": "Well",
     "stuff": "pressure"
    }
+  }
+ ],
+ "people": [
+  {
+   "name": "Randy Ezell",
+   "short": "Ezell",
+   "role": "Senior toolpusher",
+   "where": "On board that night",
+   "colour": "#ffc861"
+  },
+  {
+   "name": "Jason Anderson",
+   "short": "Anderson",
+   "role": "Toolpusher",
+   "where": "On the drill floor",
+   "colour": "#7fd6ff"
+  },
+  {
+   "name": "Dewey Revette",
+   "short": "Revette",
+   "role": "Driller",
+   "where": "In the drill shack",
+   "colour": "#ff9d7a"
+  },
+  {
+   "name": "Wyman Wheeler",
+   "short": "Wheeler",
+   "role": "Toolpusher",
+   "where": "Going off shift",
+   "colour": "#b6e59a"
+  },
+  {
+   "name": "Andrea Fleytas",
+   "short": "Fleytas",
+   "role": "Dynamic positioning officer",
+   "where": "On the bridge"
+  },
+  {
+   "name": "Mike Williams",
+   "short": "Williams",
+   "role": "Electronics technician",
+   "where": "On board that night"
   }
  ]
 }

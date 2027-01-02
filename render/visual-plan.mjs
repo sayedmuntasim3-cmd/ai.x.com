@@ -255,7 +255,7 @@ export function keepSceneCuts(was, out) {
 
 /** Drawings that still change until they leave the screen (measured frame by frame, the whole frame's own drift taken off: a mechanism paces its
  * steps over its length, the others push or trace to the end). A chart, a gauge or a scale settles in 2 to 3 s and is never held longer. */
-const MOVES_TO_THE_END = new Set(["mechanism", "callout", "timeline", "quote", "document", "geomap"]);
+const MOVES_TO_THE_END = new Set(["placeview", "mechanism", "callout", "timeline", "quote", "document", "geomap"]);
 
 /**
  * A drawing stays to the end of its sentence instead of giving way to a photo half-way through it: the same drawing, one longer showing, at most

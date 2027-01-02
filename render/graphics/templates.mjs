@@ -2,6 +2,7 @@
 // and whose every frame is a pure function of time. The page exposes window.__seek(t); the renderer
 // (render-graphic.mjs) calls it for each frame and photographs the page, so timing is frame-exact and
 // two renders of the same data are identical. No CSS animations or transitions are used for that reason.
+import { readFileSync } from "node:fs";
 import { brandCss, EASE } from "./brand/brand.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number, clockOffset?: number, bar?: number }} Frame */
@@ -151,6 +152,27 @@ const out=ease('inOut',seg(t,T-Math.min(.4,T*.15),T));$('.box').style.opacity=St
 .where{font-family:var(--text);font-weight:700;font-size:4.5em;color:var(--ink);opacity:.82;margin-top:.45em;white-space:nowrap}
 .small .name{font-size:4.5em}${colour ? `.bar{background:${colour}}.name,.role{color:${colour}}` : ""}`,
         seek: `const inn=ease('out',seg(t,0,.55));const out=ease('inOut',seg(t,T-.55,T));$('.bar').style.transform='scaleY('+inn*(1-out)+')';const s=ease('out',seg(t,.18,.9));const x=$('.txt');x.style.clipPath='inset(0 '+(100-100*s*(1-out))+'% 0 0)';$('.name').style.transform='translateX('+(1-s)*-3+'em)';const r=$('.role');if(r){const q=ease('out',seg(t,.45,1.1));r.style.opacity=String(q*(1-out));r.style.transform='translateX('+(1-q)*-2+'em)';}`,
+      });
+    },
+  },
+
+  /**
+   * The place view: one picture of the place, always the same angle; the spot the story has moved to fades in and the view pushes slowly
+   * towards it (owner, 2 Jan 2027). `view` is a file of render/assets/places; `spot` is its centre and size as shares of the picture.
+   */
+  placeview: {
+    seconds: 5,
+    html(/** @type {{ view: string, label: string, spot: { x: number, y: number, w: number, h: number } }} */ d, /** @type {Frame} */ f, alpha = false) {
+      const view = String(d.view).replace(/[^a-z0-9-]/gi, "");
+      const src = `data:image/jpeg;base64,${readFileSync(new URL(`../assets/places/${view}.jpg`, import.meta.url)).toString("base64")}`;
+      const pc = (/** @type {number} */ n) => (Math.max(0, Math.min(1, Number(n) || 0)) * 100).toFixed(2);
+      const { x, y, w, h } = d.spot;
+      return page({ frame: f, alpha, data: d, body: `<div class="v"><img src="${src}"><div class="shade"></div><div class="spot"></div></div><div class="where">${esc(d.label)}</div>`,
+        css: `.v{position:absolute;inset:0;transform-origin:${pc(x)}% ${pc(y)}%}.v img{width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse ${pc(w * 0.75)}% ${pc(h * 0.75)}% at ${pc(x)}% ${pc(y)}%,rgba(3,8,18,0) 60%,rgba(3,8,18,.62) 100%)}
+.spot{position:absolute;opacity:0;left:${pc(x - w / 2)}%;top:${pc(y - h / 2)}%;width:${pc(w)}%;height:${pc(h)}%;border:.25em solid #ffc861;border-radius:.8em;box-shadow:0 0 2em rgba(255,200,97,.7)}
+.where{position:absolute;left:7%;bottom:12%;border-left:.55em solid var(--accent);padding:.5em 1.6em;background:rgba(8,14,22,.78);font-family:var(--display);font-weight:700;font-size:5.4em;color:var(--ink)}`,
+        seek: `const p=ease('inOut',seg(t,.4,1.6));$('.shade').style.opacity=String(p);$('.spot').style.opacity=String(p);$('.v').style.transform='scale('+(1+.1*(t/T))+')';$('.where').style.opacity=String(ease('out',seg(t,.9,1.6)))`,
       });
     },
   },
