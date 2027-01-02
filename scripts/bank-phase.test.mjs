@@ -38,3 +38,11 @@ test("counts keep the owner's library out", () => {
   const c = phaseCounts([{ title: "a", year: "1956" }, { title: "b", year: "1956", kindOnly: true }, { title: "c" }, { title: "x", library: "owner" }], 1980);
   assert.deepEqual(c, { before: 1, beforeGeneral: 1, unknown: 1, during: 0, after: 0 });
 });
+
+test("a build that learns nothing of the subject keeps what the last one knew", async () => {
+  const { asLastKnown, storedStillUsable } = await import("./build-bank.mjs");
+  const t = asLastKnown({ title: "X flood", year: "", aliases: ["x flood"], mustSay: ["x flood"] }, { year: "1972", aliases: ["x creek dam"] });
+  assert.equal(t.year, "1972");
+  assert.ok(t.mustSay.includes("x creek dam"));
+  assert.equal(storedStillUsable([{ id: "1", file: "f", title: "x flood", year: "1950", phase: "before" }], { mustSay: ["x flood"] }).length, 1);
+});
