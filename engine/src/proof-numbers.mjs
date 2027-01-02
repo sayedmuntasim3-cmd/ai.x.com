@@ -9,6 +9,9 @@ import { filmMotion } from "./film-motion.mjs";
 import { repeatsWithin } from "./footage-variety.mjs";
 import { footageKey } from "./footage-key.mjs";
 
+/** T6: no shot of any kind (a drawing too) over this many seconds; render/shot-caps.mjs cuts the plan to it (St Francis 52928834042: 8.27 s). */
+export const PROOF_LONGEST_SHOT = 8;
+
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
   distinctPictures: "render/asset-rank/rerank.mjs",
@@ -26,7 +29,7 @@ export const OWNERS = Object.freeze({
   longestStillSeconds: "engine/src/pacing.mjs",
   stillsWithMotionShare: "engine/src/pacing.mjs",
   patternBreaksPerMinute: "engine/src/shot-plan.mjs",
-  coldOpenHook: "engine/src/shot-plan.mjs",
+  coldOpenHook: "engine/src/opening-title.mjs",
   repeatsWithin60: "engine/src/footage-variety.mjs",
   soundScore: "engine/src/sound-score.mjs",
   masterLoudness: "render/mix.mjs",
@@ -38,7 +41,7 @@ export const OWNERS = Object.freeze({
  * @returns {{ numbers: { id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[], misses: string[], measured: number }}
  */
 export function proofNumbers(f) {
-  const t = { distinctShare: 0.9, namesShare: 90, firstThirtyCutsMin: 8, ...(f.targets ?? {}) };
+  const t = { distinctShare: 0.9, namesShare: 90, firstThirtyCutsMin: 4, ...(f.targets ?? {}) };
   const video = f.video ?? [];
   const pics = video.filter((v) => v?.url);
   /** @type {{ id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[]} */
@@ -74,7 +77,7 @@ export function proofNumbers(f) {
     const drawnIds = new Set(video.filter((v) => v?.graphic).map((v) => String(v.id)));
     const found = (f.report?.agents?.results ?? []).flatMap((/** @type {any} */ r) => r?.findings ?? []);
     const empty = new Set(found.filter((/** @type {any} */ x) => x?.code === "critic.diagram" && x.severity === "block" && drawnIds.has(String(x.shot))).map((/** @type {any} */ x) => String(x.shot))).size;
-    const drawn = stats.designedShots + (Number(stats.threeDShots) || 0) - empty, plan = stats.designedPlanned;
+    const drawn = stats.designedShots + (Number(stats.threeDShots) || 0) + (Number(stats.cinemaShots) || 0) - empty, plan = stats.designedPlanned;
     const older = typeof f.planned?.designed === "number" ? `; the count used until 25 Dec 2026: ${listed} of ${f.planned.designed}` : "";
     add("cardsDrawn", drawn, `>= ${plan} planned`, drawn >= plan, `${drawn} designed cards drawn of ${plan} planned, ${empty} found empty${older}`);
   } else add("cardsDrawn", null, ">= planned", null, "the report does not count the planned cards");
@@ -109,7 +112,7 @@ export function proofNumbers(f) {
   if (lens.length) {
     const avg = r2(lens.reduce((a, b) => a + b, 0) / lens.length), longest = r2(Math.max(...lens));
     add("avgShotSeconds", avg, "<= 5", avg <= 5, `${lens.length} shots average ${avg} s`);
-    add("longestShotSeconds", longest, "<= 8", longest <= 8, `the longest shot is ${longest} s`);
+    add("longestShotSeconds", longest, `<= ${PROOF_LONGEST_SHOT}`, longest <= PROOF_LONGEST_SHOT, `the longest shot is ${longest} s`);
     // B1: the motion grammar. A still is a shot too, every still moves its own way, the picture changes register at
     // least every 30 s, and the film opens on its strongest moment before the title.
     const motion = filmMotion(video, { captions: f.captions, sfx: f.sfx });

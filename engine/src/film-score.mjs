@@ -6,6 +6,8 @@
  * Pure: the caller passes the parsed files by name (the same shape as agents-report.mjs).
  */
 
+import { shownMatch } from "./match-score.mjs";
+import { resolvedOnScreen } from "./source-lines.mjs";
 import { curiosityDevice } from "./thumbnail-style.mjs";
 import { msg } from "./messages.mjs";
 
@@ -182,7 +184,7 @@ export function scorecard(files) {
   // The film as rendered against the winners first (retention-proxy.mjs renderedAttention); the plan's curve only when it is missing.
   const attSeen = f("attention-seen.json");
   const att = f("attention.json");
-  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}`);
+  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}${attSeen.unmeasured?.length ? `; ${attSeen.unmeasured.join(", ")}: not measured, counted as none` : ""}`);
   else if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
@@ -219,7 +221,12 @@ export function scorecard(files) {
   }
   const chosenThumb = list.find((/** @type {any} */ t) => t.chosen);
   if (chosenThumb) {
-    const m = thumbReading(chosenThumb, thumbs?.baseline);
+    const old = thumbReading(chosenThumb, thumbs?.baseline);
+    // Lane T (31 Dec 2026): the ten points read on the finished picture (engine/src/thumb-score.mjs) are the thumbnail's score where they exist.
+    // The rule list alone gave 7.8 to 8.7 to fifteen thumbnails with halos, dead black and one line three times; its reading stays in the detail.
+    const s10 = Number(chosenThumb.score10);
+    const m = Number.isFinite(s10) && chosenThumb.score10 !== null && chosenThumb.score10 !== undefined
+      ? { score: s10, of: `${chosenThumb.id ?? "chosen"} "${chosenThumb.words ?? ""}": ${(chosenThumb.misses ?? []).join("; ") || "nothing wrong measured"} (no forecast of clicks); the older rule reading ${old.score}: ${old.of}` } : old;
     // A2/A4 (31 Dec 2026): the thumbnail line says the salientPct and the distinctness result.
     const key = (/** @type {any} */ t) => `${String(t.picture ?? "").trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:/i, "commons:").replace(/_/g, " ").toLowerCase()}|${String(t.words ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim()}|${t.view ?? "photo"}`;
     const dup = list.find((/** @type {any} */ t, /** @type {number} */ i) => list.findIndex((/** @type {any} */ x) => key(x) === key(t)) < i);
@@ -237,10 +244,6 @@ export function scorecard(files) {
     const kthumbs = Array.isArray(kit.thumbnails) ? kit.thumbnails.length : 0;
     const have = [desc >= 200, chapters >= 3, tags >= 5, titles >= 2, kthumbs >= 3];
     read("packaging", "upload kit", (10 * have.filter(Boolean).length) / have.length, `house rule: description 200+ characters, 3+ chapters, 5+ tags, 2+ titles, 3+ thumbnails; has ${desc} characters, ${chapters} chapters, ${tags} tags, ${titles} titles, ${kthumbs} thumbnails`);
-    if (Array.isArray(kit.safety)) {
-      const warn = kit.safety.filter((/** @type {any} */ x) => x?.severity === "warn").length;
-      read("safety", "film safety", 10 - 2 * warn, `house rule: 10, minus 2 a warning (${warn})`);
-    }
   }
   const q = f("quality.json");
   if (q?.licence?.measured && q.licence.total > 0) read("safety", "picture licences", (10 * q.licence.safe) / q.licence.total, `${q.licence.safe} of ${q.licence.total} pictures under a safe licence`);
@@ -251,21 +254,24 @@ export function scorecard(files) {
   const vs = Array.isArray(agents) ? agents.find((/** @type {any} */ a) => a?.role === "visual-sync") : null;
   const vsShare = /visual sync (\d+)%/.exec(String(vs?.note ?? ""));
   if (vsShare) read("sync", "pictures on the spoken words", (10 * Number(vsShare[1])) / 60, `${vsShare[1]} % of spoken things on screen within 0.5 s against the 60 % floor`);
+  const claims = safetyClaims(files);
+  if (claims) read("safety", "claims", claims.score, claims.of);
   if (Array.isArray(agents)) {
-    const facts = agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role));
-    if (facts.length) {
-      const n = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0);
-      read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")})`);
-    }
     // The planner's guess, read only when the eyes' final picks were not measured: agents.json is written before
     // render/asset-rank/rerank.mjs looks at the pictures, so in test film 20 (18 Dec) it judged pictures the film never
     // showed (4 of 9 lines, 44 %) while the shown picks named their line in 6 of 19 shots (31.6 %, match-score.json).
     const match = agents.find((/** @type {any} */ a) => a?.role === "quality-picture-match");
     const pct = /\((\d+) ?%\)/.exec(String(match?.note ?? ""));
-    if (pct && typeof f("match-score.json")?.share !== "number") read("pictures", "pictures that name their line (planned)", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
+    if (pct && typeof f("match-score.json")?.share !== "number" && !shownMatch(f("timeline.json"))) read("pictures", "pictures that name their line (planned)", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
   }
+  const onFilm = shownMatch(f("timeline.json"));
   const shown = f("match-score.json");
-  if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
+  if (onFilm) read("pictures", onFilm.few ? "pictures the judges say show their line: too few judged" : "pictures the judges say show their line (the film as it plays)", (10 * onFilm.share) / 85, `${onFilm.matched} of ${onFilm.shots} pictures (${Math.round(onFilm.share)} %), ${onFilm.refused} refused, ${onFilm.unseen} not judged and counted as no, against the 85 % floor${onFilm.showsLine + onFilm.onlyTopic ? `; asked apart: ${onFilm.showsLine} show the line itself, ${onFilm.onlyTopic} only the story` : ""}`);
+  else if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
+  if (f("rank-failed.json")) {
+    read("pictures", "NOT RANKED: the picture ranking stopped, no reading of these pictures counts", 0, String(f("rank-failed.json").why ?? "").slice(0, 160));
+    cap("pictures", "NOT RANKED", 0, "the picture ranking stopped");
+  }
   for (const p of f("proof.json")?.numbers ?? []) if (PROOF_DIM[p?.id] && p.ok === false) cap(PROOF_DIM[p.id], `proof: ${p.id}`, SCORECARD.failedProofCap, `${p.value} against ${p.target}`);
 
   const dimensions = SCORECARD_DIMENSIONS.map(({ id, owner }) => {
@@ -280,11 +286,14 @@ export function scorecard(files) {
   const scored = dimensions.filter((d) => d.score !== null);
   const score = scored.length ? r1(scored.reduce((s, d) => s + Number(d.score), 0) / scored.length) : null;
   const lowest = scored.length ? Math.min(...scored.map((d) => Number(d.score))) : null;
-  const ready = scored.length === dimensions.length && score !== null && score >= SCORECARD.mean && lowest !== null && lowest >= SCORECARD.min;
+  // A part nobody could read is no pass: the film is not Ready on it.
+  const unread = /** @type {string[]} */ (attSeen?.unmeasured ?? []);
+  const ready = !unread.length && scored.length === dimensions.length && score !== null && score >= SCORECARD.mean && lowest !== null && lowest >= SCORECARD.min;
   const below = scored.filter((d) => Number(d.score) < SCORECARD.mean).sort((a, b) => Number(a.score) - Number(b.score));
   const notes = [
     ...below.map((d) => msg("scorecard.weak", { dimension: d.id, score: Number(d.score), from: String(d.weakest), owner: d.owner })),
     ...dimensions.filter((d) => !d.measured).map((d) => msg("scorecard.unmeasured", { dimension: d.id, owner: d.owner })),
+    ...unread.map((part) => msg("scorecard.partUnmeasured", { part, dimension: "retention" })),
   ];
   const verdict = msg("scorecard.verdict", { ready: ready ? 1 : 0, score: score ?? "", measured: scored.length, mean: SCORECARD.mean, min: SCORECARD.min });
   // The same average without the dimensions whose weakest reading is a house rule (a count turned into a score, e.g. title,
@@ -292,6 +301,41 @@ export function scorecard(files) {
   const measuredOnly = scored.filter((d) => !/house rule/.test(String(d.weakest ?? "")));
   const withoutHouseRules = measuredOnly.length ? r1(measuredOnly.reduce((t, d) => t + Number(d.score), 0) / measuredOnly.length) : null;
   return { score, withoutHouseRules, withoutHouseRulesOf: measuredOnly.length, outOf: 10, ready, measured: scored.length, of: dimensions.length, lowest, floor: { mean: SCORECARD.mean, min: SCORECARD.min }, dimensions, verdict, notes };
+}
+
+/** The safety rule: a real false statement or accusation holds the score at this or lower; open wording warnings cost by their rate. */
+export const CLAIM_RULE = Object.freeze({ seriousMax: 3, perMinutes: 10 });
+
+/**
+ * Safety from the film's claims, by severity and by rate (31 Dec 2026: "10 minus 2 a warning" gave a 22-minute film 2/10 for
+ * four superlatives, the same as a 4-minute film carrying twelve times their rate).
+ * Serious: an accusation with no finding, a graphic death, a figure the run's sources show to be wrong (fact-check.json).
+ * One holds the score at 3, each more takes another point. Otherwise each open warning (unsourced superlative, unnamed
+ * source, undated "today", bare number) costs one point per ten minutes of film, a film counting as ten minutes at least.
+ * A finding answered by a source line on the rendered film (source-lines.mjs) is not open.
+ * @param {Record<string, any>} files @returns {{ score: number, serious: number, open: number, minutes: number, of: string } | null}
+ */
+export function safetyClaims(files) {
+  const f = (/** @type {string} */ n) => files[n] ?? files["film." + n] ?? null;
+  const warnings = f("upload-kit.json")?.safety;
+  const agents = f("agents.json")?.agents;
+  const facts = Array.isArray(agents) ? agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role)) : [];
+  if (!Array.isArray(warnings) && !facts.length) return null;
+  const timeline = f("timeline.json");
+  const findings = (/** @type {boolean} */ accusation) => facts.filter((/** @type {any} */ a) => (a.role === "quality-defamation") === accusation)
+    .flatMap((/** @type {any} */ a) => (Array.isArray(a.findings) ? a.findings : []).filter((/** @type {any} */ x) => !resolvedOnScreen(x, a.role, timeline)));
+  const warned = (Array.isArray(warnings) ? warnings : []).filter((/** @type {any} */ x) => x?.severity === "warn");
+  const grave = (/** @type {any} */ x) => x.role === "quality-defamation" || x.code === "graphic-death";
+  // The kit and the agents may both carry the same accusation: the larger count, not the sum.
+  const accused = Math.max(warned.filter((/** @type {any} */ x) => x.role === "quality-defamation").length, findings(true).length);
+  const wrong = (f("fact-check.json")?.findings ?? []).filter((/** @type {any} */ x) => x?.verdict === "wrong").length;
+  const serious = accused + wrong + warned.filter((/** @type {any} */ x) => x.code === "graphic-death").length;
+  const open = warned.filter((/** @type {any} */ x) => !grave(x)).length + findings(false).length;
+  const seconds = Number(timeline?.durationSeconds) || Number(f("understanding.json")?.scenes?.at(-1)?.end) || 0;
+  const minutes = Math.max(CLAIM_RULE.perMinutes, seconds / 60);
+  const byRate = Math.max(0, 10 - (open * CLAIM_RULE.perMinutes) / minutes);
+  const score = serious ? Math.max(0, Math.min(byRate, CLAIM_RULE.seriousMax - (serious - 1))) : byRate;
+  return { score: r1(score), serious, open, minutes: r1(minutes), of: `house rule: ${serious} serious (${wrong} wrong figure(s), ${serious - wrong} accusation or graphic line), ${open} open warning(s) over ${r1(seconds / 60)} min` };
 }
 
 /** @param {ReturnType<typeof scorecard>} r */

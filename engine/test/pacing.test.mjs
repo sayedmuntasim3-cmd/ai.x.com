@@ -41,7 +41,7 @@ test("a long footage shot becomes beats that tile it exactly, the 2nd with a pun
   assert.ok(video.every((v) => v.frames / FPS <= PACE.hook + 0.01), "the first 30 s is cut at the hook ceiling");
 });
 
-test("W4: a still over 4 s is re-framed in beats (never one framing past 4 s), every still has its own slow move, designed moments are left alone", () => {
+test("W4: a still over 5.5 s is re-framed in beats (never one framing past 5.5 s), every still has its own slow move, designed moments are left alone", () => {
   const still = clip("S", 40, 8, { still: true, sourceIn: 0, move: { kind: "push", amount: 0.1, dir: 1, ease: "linear", why: "x" } });
   const a = paceVideo([still], { fps: FPS });
   assert.equal(a.video.length, 2, "8 s is two 4 s framings of the same picture");
@@ -58,7 +58,9 @@ test("W4: a still over 4 s is re-framed in beats (never one framing past 4 s), e
   assert.equal(hold.video.length, 1);
   assert.equal(hold.video[0].move.kind, "push");
   assert.equal(hold.report.stillsPushed, 1);
-  const short = paceVideo([clip("K", 40, 4, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
+  const mid = paceVideo([clip("M", 40, 5.5, { still: true, move: { kind: "push", amount: 0.1, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
+  assert.equal(mid.video.length, 1, "5.5 s is one shot: the same picture is not counted twice");
+const short = paceVideo([clip("K", 40, 4, { still: true, move: { kind: "hold", amount: 0, dir: 1, ease: "linear", why: "x" } })], { fps: FPS });
   assert.notEqual(short.video[0].move.kind, "hold", "B1: a still with no move is never left flat");
   assert.ok(short.video[0].move.amount > 0);
   // B1: no two stills in a row move the same way.

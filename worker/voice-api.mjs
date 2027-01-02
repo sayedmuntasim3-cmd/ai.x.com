@@ -6,7 +6,8 @@
  * Routes (all under /api/voice):
  *   POST /api/voice                      { fileName, bytes, kind, topic?, surah?, ayat?, reciter? } -> { id, partSize, parts }   (Bearer STUDIO_TOKEN)
  *   PUT  /api/voice/:id/parts/:n         one piece of the file (raw bytes) -> { partNumber, etag }   (Bearer STUDIO_TOKEN)
- *   POST /api/voice/:id/complete         { parts: [{ partNumber, etag }] } -> the film is started on GitHub   (Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/complete         { parts: [{ partNumber, etag }], hold? } -> the film is started on GitHub (hold: saved, not started)   (Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/start-held       start a held film, once   (Bearer STUDIO_TOKEN, or GitHub's OIDC token of voice-film.yml on main)
  *   GET  /api/voice                      my voiceover films, newest first   (Bearer STUDIO_TOKEN)
  *   GET  /api/voice/:id                  state and progress (+ a short-lived download link when the film is ready)   (Bearer STUDIO_TOKEN)
  *   GET  /api/voice/:id/audio            the uploaded recording   (Bearer STUDIO_TOKEN, or ?ticket= for the GitHub runner)
@@ -66,8 +67,10 @@ import { machineFileName } from "../engine/src/picture-ladder.mjs";
 import { checkFrameJudgeRecord } from "../engine/src/frame-judge.mjs";
 import { MAX_REVISION_ROUNDS, REVISION_BUDGET_MS } from "../engine/src/judge-revise.mjs";
 import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
+import { cleanShortDetails } from "../engine/src/shorts-delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
+import { allRecords, markChanged } from "./voice-index.mjs";
 import { VISION_RELAY_CAP, askWorkersVision, pictureBytes } from "./vision-relay.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
@@ -347,17 +350,22 @@ async function load(bucket, id) {
 /** @param {any} bucket @param {any} rec */
 async function save(bucket, rec) {
   await bucket.put(recordKey(rec.id), JSON.stringify(rec, null, 1), { httpMetadata: { contentType: "application/json" } });
+  await markChanged(bucket, rec.id); // after the record, so My films never keeps the older one
 }
 
 /**
  * The delivery checklist as the runner measured it (engine/src/delivery.mjs), cleaned before it is kept: only
  * known fields, short strings, so the film page can show it in both languages.
- * @param {any} d
+ * @param {any} d @param {Record<string,number>|null} [extras]
  */
-export function cleanDelivery(d) {
+export function cleanDelivery(d, extras) {
   const text = (/** @type {any} */ v) => String(v ?? "").slice(0, 300);
   const items = (Array.isArray(d?.items) ? d.items : []).slice(0, 20).map((/** @type {any} */ i) => ({ code: text(i?.code).slice(0, 30), status: ["ok", "missing", "warn"].includes(i?.status) ? i.status : "missing", en: text(i?.message?.en ?? i?.en), bn: text(i?.message?.bn ?? i?.bn) }));
-  return { at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
+  const shortDetails = cleanShortDetails(d?.shortDetails);
+  if (shortDetails && extras !== undefined) for (const row of shortDetails) {
+    if (row.state === "delivered" && !(Number(extras?.[row.name]) > 0)) { row.state = "file-missing"; row.quality.ready = false; }
+  }
+  return { ...(shortDetails ? { shortDetails } : {}), at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
 }
 
 /** The thumbnail a film wears in the studio: the chosen one, else the first it has. @param {any} rec */
@@ -497,9 +505,14 @@ export async function handleVoice(request, env, url, deps = {}) {
   if (parts.length === 0) {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     if (method === "GET") {
-      const listed = await bucket.list({ prefix: "voice/", delimiter: "/" });
-      const ids = (listed.delimitedPrefixes ?? []).map((/** @type {string} */ p) => p.split("/")[1]).filter((/** @type {string} */ id) => ID.test(id));
-      const recs = (await Promise.all(ids.slice(0, 100).map((/** @type {string} */ id) => load(bucket, id)))).filter(Boolean);
+      // Every film, whatever its id (a cut at 100 by id hid films at random); the newest 100 are sent. Films at rest come from one kept file.
+      const recs = await allRecords(bucket, {
+        load: (id) => load(bucket, id),
+        isId: (id) => ID.test(id),
+        atRest: (r) => ["failed", "draft", "done", "awaiting-review"].includes(statusOf(r)),
+        changedAt: (r) => lastSign(r),
+        now: now(),
+      });
       // Status truth: a film marked running whose run is gone is shown (and saved) as stopped, with the retry button path.
       // No automatic restart here: a retry of a days-old film is the creator's choice (POST /:id/retry).
       for (const r of recs) {
@@ -513,7 +526,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       }
       recs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       // Each film wears its chosen thumbnail in the list.
-      return json({ films: await Promise.all(recs.map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
+      return json({ films: await Promise.all(recs.slice(0, 100).map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
     }
     if (method === "POST") {
       const body = /** @type {any} */ (await request.json().catch(() => null));
@@ -677,6 +690,23 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.uploaded = true;
     delete rec.uploadId;
     rec.progress.push(progressEntry("uploaded", { mb: Math.round(rec.bytes / 1048576) }));
+    // `hold: true`: the recording is saved and waits; a segment test run starts it when it ends (POST /:id/start-held).
+    if (owner && body?.hold === true) {
+      rec.held = true;
+      await save(bucket, rec);
+      return json(publicView(rec), 200);
+    }
+    return start(rec);
+  }
+
+  // A held film starts once: the mark is taken off and saved before the machine is asked. Only the studio key or
+  // voice-film.yml on main (GitHub's identity token, no stored secret) may ask.
+  if (sub === "start-held" && method === "POST") {
+    const proved = !owner && bearer.split(".").length === 3 && env.GITHUB_REPO && (await checkGithubOidc(bearer, { repo: env.GITHUB_REPO, workflow: "voice-film.yml", audience: "zupona-selftest", now: now(), fetch: deps.fetch }));
+    if (!owner && !proved) return json({ error: "Wrong studio token." }, 401);
+    if (!rec.held) return json({ error: "No film is waiting to start under this id." }, 409);
+    delete rec.held;
+    await save(bucket, rec);
     return start(rec);
   }
 
@@ -996,6 +1026,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
     await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), scriptKey(id), ...ownKeys, ...Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)]);
+    await markChanged(bucket, id);
     return json({ ok: true, deleted: id });
   }
 
@@ -1248,7 +1279,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       let parsed = null;
       try { parsed = JSON.parse(text); } catch { return json({ error: "The delivery list must be JSON." }, 400); }
       await bucket.put(`voice/${id}/extra/${name}`, text, { httpMetadata: { contentType: spec.type } });
-      rec.delivery = cleanDelivery(parsed);
+      rec.delivery = cleanDelivery(rec.kind === "quran" ? { ...parsed, shortDetails: undefined } : parsed, rec.extras ?? {});
     } else {
       await bucket.put(`voice/${id}/extra/${name}`, streamed ? request.body : payload, { httpMetadata: { contentType: spec.type } });
     }

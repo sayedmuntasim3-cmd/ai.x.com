@@ -490,5 +490,58 @@ point, one window. What was wrong with ours, and what holds now:
   dam the window has no pointing lines: it claims no place.
 - **The dead come last of all**, also behind a line that shares a word with the title. One photograph is not on all three when another good one is there.
 
+**31 Dec, both looks joined.** Old prints keep the whole wreck (`keep`), a few points of saliency are given up for it. #821 made the failure larger (saliency bar) and that stays. It had also sharpened old scans back into salt and cut the
+thing at the frame's edge; now an old scan is sharpened far less and wholeness weighs more in `place()`. "FAILED FIRST TIME" stood on St. Francis, a dam
+that had stood for two years: a sentence with "for the first time" or "stood for" no longer makes that line. A saliency number is not enough: look at the picture.
+
 **Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
 **Not proven:** a click. Only YouTube's own test on a published film can show it.
+
+### 13.x Known at a glance (31 Dec 2026)
+Real films of 29-31 Dec showed a woodpile and an empty valley for Johnstown, golden stereo cards, and Challenger's sky turned black. Three rules, in code:
+1. **One broken thing a stranger can name comes first** (`clear` in render/moments/look.py; `SHAPELESS`, `AT_A_GLANCE` in render/thumb-pop.mjs). When the best picture is
+   clear, a shapeless one waits: a second, closer look at the clear picture beats a first look at a field of rubble.
+2. **Yellow paper is no colour** (`hues`): a picture of one ink on tinted paper counts and is graded as grey. A blue sky is colour and stays blue.
+3. **A bare sky is never driven to black** around a bright failure.
+
+### 13.y A dozen drawn, three different ones kept (31 Dec 2026, lane T)
+**What the niche's hits show.** 24 US engineering-disaster hits (1.24 to 26.5 million views) beside 20 weak films of the same channels (`engine/data/thumb-references.json`: ids
+and numbers, no pictures). By eye, five reasons to click: the whole broken thing (9), the wrong verdict (4), the moment itself (4), what it left behind (4), the spot that failed (3).
+They are natural, full photographs. A mark stands on 6 of 24 hits and on 4 of 20 weak films: it is no proof of anything.
+**What no measure can tell.** On 202 disaster thumbnails of 20 channels, a hit measures above a weak film of its own channel in 54 % of pairs (699 pairs) by our scorer's picture and phone
+parts: nearly a coin. One Surfside photograph is a hit at 1.8 million and a weak film at 0.32 million. The score says "nothing is wrong with it", never "it will be clicked".
+1. **The photograph stays a photograph** (`natural()` in `render/thumb-panel.py`): no halos, no burnt gold. `storm()` stays in the code (`look: "storm"`).
+2. **The words fill the side**, clean edges; behind them the picture goes on, darkened only as much as each place needs.
+3. **The scorer** (`engine/src/thumb-score.mjs`): phone, one subject, one question, clean picture, truth, two points each, measured on the delivered picture (`render/thumb-measure.py`); the weakest
+   answer holds the whole back. Our fifteen thumbnails of 29-31 Dec, which had 7.8 to 8.7, get 3.7 to 8.3, median 3.9. The older reading stays in the scorecard's detail.
+4. **The choice** (`thumbJobs`, `pickSet` in `render/thumb-pop.mjs`): up to 28 are drawn; three different lines, pictures and reasons to click win over three better readings of one. A third under 5 of 10 is not
+   shipped and the log says why.
+5. **A ring or a zoom window** (`render/moments/point.py`) only where three window sizes agree, the older look of the eyes (`focus`) agrees too, and the picture's own record says something broke. The drawn part's
+   two lines follow the same rule: they had run to a fire boat beside the Deepwater Horizon.
+6. **Old prints in quiet colour**: the hues of `render/colorize/` held back to about 60 %, over the print's own light. The upload list says "colourised"; say so in the description.
+7. **The winner teaches**: `node tools/thumb-winner.mjs VIDEO_ID whole,spot,verdict B` after YouTube's Test & Compare. One test moves a category by less than 0.3 of a point, never more than 0.8 in all.
+
+**The saliency bar of #821 (35 %) still holds**, except on a picture where the eyes see the broken thing whole (`whole` of 0.5 or more): there it stays whole. For the lead to decide: that bar runs the wrong way in the niche.
+Hits measure 15 / 40 / 59 % (p10, median, p90), weak films 38 / 56 / 68 %; within a channel the hit has the larger box in 43 % of pairs.
+**Still weak:** Johnstown's third, Hyatt's laboratory photographs, Deepwater's third (another rig's ships). No ring was among the 21 chosen: the drawn part won that place.
+
+
+### 13.z Three kinds, as the million-view films' own (1 Jan 2027, lane T)
+A film's three are now three kinds where its pictures allow: one photograph with its line, one **labelled drawing** of the part that broke
+(`diagram` in thumb-pop.py; where no part is known, a second photograph with its line), one full frame with **no word** (the whole thing or the
+moment of failure, cut so that it fills about half the frame; `bareFits`). The labelled drawing says DRAWING and is the one made picture allowed
+whole (`labelledDrawing`). The full frame's ground behind the words is short and faint (the wide veil greyed the rig).
+- The owner's drawn part stays: where a film has one, one of the three carries it (`DRAWN_ONE`).
+- New window **two gauges** (`render/three-d/gauges.py`, marked DRAWING): the film says one reading was high and the other zero. It points at no place.
+- A test the film says was "declared a success" after it warned gives "THEY SAID SAFE" (`thumb-claims.mjs`). Lines any disaster could wear
+  ("A MAJOR ERROR", "HIDDEN FAULT", "WIRED WRONG") are said last.
+- A no-word picture has no ten-point score: the five questions ask about words. It is chosen by its picture. No score rule changed.
+- Deepwater's three for the first upload: `thumbnails/launch-1jan/` (true U.S. Coast Guard photographs in A and C; the gauges and B are drawings).
+  Titles: DEEPWATER-LAUNCH.md 1-3; titles 4 and 5 were not checked against them.
+
+### 13.aa A true photograph of the part before a drawing of it (2 Jan 2027, lane T)
+- Where a free real photograph of the failed part exists (`real` in `render/cause-details.mjs`, only for its own event), it takes the
+  labelled drawing's place.
+- Nothing in the round window is cut: a dial or letters stay inside the circle (tested for the gauge). One dial, not two.
+- A labelled drawing fills the frame. A fire that reads small on the frame with no words is brought closer (at most 1.5 times).
+- A death count, and a line any disaster could wear, are said only where the film has too few other lines and pictures.

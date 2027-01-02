@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { distinctSourcesFirst, realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { distinctSourcesFirst, realName, showsEvent, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -90,14 +90,14 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
   const r = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: SAID, title: "How It Failed", model: null, log: (l) => log.push(l) });
   assert.equal(r.length, 3, log.join("\n"));
   assert.equal(new Set(r.map((t) => t.words)).size, 3);
-  for (const t of r) {
+  for (const t of r.filter((x) => x.words)) { // the kind with no words has none to measure (1 Jan 2027)
     const s = jpegSize(readFileSync(t.file));
     assert.deepEqual([s?.width, s?.height], [1280, 720]);
     assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
   }
-  // A film with one line to wear still gets three thumbnails, each on another picture.
+  // A film with one line to wear still gets three thumbnails, each on another picture (the line twice and the picture alone).
   const one = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "11 people died that day.", title: "How It Failed", model: null, log: (l) => log.push(l) });
-  assert.deepEqual(one.map((t) => t.words), ["11 DEAD", "11 DEAD", "11 DEAD"], log.join("\n"));
+  assert.deepEqual(one.map((t) => t.words), ["11 DEAD", "11 DEAD", ""], log.join("\n")); // the third is the photograph alone
   assert.equal(new Set(one.map((t) => t.moment)).size, 3);
   assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
 });
@@ -261,7 +261,8 @@ test("the dark side: words left, the failure right, corner clear; a stereo card 
   // A stock clip that only shares a loose word with the event never becomes its thumbnail.
   const stock = { ...moment, id: "s", score: 2, title: "dam, drought, dry lakebed, drone", page: "https://pixabay.com/videos/id-89833/" };
   writeFileSync(join(run, "moments.json"), JSON.stringify({ moments: [stock, moment] }));
-  const [t] = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1 });
+  // Since 1 Jan 2027 the whole photograph with one line across it may lead the set; the dark-side panel keeps its own rules (`full: false`).
+  const t = (await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1, full: false }))[0];
   assert.equal(t.look, "panel");
   assert.equal(t.moment, "a");
   assert.equal(t.words, "A DESIGN MISTAKE");
@@ -423,6 +424,7 @@ test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, dra
     for (const t of made) {
       const m = await measureThumb(t.file);
       assert.ok(m.subjectPct >= 35, `${film} ${t.id} salientPct ${m.subjectPct} (below 35)`);
+      if (!t.words) { measured.push({ ...t, salientPct: m.subjectPct }); continue; } // the kind with no words (1 Jan 2027)
       assert.ok(t.capHeightPct >= 15, `${film} ${t.id} cap ${t.capHeightPct}`);
       assert.ok(t.contrast >= 4.5, `${film} ${t.id} contrast ${t.contrast}`);
       measured.push({ ...t, salientPct: m.subjectPct });
@@ -437,6 +439,63 @@ test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, dra
   }
   assert.ok(rows.filter((r) => r.best >= 44).length >= 2, `chosen salientPct >= 44 on 2 of 3: ${rows.map((r) => `${r.film} ${r.best}`).join(", ")}`);
   assert.ok(rows.every((r) => r.best >= 35), "no film's chosen thumbnail below 35");
-  assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("pipe"), "Deepwater carries the drawn bent pipe");
+  assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("gauges"), "Deepwater carries the two drawn gauges (the launch sheet, 1 Jan 2027)");
   assert.ok(rows.find((r) => r.film === "teton").drawn.includes("leak"), "Teton carries the drawn hidden leak");
+});
+
+test("one broken thing known at a glance goes before a field of rubble, and yellow paper is no colour (31 Dec 2026)", () => {
+  const m = { kind: "image", title: "Johnstown flood wreck", score: 0.9, match: 0.32, width: 3000, colour: 20, contrast: 60, people: 0 };
+  assert.ok(thumbRank({ ...m, clear: 1 }) > thumbRank({ ...m, clear: 0.1 }) + 1, "the house with the tree through it beats the woodpile");
+  assert.equal(thumbRank({ ...m, clear: 1 }), thumbRank(m), "a picture nobody measured is not punished");
+  assert.ok(thumbRank({ ...m, hues: 4 }) < thumbRank({ ...m, hues: 9 }), "a stereo card is one ink on tinted paper");
+  const house = { ...m, url: "house", thumb: 3, clear: 0.95 }, valley = { ...m, url: "valley", thumb: 2.9, clear: 0.2 };
+  const turns = pictureTurns([house, valley]).map((x) => x.url);
+  assert.ok(turns.indexOf("valley") > 1, `an empty valley waits behind a second look: ${turns}`);
+});
+
+test("an old print is made grey, a blue sky with white smoke keeps its blue", (t) => {
+  const py = `
+import sys; sys.path.insert(0, "render")
+import importlib.util, numpy as np
+from PIL import Image
+s = importlib.util.spec_from_file_location("p", "render/thumb-panel.py"); p = importlib.util.module_from_spec(s); s.loader.exec_module(p)
+y = np.linspace(0.1, 1, 1280)[None, :, None] * np.ones((720, 1, 1)); rng = np.random.default_rng(1)
+def grey(tint):
+    a = np.asarray(p.toned(Image.fromarray(np.clip(tint * 255 + rng.normal(0, 2, (720, 1280, 3)), 0, 255).astype("uint8")))).astype(int)
+    return int(np.abs(a[..., 0] - a[..., 2]).mean() < 1)
+print(grey(y * np.array([1.0, 0.86, 0.62])), grey(np.array([0.2, 0.45, 0.85]) * (1 - y) + y))
+`;
+  const r = spawnSync("python3", ["-c", py], { encoding: "utf8" });
+  if (/ModuleNotFoundError/.test(r.stderr)) return t.skip("no Pillow here");
+  assert.equal(r.stdout.trim(), "1 0", r.stderr.slice(-400));
+});
+
+test("a bridge that was built again: the event itself goes before a postcard and before the new bridge (Skyway, 1 Jan 2027)", () => {
+  const o = { topic: "Sunshine Skyway Bridge", year: 1980, disaster: true, replaced: { year: 1980, nowFrom: 99 } };
+  assert.ok(showsEvent({ title: "Sunshine Skyway Bridge Disaster Aerial View" }, o));
+  assert.ok(showsEvent({ title: "A Buick on the edge", date: "Taken on May 9, 1980" }, o));
+  assert.ok(!showsEvent({ title: "Sunshine Skyway Bridge, Florida" }, o));
+  assert.ok(offTheHour({ title: "Sunshine Skyway in the rain", license: "Share-alike licence: credit the author" }, o) >= 2);
+  assert.equal(offTheHour({ title: "Sunshine Skyway Bridge, Florida", license: "Open archive: No known restrictions" }, o), 0);
+  const t = (id, score10, event) => ({ id, score10, event, layout: "pop", source: "hero", quality: 3, words: "35 DEAD" });
+  assert.equal(chooseBest([t("TH-A", 7.4, false), t("TH-B", 6.9, true)])?.id, "TH-B");
+  assert.equal(chooseBest([t("TH-A", 8.4, false), t("TH-B", 6.9, true)])?.id, "TH-A", "a much better one still wins");
+});
+
+test("a namesake is never a fallback thumbnail either", async () => {
+  const { notNamesake } = await import("./voice-thumbnails.mjs");
+  assert.equal(notNamesake({ chip: "North Fork of Crazy Woman Creek Bridge, Spanning North Fork of Crazy Woman Creek at Middle Fork Road, Buffalo, Wyoming" }, "Buffalo Creek flood"), false);
+  assert.equal(notNamesake({ chip: "Buffalo Creek flood, Logan County" }, "Buffalo Creek flood"), true);
+  assert.equal(notNamesake({}, "Buffalo Creek flood"), true);
+});
+
+test("the real photograph of a failed part is only for its own event, and nothing in the gauge window can be cut", async () => {
+  const { causeDetails } = await import("./cause-details.mjs");
+  const said = "The blowout preventer's shear rams closed on the drill pipe. The drill pipe had buckled, bent off centre.";
+  assert.ok(causeDetails(said, { topic: "Deepwater Horizon" }).find((p) => p.part === "pipe")?.real);
+  assert.equal(causeDetails(said, { topic: "Montara blowout" }).find((p) => p.part === "pipe")?.real, null);
+  // The window keeps the middle 90 % of the drawing and shows the circle inside it: every pixel that is not ground lies in that circle.
+  const { execFileSync } = await import("node:child_process");
+  const raw = execFileSync("ffmpeg", ["-v", "error", "-i", "render/assets/causes/gauges.jpg", "-vf", "scale=100:100,format=gray", "-f", "rawvideo", "pipe:1"]);
+  for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) if (Math.abs(raw[y * 100 + x] - raw[0]) > 24) assert.ok(Math.hypot(x + 0.5 - 50, y + 0.5 - 50) <= 45, `${x},${y} is cut`);
 });

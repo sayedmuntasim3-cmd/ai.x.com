@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Our own models on this runner's CPU: no key, no daily quota, one copy for every film (docs/CAPACITY.md).
 #
-#   bash scripts/own-models.sh start [eyes] [brain] [see]   fetch (once, checked), start, export the address to later steps
+#   bash scripts/own-models.sh start [eyes] [brain] [see] [detail]   fetch (once, checked), start, export the address to later steps
 #   bash scripts/own-models.sh stop                   stop what "start" started
 #
 #   eyes   Qwen3-VL-2B-Instruct (Apache-2.0), ZUPONA_OWN_VISION_URL, about 3.4 GB of memory  (render/asset-rank/own-eyes.mjs)
 #   brain  Qwen3-VL-4B-Instruct (Apache-2.0), ZUPONA_OWN_BRAIN_URL,  about 3.5 GB of memory  (local/own-brain.mjs)
 #   see    Gemma 4 E4B QAT q4_0 (Apache-2.0), ZUPONA_JUDGE_SEE_URL,   6 GB of files; the last look's picture judge,
 #          used with brain as the record judge (render/frame-judge-two.mjs). Not started together with eyes.
+#   detail Qwen3-VL-8B-Instruct Q4_K_M (Apache-2.0), ZUPONA_RECAPTION_URL, 6 GB; only the library's second captions
+#          (scripts/library-catalog.mjs recaption), alone on its runner.
 #
 # The server is llama.cpp's own release build. All files are pinned by their SHA-256. It never fails a film: when anything
 # goes wrong it warns, exports nothing, and the film uses the outside models it had. ZUPONA_OWN_EYES=off and
@@ -28,6 +30,11 @@ SEE=gemma-4-E4B_q4_0-it.gguf
 SEE_SHA=676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee
 SEE_MMPROJ=gemma-4-E4B-it-mmproj.gguf
 SEE_MMPROJ_SHA=7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578
+HF8=https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/f982a07559d4a2f6c8744d840bf6fccab30eea96
+DETAIL=Qwen3VL-8B-Instruct-Q4_K_M.gguf
+DETAIL_SHA=67d1659bfe71b89d50b45a4ad1a9e5b997e5bb16ce5da66a6a6167abd569e9e2
+DETAIL_MMPROJ=mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf
+DETAIL_MMPROJ_SHA=c6ba85508d82f42590e6eb77d5340369ab6fecf107a7561d809523d8aa5f3bfd
 BRAIN=Qwen3VL-4B-Instruct-Q4_K_M.gguf
 BRAIN_SHA=66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a
 
@@ -68,9 +75,10 @@ case "$cmd" in
     [ "${ZUPONA_OWN_SEE:-on}" = off ] && want="${want/ see / }"
     mkdir -p "$DIR"
     fetch "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz" "$DIR/llama.tar.gz" "$LLAMA_SHA" & s=$!
-    e=""; m=""; b=""; g=""; p=""
+    e=""; m=""; b=""; g=""; p=""; d=""; q=""
     case "$want" in *" eyes "*) fetch "$HF2/$EYES" "$DIR/$EYES" "$EYES_SHA" & e=$!; fetch "$HF2/$MMPROJ" "$DIR/$MMPROJ" "$MMPROJ_SHA" & m=$! ;; esac
     case "$want" in *" brain "*) fetch "$HF4/$BRAIN" "$DIR/$BRAIN" "$BRAIN_SHA" & b=$! ;; esac
+    case "$want" in *" detail "*) fetch "$HF8/$DETAIL" "$DIR/$DETAIL" "$DETAIL_SHA" & d=$!; fetch "$HF8/$DETAIL_MMPROJ" "$DIR/$DETAIL_MMPROJ" "$DETAIL_MMPROJ_SHA" & q=$! ;; esac
     case "$want" in *" see "*) fetch "$HFG/$SEE" "$DIR/$SEE" "$SEE_SHA" & g=$!; fetch "$HFG/$SEE_MMPROJ" "$DIR/$SEE_MMPROJ" "$SEE_MMPROJ_SHA" & p=$! ;; esac
     wait $s || { warn models "the server could not be fetched"; exit 0; }
     BIN=$(mktemp -d)
@@ -90,11 +98,17 @@ case "$cmd" in
       if wait $g && wait $p; then serve see 8095 ZUPONA_JUDGE_SEE_URL -m "$DIR/$SEE" --mmproj "$DIR/$SEE_MMPROJ" -c 4096 --image-max-tokens 256 --jinja --reasoning-budget 0
       else warn see "the model could not be fetched"; fi
     fi
+    if [ -n "$d" ]; then
+      if wait $d && wait $q; then
+        serve detail 8097 ZUPONA_RECAPTION_URL -m "$DIR/$DETAIL" --mmproj "$DIR/$DETAIL_MMPROJ" -c 4096 --image-max-tokens 768 --jinja
+        [ -n "${GITHUB_ENV:-}" ] && echo "ZUPONA_RECAPTION_MODEL=Qwen3-VL-8B" >> "$GITHUB_ENV"
+      else warn detail "the model could not be fetched"; fi
+    fi
     exit 0
     ;;
   stop)
     for f in "$DIR"/*.pid; do [ -f "$f" ] && kill "$(cat "$f")" 2> /dev/null; rm -f "$f"; done
     exit 0
     ;;
-  *) echo "usage: own-models.sh start [eyes] [brain] [see] | stop"; exit 2 ;;
+  *) echo "usage: own-models.sh start [eyes] [brain] [see] [detail] | stop"; exit 2 ;;
 esac

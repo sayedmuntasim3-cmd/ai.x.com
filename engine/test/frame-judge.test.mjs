@@ -106,3 +106,10 @@ test("a kinetic-type card that carries a drawing or a map is not a text page (Je
   assert.equal(drawn, before, "drawn cards do not count as text");
   assert.ok(Number(plain) < Number(drawn), "the same cards without their drawing do");
 });
+
+test("two leftover relevance numbers do not decide a film the eyes have read", () => {
+  const video = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `${i}.jpg`, start: i * 4, end: i * 4 + 4, ...(i < 2 ? { relevance: 0.1 } : {}) }));
+  const frames = video.map((v) => ({ t: v.start + 2, match: 1, diff: 0.1 }));
+  const d = judgeFrames({ timeline: { video, captions: [], durationSeconds: 80 }, frames }).dimensions.find((x) => x.id === "pictureWord");
+  assert.ok(Number(d?.score) >= 9, JSON.stringify(d));
+});

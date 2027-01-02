@@ -179,10 +179,11 @@ export function plantQuestions(scenes, o = {}) {
 /**
  * The film's loops: the ones the voice opens (open-loops.mjs), then the planted ones, in time order. The one call
  * the plan, the holding rules and the renderer share, so all three see the same questions.
- * @param {Parameters<typeof timedSentences>[0]} scenes @param {{ duration?: number, planted?: boolean }} [o]
+ * @param {Parameters<typeof timedSentences>[0]} scenes @param {{ duration?: number, planted?: boolean, voice?: ReturnType<typeof identifyLoops> }} [o] voice: the voice's loops with the
+ * answers the film's reader found (loop-answers.mjs); without it the ledger's own
  */
 export function filmLoops(scenes, o = {}) {
-  const voice = identifyLoops(scenes);
+  const voice = o.voice ?? identifyLoops(scenes);
   if (o.planted === false) return voice;
   const planted = plantQuestions(scenes, { duration: o.duration, voiceLoops: voice });
   return [...voice, ...planted].sort((a, b) => a.openedAt - b.openedAt);

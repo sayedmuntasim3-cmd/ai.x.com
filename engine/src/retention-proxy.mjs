@@ -428,7 +428,7 @@ export const LOOP_HOLD_SECONDS = 120;
 /** When a loop opened: the ledger's openedAt, or an older caller's openAt/start/time. @param {any} l */
 const loopOpenAt = (l) => Number(l?.openedAt ?? l?.openAt ?? l?.start ?? l?.time ?? NaN);
 /** Drawn kit graphics animate on their own. */
-const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counter", "chapter", "kinetic"]);
+const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counter", "chapter", "kinetic", "explainScene"]);
 /**
  * True when the shot moves on screen: footage, a camera move other than a hold, or a drawn animation. The plan
  * marks footage as type "clip"; the rendered timeline marks every shot "clip" and names footage in shotType.
@@ -465,14 +465,19 @@ export function attentionCurve(o = {}) {
   const eligibleVideo=video.filter(v=>!rejected.has(v));
   const visualReview={basis:"known-rejections-only-not-complete-visual-audit",rejected:[...rejected.values()],rejectedCount:rejected.size,
     rejectedSeconds:Math.round([...rejected.values()].reduce((n,r)=>n+r.end-r.start,0)*10)/10,hold:rejected.size>0};
-  let previous="";
+  let previous="",playedFrom=NaN,playedTo=NaN;
   /** @type {number[]} */
   const changes=[];
   for(const v of ordered){
     if(v.type==="black"||Number(v.end??duration)-Number(v.start)<0.5)continue;
     const k=visualKey(v);
-    if(!rejected.has(v)&&(!k||k!==previous))changes.push(Number(v.start));
+    // Another moment of one long film is another picture (Johnstown 808 opens on three scenes of one archive film, minutes apart in it);
+    // the same clip playing on, or its next second, is not. The same distance as the shot caps' (render/shot-caps.mjs `apart`).
+    const from=v.sourceIn!=null&&v.still!==true?Number(v.sourceIn):NaN;
+    const moment=k===previous&&Number.isFinite(from)&&Number.isFinite(playedTo)&&Math.abs(from-playedTo)>1&&Math.abs(from-playedFrom)>1;
+    if(!rejected.has(v)&&(!k||k!==previous||moment))changes.push(Number(v.start));
     previous=k;
+    playedFrom=from;playedTo=from+(Number(v.end)-Number(v.start))*(Number(v.speed)>0&&Number(v.speed)<1?Number(v.speed):1);
   }
   const validLoops=loops.filter(l=>{
     const at=loopOpenAt(l),until=l?.paidAt;
@@ -486,7 +491,8 @@ export function attentionCurve(o = {}) {
     soundRequests:ordered.filter(v=>typeof v.sound==="string"&&v.sound.trim()&&v.sound!=="none").length,
   }:null;
   const designed = eligibleVideo.filter((v) => v.chart || v.counter || v.kinetic || v.map || v.chapterTitle || String(v.type) === "card" || v.moment);
-  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...eligibleVideo.filter((v) => hasFigure(v.text))]
+  // A line drawn over a picture (the shot's `title`, render-film.mjs lower-third) with a figure in it is a figure on screen.
+  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...eligibleVideo.filter((v) => hasFigure(v.text) || (v.type === "clip" && hasFigure(v.title)))]
     .map((v) => Number(v.start))
     .filter((n) => Number.isFinite(n));
   /** @type {{ start: number, end: number, points: number, reasons: string[], changed: boolean }[]} */
@@ -603,15 +609,19 @@ export function signalShares(curve) {
  * The attention of the film as rendered, against the winners: score 0-10 (the winners' level is 10), each signal's
  * share beside theirs, and the boring stretches (two or more weak windows in a row) with their times, so the editor
  * knows exactly where a viewer would leave.
- * @param {{ video?: any[], sfx?: any[], loops?: any[], durationSeconds?: number, visualReviews?: any[] }} t the rendered timeline (and the loop ledger)
+ * @param {{ video?: any[], sfx?: any[], loops?: any[], questionsUnread?: boolean, durationSeconds?: number, visualReviews?: any[] }} t the rendered timeline (and the loop ledger)
  */
 export function renderedAttention(t) {
-  const curve = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
+  const full = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
+  // Questions nobody could read (no free brain answered): the reading stays as it was, never the higher rest, and it is marked
+  // "not measured" so the card cannot call the film Ready and no one is told the film lacks questions.
+  const unread = t.questionsUnread === true;
+  const curve = full;
   const win = winnerAttention();
   const ours = signalShares(curve);
   const theirs = signalShares(win);
   const outOf10 = win.score > 0 ? Math.min(10, Math.round((100 * curve.score) / win.score) / 10) : 0;
-  const lacking = /** @type {(keyof typeof ours)[]} */ (Object.keys(ours)).filter((k) => ours[k] + 0.1 < theirs[k]).sort((a, b) => (ours[a] - theirs[a]) - (ours[b] - theirs[b]));
+  const lacking = /** @type {(keyof typeof ours)[]} */ (Object.keys(ours)).filter((k) => !(unread && k === "question") && ours[k] + 0.1 < theirs[k]).sort((a, b) => (ours[a] - theirs[a]) - (ours[b] - theirs[b]));
   /** @type {{ from: number, to: number, seconds: number }[]} */
   const boring = [];
   let run = /** @type {any[]} */ ([]);
@@ -619,5 +629,5 @@ export function renderedAttention(t) {
   for (const w of curve.windows) { if (w.points < ATTENTION.weakBelow) run.push(w); else flush(); }
   flush();
   boring.sort((a, b) => b.seconds - a.seconds);
-  return { seen: true, basis:"timeline-proxy", visualReview:curve.visualReview??null, pass:curve.pass??false, referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
+  return { seen: true, ...(unread ? { unmeasured: ["open question"] } : {}), basis:"timeline-proxy", visualReview:curve.visualReview??null, pass:curve.pass??false, referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
 }

@@ -45,6 +45,23 @@ const phraseBn = (/** @type {unknown} */ k) => /** @type {Record<string, string[
 
 /** @type {Readonly<Record<string, { en: Render, bn: Render }>>} */
 export const MESSAGES = Object.freeze({
+  // Ordered pictures: the index step's report (local/commissioned-index.mjs)
+  "ordered.set": { en: (p) => `${p.set}: ${p.good} of ${p.files} files can be used; ${p.have} of ${p.scenes} scenes are covered.`, bn: (p) => `${p.set}: ${p.files}টা ফাইলের ${p.good}টা ব্যবহার করা যাবে; ${p.scenes}টা দৃশ্যের ${p.have}টা পাওয়া গেছে।` },
+  "ordered.missing": { en: (p) => `Scenes still missing: ${p.list}`, bn: (p) => `যে দৃশ্যগুলো এখনো নেই: ${p.list}` },
+  "ordered.private": { en: (p) => `${p.set}: the folder is not shared. Share it: Anyone with the link, Viewer.`, bn: (p) => `${p.set}: ফোল্ডারটা শেয়ার করা নেই। শেয়ার করুন: Anyone with the link, Viewer।` },
+  "ordered.why.empty": { en: () => "empty (0 bytes) or could not be downloaded", bn: () => "ফাঁকা (০ বাইট) বা নামানো যায়নি" },
+  "ordered.why.kind": { en: () => "a clip in a picture folder, or a picture in a clip folder", bn: () => "ভুল ফোল্ডার: ছবির ফোল্ডারে ক্লিপ, বা ক্লিপের ফোল্ডারে ছবি" },
+  "ordered.why.broken": { en: () => "the file cannot be opened", bn: () => "ফাইল খোলা যায় না" },
+  "ordered.why.small": { en: () => "too small", bn: () => "খুব ছোট" },
+  "ordered.why.shape": { en: () => "not 16:9", bn: () => "১৬:৯ নয়" },
+  "ordered.why.length": { en: () => "the clip is not about 10 seconds", bn: () => "ক্লিপটা ১০ সেকেন্ডের কাছাকাছি নয়" },
+  "ordered.why.black": { en: () => "a black stretch", bn: () => "মাঝে কালো অংশ" },
+  "ordered.why.frozen": { en: () => "the picture freezes", bn: () => "ছবি থেমে থাকে" },
+  "ordered.why.far": { en: () => "does not look like any scene of this set", bn: () => "এই সেটের কোনো দৃশ্যের মতো লাগে না" },
+  "ordered.why.two": { en: () => "could be either of two scenes; not guessed", bn: () => "দুটো দৃশ্যের যেকোনোটা হতে পারে, তাই আন্দাজ করা হয়নি" },
+  "ordered.why.twin": { en: () => "almost the same as another file", bn: () => "আরেকটা ফাইলের প্রায় হুবহু" },
+  "ordered.why.writing": { en: () => "readable writing in it", bn: () => "পড়া যায় এমন লেখা আছে" },
+  "ordered.why.scene": { en: () => "our eyes say it does not show the scene", bn: () => "আমাদের যাচাই বলছে দৃশ্যটা দেখাচ্ছে না" },
   // Jobs
   "job.queued": { en: () => "Waiting for a free worker.", bn: () => "একটি ফাঁকা ওয়ার্কারের অপেক্ষায়।" },
   "job.claimed": { en: (p) => `${p.worker} started the job (attempt ${p.attempt}).`, bn: (p) => `${p.worker} কাজটি শুরু করেছে (চেষ্টা ${p.attempt})।` },
@@ -596,6 +613,7 @@ export const MESSAGES = Object.freeze({
   "judge.cap": { en: (p) => `${p.why}: the score cannot be over ${p.cap}/10 (measured in the finished film).`, bn: (p) => `${p.why}: তাই স্কোর ${p.cap}/১০-এর বেশি হতে পারে না (তৈরি ফিল্ম মেপে)।` },
   "scorecard.weak": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: ${p.score}/10 (${p.from}). Owner: ${p.owner}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: ${p.score}/১০ (${p.from})। দায়িত্বে: ${p.owner}।` },
   "scorecard.unmeasured": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}: not measured in this film, so the film cannot be called 8/10. Owner: ${p.owner}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}: এই ফিল্মে মাপা হয়নি, তাই ফিল্মটিকে ১০-এ ৮ বলা যায় না। দায়িত্বে: ${p.owner}।` },
+  "scorecard.partUnmeasured": { en: (p) => `${p.dimension}: ${p.part} was not measured (no brain could read it), so this film cannot be called Ready.`, bn: (p) => `${p.dimension}: ${p.part} মাপা যায়নি (কোনো ব্রেইন পড়তে পারেনি), তাই এই ফিল্মকে Ready বলা যাবে না।` },
   "scorecard.second.weak": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}, against the winners: WEAK. ${p.why}. Change: ${p.change}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}, সেরাদের তুলনায়: দুর্বল। ${p.why}। করণীয়: ${p.change}।` },
   "scorecard.second.counted": { en: (p) => `${SCORE_DIM[String(p.dimension)]?.[0] ?? p.dimension}, against the winners: counted, not judged. ${p.why}. Change: ${p.change}.`, bn: (p) => `${SCORE_DIM[String(p.dimension)]?.[1] ?? p.dimension}, সেরাদের তুলনায়: শুধু গোনা হয়েছে, মান বিচার হয়নি। ${p.why}। করণীয়: ${p.change}।` },
   "scorecard.verdict": { en: (p) => p.ready ? `Scorecard: ${p.score}/10 over all 13 dimensions, none below ${p.min}. Ready.` : `Scorecard: ${p.score === "" ? "no score" : `${p.score}/10`} over ${p.measured} of 13 dimensions; not Ready (needs all 13 measured, an average of ${p.mean} and none below ${p.min}).`, bn: (p) => p.ready ? `স্কোরকার্ড: ১৩টি দিকেই গড় ${p.score}/১০, কোনোটি ${p.min}-এর নিচে নয়। তৈরি।` : `স্কোরকার্ড: ১৩টির মধ্যে ${p.measured}টি দিক মাপা গেছে${p.score === "" ? "" : `, গড় ${p.score}/১০`}; এখনো তৈরি নয় (১৩টিই মাপা, গড় ${p.mean} আর কোনোটি ${p.min}-এর নিচে নয়, এটা লাগবে)।` },
@@ -653,6 +671,7 @@ export const MESSAGES = Object.freeze({
   "sound.below": { en: (p) => `The sound is held: ${p.problems}. Sound score ${p.score}/10.`, bn: (p) => `সাউন্ড আটকে আছে: ${p.problems}। সাউন্ড স্কোর ${p.score}/১০।` },
   "sound.pass": { en: (p) => `Sound score ${p.score}/10 (loudness, voice over music, effects, sync).`, bn: (p) => `সাউন্ড স্কোর ${p.score}/১০ (জোর, কণ্ঠ-সঙ্গীত, ইফেক্ট, সিঙ্ক)।` },
   "match.below": { en: (p) => `Only ${p.matched} of ${p.shots} shots show their words (${p.share}%); the floor is ${p.floor}%. Weakest shots: ${p.worst5}. The film is held until the pictures fit.`, bn: (p) => `${p.shots}টি শটের মধ্যে মাত্র ${p.matched}টি কথার সঙ্গে মেলে (${p.share}%); ন্যূনতম ${p.floor}%। দুর্বলতম শট: ${p.worst5}। ছবি মেলা পর্যন্ত ফিল্ম আটকে থাকবে।` },
+  "match.notRanked": { en: (p) => `The pictures of this film were never ranked: the step stopped (${p.why}). The film is held; run it again.`, bn: (p) => `এই ফিল্মের ছবি বাছাই হয়নি: ধাপটা থেমে গেছে (${p.why})। ফিল্ম আটকে রাখা হলো; আবার চালাতে হবে।` },
   "match.pass": { en: (p) => `Pictures match the voice: ${p.matched} of ${p.shots} shots show their words (${p.share}%, floor ${p.floor}%).`, bn: (p) => `ছবি ও কণ্ঠ মিলেছে: ${p.shots}টি শটের মধ্যে ${p.matched}টি কথার সঙ্গে মেলে (${p.share}%, ন্যূনতম ${p.floor}%)।` },
   "radar.tab": { en: () => "Topic radar", bn: () => "টপিক রাডার" },
   "radar.lead": { en: () => "Which engineering-disaster topics have demand now: anniversaries in the next 60 days and videos that beat their own channel. Every line carries its numbers. You pick; nothing is made on its own.", bn: () => "এখন কোন ইঞ্জিনিয়ারিং-দুর্যোগের বিষয়ে চাহিদা আছে: আগামী ৬০ দিনের বার্ষিকী আর যে ভিডিও নিজের চ্যানেলকে ছাড়িয়ে গেছে। প্রতিটি লাইনে নিজের সংখ্যা আছে। আপনি বাছেন; নিজে থেকে কিছু বানানো হয় না।" },

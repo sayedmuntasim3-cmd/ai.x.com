@@ -10,15 +10,18 @@
  *   node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out [--topic T]
  */
 import { execFile } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
 import { measureThumb } from "../tools/research/thumb-drift.mjs";
+import { scoreThumbnail } from "../engine/src/thumb-score.mjs";
+import { THUMB_REFERENCES } from "./thumb-pop.mjs";
 import { proofSheet } from "./thumb-proof-sheet.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
-import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
+import { filmTopic, frameThumbnails, notNamesake, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
 export { jpegSize };
@@ -52,6 +55,14 @@ export function chooseBest(list) {
   // A1 (31 Dec 2026): the saliency subject box (salientPct, measured like the niche's top thumbnails) decides, not the
   // drawer's panel share (subjectPct).
   const score = (/** @type {any} */ t) => (t.layout === "pop" ? 1000 + 25 * (Number(t.quality) || 0) + 4 * (Number(t.salientPct) || Number(t.measured?.subjectPct) || 0) : 0) + (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.salientPct) || Number(t.measured?.subjectPct) || Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // Lane T (31 Dec 2026): where every thumbnail has its ten points (engine/src/thumb-score.mjs), they decide. The saliency box above ran the wrong
+  // way on the niche's own films: hits 40 % of the frame, weak films 56 %; within a channel the hit had the larger box in 43 % of pairs.
+  if (list.length > 1 && list.every((t) => Number.isFinite(/** @type {any} */ (t).score10))) {
+    const s10 = (/** @type {any} */ t) => 10 * t.score10 + (t.event ? 10 : 0) + (t.causePhoto ? 14 : 0) + (t.look === "photo" ? 6 : 0) + (t.layout === "pop" ? 4 + 2 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 6 : 0);
+    const top = [...list].sort((a, b) => s10(b) - s10(a) || a.id.localeCompare(b.id))[0];
+    const t = /** @type {any} */ (top);
+    return { id: t.id, reason: `${t.id} chosen: ${t.score10}/10 against the niche's hits, ${t.layout === "pop" ? `the event itself (${t.heroFrom})` : t.source}${t.capHeightPct ? `, letters ${t.capHeightPct}% tall` : ""}, words "${t.words}"; ${list.length} compared` };
+  }
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : best.source === "archive-picture" ? "words on an archive picture" : "a plain film frame"];
   if (best.salientPct) bits.push(`salient subject ${best.salientPct}% of the frame`);
@@ -70,6 +81,24 @@ async function filmSeconds(film, ffprobe = "ffprobe") {
 /** @param {string} film @param {number} at @param {string} file */
 async function plainFrame(film, at, file, ffmpeg = "ffmpeg") {
   await exec(ffmpeg, ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", film, "-frames:v", "1", "-vf", `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},format=yuvj420p`, "-q:v", "2", file]);
+}
+
+/** The ten points for a thumbnail that another step drew (a film frame, the older look). Never throws. @param {any[]} list @param {string} out @param {(l: string) => void} log */
+async function readRest(list, out, log) {
+  const rest = list.filter((t) => !Number.isFinite(t.score10));
+  if (!rest.length) return;
+  try {
+    const req = join(out, ".thumb-rest.json");
+    writeFileSync(req, JSON.stringify({ files: rest.map((t) => ({ file: join(out, t.file), words: null })) }));
+    const looks = JSON.parse(String((await exec("python3", [fileURLToPath(new URL("./thumb-measure.py", import.meta.url)), req], { timeout: 90e3 })).stdout).trim().split("\n").pop() ?? "[]");
+    rmSync(req, { force: true });
+    for (const [i, t] of rest.entries()) {
+      const { file: _f, ...look } = looks[i] ?? {};
+      if (look.error || !Number.isFinite(look.dead)) continue;
+      const r = scoreThumbnail({ ...t, look: { ...look, wordsContrast: Number(t.contrast) || 5 }, pictureClear: 0.6 }, { range: THUMB_REFERENCES.range, others: list });
+      Object.assign(t, { score10: r.score, scoreParts: r.parts, misses: r.misses });
+    }
+  } catch (e) { log(`thumbnails: the ten-point reading was skipped (${String(/** @type {any} */ (e)?.message ?? e).split("\n")[0].slice(0, 120)})`); }
 }
 
 /**
@@ -95,7 +124,10 @@ export async function guaranteeThumbnails(o) {
   }
   const fills = [];
   const seed = topicSeed(filmTopic({ topic: o.topic, run: o.run }));
-  const onTopic = shotOnTopic(seed);
+  const topicName = filmTopic({ topic: o.topic, run: o.run });
+  const ours = (/** @type {any} */ shot) => notNamesake(shot, seed?.title ?? topicName);
+  const named = shotOnTopic(seed);
+  const onTopic = (/** @type {any} */ shot) => ours(shot) && named(shot);
   if (missing.length) {
     log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
     const tmp = join(o.out, ".thumbs-fallback");
@@ -108,7 +140,7 @@ export async function guaranteeThumbnails(o) {
     let unchecked = false;
     if (!r.thumbnails.length && seed) {
       unchecked = true;
-      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, pictures }).catch(() => ({ thumbnails: [] })));
+      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic: ours, pictures }).catch(() => ({ thumbnails: [] })));
     }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
     /** @type {{ k: string, t: any }[]} */
@@ -157,11 +189,12 @@ export async function guaranteeThumbnails(o) {
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
-  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled, view: t.view, callout: t.callout, drawnPart: t.drawnPart } : {}) }));
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled, view: t.view, callout: t.callout, drawnPart: t.drawnPart, category: t.category, score10: t.score10, scoreParts: t.scoreParts, misses: t.misses, colourised: t.colourised, marker: t.marker, event: t.event, causePhoto: t.causePhoto, look: t.look } : {}) }));
   // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
   // A1 (31 Dec 2026): salientPct is the saliency subject box (measureThumb's subjectPct), next to the drawer's panel
   // subjectPct; film-score.mjs reads salientPct.
   for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) { /** @type {any} */ (t).measured = m; /** @type {any} */ (t).salientPct = m.subjectPct; } }
+  await readRest(thumbnails, o.out, log);
   const best = chooseBest(thumbnails);
   const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
   const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
@@ -189,7 +222,7 @@ export function annotateKit(dir, best, list) {
   const md = join(dir, "upload-kit.md");
   if (existsSync(md)) {
     const text = readFileSync(md, "utf8").replace(/\n## Thumbnails \(delivered\)[\s\S]*$/, "");
-    writeFileSync(md, `${text.trimEnd()}\n\n## Thumbnails (delivered)\n${list.map((t) => `- ${t.file}${t.chosen ? "  <- CHOSEN" : ""}${t.words ? `: "${t.words}"` : ""}`).join("\n")}\n\n${best.reason}\n`);
+    writeFileSync(md, `${text.trimEnd()}\n\n## Thumbnails (delivered)\n${list.map((t) => `- ${t.file}${t.chosen ? "  <- CHOSEN" : ""}${t.words ? `: "${t.words}"` : ""}${t.category ? ` (${t.category})` : ""}${t.colourised ? "; the old photograph is colourised, say so in the description" : ""}`).join("\n")}\n\n${best.reason}\n`);
   }
 }
 

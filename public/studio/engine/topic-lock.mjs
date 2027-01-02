@@ -8,7 +8,7 @@
  * Data first: the lock is read from a topic pack (title, aliases, first timeline step, mechPreset), so any niche or topic works.
  * Pure.
  */
-import { wrongPlace } from "./place-guard.mjs";
+import { OFFICIAL_VISIT, wrongPlace } from "./place-guard.mjs";
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be this that its it into over under after before during while which who what when where why how not no but their his her our your you we they he she i".split(" "));
 /** Words that say a picture shows the event itself (wreckage, collapse), not only the building. */
 const EVENT = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue|victims?|investigation|failure|failed|fell|fall|crash\w*|catastroph\w*|accident)\b/i;
@@ -42,7 +42,7 @@ function ownName(title) {
 }
 
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[] }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[], shared?: { name: string, with: string[] }, region?: string }} TopicLock
  */
 
 /**
@@ -59,7 +59,7 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   const first = String(pack.timeline?.[0]?.text ?? "");
   const entities = stems([title, ...aliases].join(" "));
   // "in Kansas City, Missouri": the place the first line of the story names.
-  const placeText = /\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "";
+  const placeText = String(pack.placeText ?? "") || (/\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "");
   // The typed topic: "..., Kansas City, 1981" names the place after a comma and the year.
   const typed = String(topicText ?? "").split(",").map((x) => x.trim()).slice(1).filter((x) => x && !/^\d{4}$/.test(x)).join(" ");
   const place = stems(`${placeText} ${typed}`);
@@ -71,8 +71,10 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   if (!entities.filter((e) => !KIND_ONLY.has(e)).length && !mechanism.length) return null;
   // Pictures the owner's boss has seen and refused for this topic (a flag; nothing is deleted from any bank).
   const excluded = (Array.isArray(pack.excluded) ? pack.excluded : []).filter((/** @type {any} */ x) => x?.match).map((/** @type {any} */ x) => ({ match: String(x.match), why: String(x.why ?? "excluded") }));
+  // A name many places carry ("Buffalo Creek"), and the words that make it this one (engine/src/bank-seed-auto.mjs sharedName).
+  const shared = pack.sharedName?.name ? { name: String(pack.sharedName.name).toLowerCase(), with: (pack.sharedName.with ?? []).map((/** @type {any} */ w) => String(w).toLowerCase()) } : null;
   const things = stems(narration).filter((w) => THINGS.has(w));
-  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}) };
+  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}), ...(shared ? { shared } : {}), ...(pack.region ? { region: String(pack.region) } : {}) };
 }
 
 /**
@@ -92,21 +94,31 @@ export function topicLocked(c, lock) {
   // A picture that names another city, state or country than the topic's is not this event's, even from the topic's own bank.
   const wp = lock.placeText ? wrongPlace(c, lock.placeText) : null;
   if (wp?.wrong) return { ok: false, why: `wrong place: ${wp.why}` };
+  if (OFFICIAL_VISIT.test(String(c.title ?? ""))) return { ok: false, why: "an official's visit, not the event" };
   if (c.source === "topic-pack" || c.source === "topic-bank") return { ok: true, why: "the topic's own bank picture" };
   const page = String(c.sourcePageUrl ?? "");
   let path = "";
   try { path = decodeURIComponent(new URL(page).pathname.replace(/\.(jpe?g|png|webm|ogv|mp4|webp|gif|tiff?)$/i, "")).replace(/[-_/:.]+/g, " "); } catch { path = ""; }
   const text = [c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags, path].filter(Boolean).join(" ");
+  const low = text.toLowerCase();
+  if (lock.shared && low.includes(lock.shared.name) && !lock.shared.with.some((w) => low.includes(w))) return { ok: false, why: `a "${lock.shared.name}", but nothing says it is this one` };
+  // Another thing that carries the name in the same state ("Buffalo Creek Bridge, U.S. Route 19, West Virginia") is not the story either.
+  const thing = lock.shared && new RegExp(`${lock.shared.name.replace(/[^a-z0-9 ]/g, ".")} (bridge|church|school|farm|park|cemetery|golf|hotel|mall|trail|lock|station|road|library|museum)\\b`).exec(low)?.[0];
+  if (thing && !lock.phrases.some((p) => p.includes(thing)) && !lock.years.some((y) => low.includes(y)) && !EVENT.test(text) && !/\b(destroy\w*|wash\w*|ruin\w*|damag\w*)\b/.test(low)) return { ok: false, why: `"${thing}" is another thing of that name` };
   const have = new Set(stems(text));
-  const hits = lock.entities.filter((e) => have.has(e));
-  const place = lock.place.filter((p) => have.has(p));
+  // The words of a shared name count only together: "Willow Tree Farm, Sunk Island" is no Willow Island.
+  const apart = new Set(lock.shared && !low.includes(lock.shared.name) ? stems(lock.shared.name) : []);
+  const hits = lock.entities.filter((e) => have.has(e) && !apart.has(e));
+  const place = lock.place.filter((p) => have.has(p) && !apart.has(p));
   const mech = lock.mechanism.map((m) => stems(m)[0]).filter((m) => m && have.has(m));
   const year = lock.years.some((y) => have.has(y));
   const phrase = lock.phrases.find((p) => text.toLowerCase().includes(p));
   const event = EVENT.test(text);
   // A place of the topic is named by all its words ("kansas" and "city"), or by its first (distinctive) word
   const placed = lock.place.length > 0 && place.length > 0 && (place.length >= 2 || place[0] === lock.place[0]);
-  if (placed && hits.length >= 1) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
+  // One word may not prove both: "surfside" is the subject and the place of the Surfside collapse, so every Surfside on earth passed.
+  const beyond = hits.some((h) => !place.includes(h)) || (place.length >= 2 && hits.length >= 1) || event;
+  if (placed && hits.length >= 1 && beyond) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
   if (hits.length >= 2 && (event || year)) return { ok: true, why: `${hits.join(" ")} + ${event ? "the event" : "the year"}` };
   // The subject's own full name in a row ("Deepwater Horizon", "Teton Dam") is the subject: "Deepwater Horizon offshore drilling unit on
   // fire" was refused for naming no "collapse" and no year (49 of the 357 picks of run 51534959760).

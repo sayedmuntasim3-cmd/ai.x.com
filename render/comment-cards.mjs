@@ -8,6 +8,7 @@
  * YouTube Data API v3 (YOUTUBE_API_KEY): one search and a few comment lists, inside the free daily quota. With no key, or
  * when YouTube answers with an error, the film keeps its pictures. The cards go to run/own/ through placement.json, like
  * every own picture (render/own-place.mjs). Run: node render/comment-cards.mjs --run run --pictures run/own [--topic T]
+ * The step is off unless ZUPONA_VIEWER_COMMENTS=on (31 Dec 2026): a viewer's words carry no licence and read as a source.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -206,6 +207,8 @@ async function main() {
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i += 1) if (argv[i].startsWith("--")) a[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : true;
   if (typeof a.run !== "string" || typeof a.pictures !== "string") { console.error("Usage: node render/comment-cards.mjs --run run --pictures run/own [--topic T]"); process.exit(2); }
+  // Off since 31 Dec 2026: a viewer's words are theirs, with no licence, and on screen they read as a source. ZUPONA_VIEWER_COMMENTS=on brings the card back.
+  if (process.env.ZUPONA_VIEWER_COMMENTS !== "on") { console.log("comment cards: off (a viewer's comment carries no licence); the film keeps its pictures."); return; }
   const readJson = (/** @type {string} */ f) => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null);
   await commentCards({ dir: a.pictures, plan: readJson(join(a.run, "shots.json")), words: readJson(join(a.run, "words.json"))?.words ?? [], topic: typeof a.topic === "string" ? a.topic : "", key: process.env.YOUTUBE_API_KEY ?? "", log: (s) => console.log(s) });
 }

@@ -1,0 +1,4 @@
+{
+ "about": "Which of a film's three thumbnails won YouTube's Test & Compare. Written by tools/thumb-winner.mjs; read by render/thumb-pop.mjs through engine/src/thumb-winners.mjs. Empty until the first published test.",
+ "tests": []
+}

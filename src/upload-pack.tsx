@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fill, t, useLang } from "./i18n";
-import { chaptersText, packFromKit, packLinks, packMissing } from "./upload-pack.mjs";
+import { chaptersText, packFromKit, packLinks, packMissing, packShortRows } from "./upload-pack.mjs";
 
 /**
  * What a finished voiceover film comes with, on the film's own page: the three thumbnails (tap to download),
@@ -67,6 +67,7 @@ export function DeliveryNote({ delivery }: { delivery: unknown }) {
 export function UploadPack({ extras, delivery }: { extras?: Record<string, string> | null; delivery?: unknown }) {
   const lang = useLang();
   const links = packLinks(extras);
+  const shortRows = packShortRows(links, delivery, lang);
   const [kit, setKit] = useState<ReturnType<typeof packFromKit> | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "none">("idle");
   const kitUrl = links.kit;
@@ -97,13 +98,13 @@ export function UploadPack({ extras, delivery }: { extras?: Record<string, strin
 
   const nothing = !links.thumbs.length && !links.shorts.length && !links.srt && !kitUrl;
   const miss = packMissing(delivery, lang);
-  if (nothing && !miss.known) return null;
+  if (nothing && !miss.known && !shortRows) return null;
 
   return (
-    <div className="mt-6" aria-label={t("pack.title", lang)}>
-      <p className={eyebrow}>{t("pack.title", lang)}</p>
+    <div className="mt-6" aria-label={t(shortRows ? "pack.open" : "pack.title", lang)}>
+      <p className={eyebrow}>{t(shortRows ? "pack.open" : "pack.title", lang)}</p>
       <DeliveryNote delivery={delivery} />
-      {miss.known && miss.ok && <p className="mt-2 text-[13px] text-muted">{t("pack.complete", lang)}</p>}
+      {miss.known && miss.ok && (!shortRows || shortRows.every(s => s.ready)) && <p className="mt-2 text-[13px] text-muted">{t("pack.complete", lang)}</p>}
 
       {links.thumbs.length > 0 && (
         <Block title={t("pack.thumbs", lang)} lang={lang}>
@@ -170,14 +171,42 @@ export function UploadPack({ extras, delivery }: { extras?: Record<string, strin
         </Block>
       )}
 
-      {(links.srt || links.shorts.length > 0) && (
+      {shortRows && (
+        <Block title={t("pack.shorts", lang)} lang={lang}>
+          <div className="space-y-3">
+            {shortRows.map(s => (
+              <div key={s.id} className="rounded-xl border border-line bg-canvas p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-ink">{fill(t("pack.short", lang), { n: s.n })} {s.seconds !== null ? `· ${s.seconds.toFixed(1)}s` : ""}</span>
+                  <span className={`rounded-full px-2 py-1 text-[12px] font-semibold ${s.ready ? "bg-sunken text-brand-ink" : "bg-sunken text-ink-2"}`}>{s.statusText}</span>
+                </div>
+                <p className="mt-1 text-[13px] text-ink-2">{s.scoreText}{s.reason ? ` · ${s.reason}` : ""}</p>
+                {s.issues.length > 0 && <p className="mt-1 text-[12px] text-muted">{s.issues.join(" · ")}</p>}
+                {s.url && <a href={s.url} download className={`${chip} mt-2`}>{t("film.download", lang)}</a>}
+                {(s.kit.title || s.kit.description || s.kit.hashtags.length > 0) && (
+                  <div className="mt-3 space-y-2 text-[13px] text-ink-2">
+                    <p className="text-[12px] text-muted">{s.reviewText}</p>
+                    {s.coverText && <p className="text-[12px] text-muted">{s.coverText}</p>}
+                    {s.kit.title && <div className="flex items-center justify-between gap-2"><span className="break-words">{s.kit.title}</span><Copy text={s.kit.title} lang={lang} /></div>}
+                    {s.kit.description && <div className="flex items-start justify-between gap-2"><span className="whitespace-pre-wrap break-words">{s.kit.description}</span><Copy text={s.kit.description} lang={lang} /></div>}
+                    {s.kit.hashtags.length > 0 && <div className="flex items-center justify-between gap-2"><span className="break-words">{s.kit.hashtags.join(" ")}</span><Copy text={s.kit.hashtags.join(" ")} lang={lang} /></div>}
+                  </div>
+                )}
+                {(!s.kit.title || !s.kit.description || !s.kit.hashtags.length) && <p className="mt-2 text-[12px] text-muted">{s.missingKitText}</p>}
+              </div>
+            ))}
+          </div>
+        </Block>
+      )}
+
+      {(links.srt || (!shortRows && links.shorts.length > 0)) && (
         <div className="mt-4 flex flex-wrap gap-2">
           {links.srt && (
             <a href={links.srt} download className={chip}>
               {t("pack.captions", lang)}
             </a>
           )}
-          {links.shorts.map((s) => (
+          {!shortRows && links.shorts.map((s) => (
             <a key={s.name} href={s.url} download className={chip}>
               {fill(t("pack.short", lang), { n: s.n })}
             </a>

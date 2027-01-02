@@ -1,0 +1,117 @@
+name: Shorts joint replay (read-only source)
+
+# One bounded historical replay, only on the explicitly approved test PR.
+# No deployment, full-film generation, API synthesis or source publication.
+on:
+  pull_request:
+    paths:
+      - "render/shorts*.mjs"
+      - "engine/src/shorts-*.mjs"
+      - ".github/workflows/shorts-joint-replay.yml"
+      - "scripts/shorts-joint-replay.py"
+      - "scripts/shorts-native-story-replay.mjs"
+      - "render/graphics/native-sequence.mjs"
+      - "render/graphics/native-story-scenes.mjs"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: shorts-joint-replay-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    if: github.event.pull_request.head.ref == 'dot/shorts-joint-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        film: [teton, oldriver, stfrancis]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install visual and audio inspection tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
+      - name: Recover exact existing authorized artifacts
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPLAY_FILM: ${{ matrix.film }}
+        run: python3 scripts/shorts-joint-replay.py prepare "$REPLAY_FILM"
+      - name: Render only three Shorts from the existing film
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result/new
+          node render/shorts.mjs --run replay/input/run --film replay/input/film.mp4 --kind narration --count 3 --out replay/result/new 2>&1 | tee replay/result/new-render.log
+          node render/shorts-evidence.mjs replay/input/run replay/result/new > replay/result/new-evidence.json
+          node render/shorts-pixel-evidence.mjs replay/result/new > replay/result/new-pixels.json
+      - name: Compare existing baseline and record frame evidence
+        if: always()
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result
+          if test -s replay/input/baseline/shorts.json; then
+            node render/shorts-pixel-evidence.mjs replay/input/baseline > replay/result/baseline-pixels.json || printf '{"status":"unavailable"}\n' > replay/result/baseline-pixels.json
+          fi
+          python3 scripts/shorts-joint-replay.py summarize ${{ matrix.film }}
+      - name: Render one auto-compiled native portrait story from the same existing narration
+        if: matrix.film == 'stfrancis'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result/native-story
+          node scripts/shorts-native-story-replay.mjs replay/input/run replay/native-input
+          node render/shorts.mjs --run replay/native-input --film replay/input/film.mp4 --kind narration --count 1 --out replay/result/native-story 2>&1 | tee replay/result/native-story-render.log
+          node render/shorts-evidence.mjs replay/native-input replay/result/native-story > replay/result/native-story-evidence.json
+          cp replay/native-input/compiled-preview.json replay/result/native-story-plan.json
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("./replay/result/native-story/shorts.json","utf8")); if(r.count!==1||r.shorts[0]?.editorial?.presentation!=="full-screen") process.exit(1); if(r.shorts[0]?.quality?.ready!==false) process.exit(2)'
+      - name: Preserve one bounded existing narration candidate for general-audience review
+        if: matrix.film == 'stfrancis'
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import fs from "node:fs";import {wordsOf,sentences} from "./engine/src/shorts-pick.mjs";const w=JSON.parse(fs.readFileSync("replay/input/run/words.json"));const s=sentences(wordsOf(w));const a=s.find(v=>Math.abs(v.start-1041.38)<.001);const b=s.find(v=>Math.abs(v.end-1098.75)<.001);if(w.estimated!==false||!a?.text.includes("Ray Rising")||b?.text!=="Time.")process.exit(1);fs.writeFileSync("replay/result/audience-candidate-transcript.json",JSON.stringify({start:1041.38,end:1098.75,ready:false,basis:"exact existing source narration; general audience story and factual review pending",sentences:s.filter(v=>v.start>=1041.38&&v.end<=1098.75)},null,2))'
+          ffmpeg -v error -y -ss 1041.38 -i replay/input/film.mp4 -t 57.37 -map 0:a:0 -vn -c:a aac -b:a 160k replay/result/audience-candidate-existing-audio.m4a
+          ffprobe -v error -show_entries stream=codec_type,duration:format=duration -of json replay/result/audience-candidate-existing-audio.m4a > replay/result/audience-candidate-audio-probe.json
+          sha256sum replay/result/audience-candidate-existing-audio.m4a > replay/result/audience-candidate-audio-sha256.txt
+          # A separate EXISTING voice proof, not newly generated narration.
+          # Exact measured phrases from the source film: "The dam had failed."
+          # and "More than four hundred people died." Both facts are in this event.
+          node --input-type=module -e 'import fs from "node:fs";import {wordsOf,sentences} from "./engine/src/shorts-pick.mjs";const w=JSON.parse(fs.readFileSync("replay/input/run/words.json"));const s=sentences(wordsOf(w));const a=s.find(v=>Math.abs(v.start-933.37)<.001&&Math.abs(v.end-934.29)<.001);const b=s.find(v=>Math.abs(v.start-49.42)<.001&&Math.abs(v.end-51.54)<.001);if(w.estimated!==false||a?.text!=="The dam had failed."||b?.text!=="More than four hundred people died.")process.exit(1);fs.writeFileSync("replay/result/existing-voice-hook.json",JSON.stringify({ready:false,basis:"two exact source audio phrases; noncontiguous edit, not synthesized speech",phrases:[a,b]},null,2))'
+          ffmpeg -v error -y -ss 933.37 -t 0.92 -i replay/input/film.mp4 -ss 49.42 -t 2.12 -i replay/input/film.mp4 -filter_complex '[0:a:0][1:a:0]concat=n=2:v=0:a=1[a]' -map '[a]' -c:a aac -b:a 160k replay/result/existing-voice-hook.m4a
+          ffprobe -v error -show_entries stream=codec_type,duration:format=duration -of json replay/result/existing-voice-hook.m4a > replay/result/existing-voice-hook-probe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shorts-joint-${{ matrix.film }}
+          path: |
+            replay/result/*.json
+            replay/result/*.log
+            replay/result/first-second/
+            replay/result/new/shorts.json
+            replay/result/new/opening-audit.json
+            replay/result/new/short-1.mp4
+            replay/result/new/short-2.mp4
+            replay/result/new/short-3.mp4
+            replay/result/new/*.ass
+            replay/result/new/*.hook.txt
+            replay/result/native-story/shorts.json
+            replay/result/native-story/short-1.mp4
+            replay/result/native-story/short-1.ass
+            replay/result/audience-candidate-existing-audio.m4a
+            replay/result/existing-voice-hook.m4a
+            replay/result/audience-candidate-audio-sha256.txt
+            replay/result/new/source-reuse-audit.json
+            replay/result/native-story/source-reuse-audit.json
+          retention-days: 3
+          if-no-files-found: warn

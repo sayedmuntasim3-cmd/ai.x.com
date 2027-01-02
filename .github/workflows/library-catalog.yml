@@ -9,6 +9,10 @@ on:
     inputs:
       shards: { description: "how many shards", default: "24" }
       limit: { description: "files a shard (0 = all)", default: "0" }
+      new: { description: "1 = look only at files the catalog does not describe yet (new Drive folders)", default: "1" }
+      proof: { description: "blind pairs on films already made: [{run, topic}, ...] as JSON (no catalog work)", default: "" }
+      ids: { description: "recaption: which list", default: "engine/data/library-recaption-ids.json" }
+      recaption: { description: "1 = better words, with the bigger eyes, for the files films pick (engine/data/library-recaption-ids.json)", default: "0" }
   push:
     branches: ["claude/library-catalog-run*"]
 
@@ -22,9 +26,11 @@ concurrency:
 env:
   SHARDS: ${{ inputs.shards || vars.LIBRARY_SHARDS || '24' }}
   LIMIT: ${{ inputs.limit || '0' }}
+  NEW: ${{ inputs.new || '1' }}
 
 jobs:
   plan:
+    if: inputs.recaption != '1' && !inputs.proof
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
@@ -35,12 +41,35 @@ jobs:
         run: |
           S="$SHARDS"; L="$LIMIT"
           # A run branch can carry its own settings in .library-catalog-run (e.g. "shards=2 limit=20").
-          [ -f .library-catalog-run ] && eval "$(grep -E '^(shards|limit)=[0-9]+$' .library-catalog-run | sed 's/^shards/S/;s/^limit/L/')"
+          N="$NEW"
+          [ -f .library-catalog-run ] && eval "$(grep -E '^(shards|limit|new)=[0-9]+$' .library-catalog-run | sed 's/^shards/S/;s/^limit/L/;s/^new/N/')"
           echo "shards=$(python3 -c "import json;print(json.dumps(list(range($S))))")" >> "$GITHUB_OUTPUT"
           echo "limit=$L" >> "$GITHUB_OUTPUT"
           echo "of=$S" > of.txt
+          [ "$N" = "1" ] && echo "only=--only-new" >> of.txt || echo "only=" >> of.txt
+      # Files the owner added to Drive since the index was built (new folders in engine/data/owner-library.json) are embedded first,
+      # so the shards and the merge see them. Only new files: the rest of the index is kept as it is.
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: library-look-v1
+          restore-keys: asset-rank-v3
+      - name: Refresh the library index with new Drive files
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf"
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          node scripts/owner-library-index.mjs --work .owner-index
       - uses: actions/upload-artifact@v4
-        with: { name: plan, path: of.txt }
+        with:
+          name: plan
+          path: |
+            of.txt
+            engine/data/owner-library-index.json
+            engine/data/owner-library-index.bin
 
   look:
     needs: plan
@@ -59,6 +88,7 @@ jobs:
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@v4
         with: { name: plan }
+      # The plan's artifact holds of.txt and the refreshed engine/data/owner-library-index.*: downloaded in place.
       - name: Install OCR and ffmpeg; start our own eyes
         run: |
           bash .github/scripts/install.sh ffmpeg
@@ -67,7 +97,7 @@ jobs:
       - name: Fetch this shard's frames from Drive (read only)
         run: |
           . ./of.txt
-          node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }}
+          node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }} $only
       - name: Measure, OCR
         run: python render/asset-rank/library-look.py --req work/req.json --out work/out.json || echo "::warning::measuring stopped; what was seen is kept"
       - name: Our own eyes describe every file
@@ -86,7 +116,7 @@ jobs:
 
   merge:
     needs: look
-    if: always()
+    if: ${{ always() && inputs.recaption != '1' && !inputs.proof }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -97,6 +127,10 @@ jobs:
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@v4
         with: { pattern: "look-*", path: looks }
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: plan }
+      - name: Use the refreshed index
+        run: cp plan/engine/data/owner-library-index.* engine/data/ 2>/dev/null || echo "index as committed"
       - uses: actions/cache@v4
         with:
           path: ~/.cache/zupona
@@ -109,11 +143,143 @@ jobs:
           python render/asset-rank/library-topics.py --out topics.json
       - name: Merge into the catalog
         run: node scripts/library-catalog.mjs merge --looks looks --topics topics.json --out engine/data/owner-library-catalog.json
+      - name: Category tree (bridge / collapse, dam / standing ...)
+        run: mkdir -p sheet && node scripts/library-categories.mjs --sheet sheet
       - uses: actions/upload-artifact@v4
-        with: { name: catalog, path: engine/data/owner-library-catalog.json }
+        with:
+          name: catalog
+          path: |
+            engine/data/owner-library-catalog.json
+            engine/data/owner-library-categories.json
+            sheet/
       - name: Keep the catalog on this branch
         if: github.ref_type == 'branch' && startsWith(github.ref_name, 'claude/')
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/data/owner-library-catalog.json
+          git add engine/data/owner-library-catalog.json engine/data/owner-library-categories.json engine/data/owner-library-index.json engine/data/owner-library-index.bin
           git commit -m "Library catalog: every Drive file looked at (run ${{ github.run_id }})" && git push origin HEAD:${{ github.ref_name }} || echo "nothing to keep"
+
+  # The bigger eyes on the files films pick or nearly pick (31 Dec 2026). Resumable: the merge keeps what the shards finished, and a
+  # second run skips every file the catalog already has in this model's words. Read only on Drive, no key, no cost.
+  recaption:
+    if: inputs.recaption == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Start the bigger eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg
+          bash scripts/own-models.sh start detail
+      - name: Describe again
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          [ -n "${ZUPONA_RECAPTION_URL:-}" ] || { echo "::error::the bigger eyes did not start"; exit 1; }
+          timeout 19800 node scripts/library-catalog.mjs recaption --work work --ids "$IDS" \
+            --model "$ZUPONA_RECAPTION_MODEL" --shard ${{ matrix.shard }} --of 12 --limit ${{ inputs.limit || '0' }} || echo "::warning::stopped; what was described is kept"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recaption-${{ matrix.shard }}
+          path: work/out.json
+          if-no-files-found: warn
+
+  recaption-merge:
+    needs: recaption
+    if: ${{ always() && inputs.recaption == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "recaption-*", path: looks }
+      - name: New words into the catalog, the old ones kept beside them; the category tree again
+        if: inputs.ids != 'engine/data/library-recaption-compare.json'
+        run: |
+          node scripts/library-catalog.mjs merge-recaption --looks looks --out engine/data/owner-library-catalog.json
+          node scripts/library-categories.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-recaptioned
+          path: |
+            engine/data/owner-library-catalog.json
+            engine/data/owner-library-categories.json
+      - name: Keep it on this branch
+        if: github.ref_type == 'branch' && startsWith(github.ref_name, 'claude/') && inputs.ids != 'engine/data/library-recaption-compare.json'
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/data/owner-library-catalog.json engine/data/owner-library-categories.json
+          git commit -m "Library catalog: better words for the files films pick (run ${{ github.run_id }})" || { echo "nothing new"; exit 0; }
+          for try in 1 2 3; do git pull --no-rebase --no-edit origin "${{ github.ref_name }}" && git push origin HEAD:${{ github.ref_name }} && exit 0; sleep 20; done
+          echo "::warning::not pushed; the catalog is in this run's artifact"
+
+  # Blind pairs: on a film already made, the library answers its lines with the code of this branch, and each pick is laid beside the
+  # picture the film showed, sides shuffled (docs/missions/pictures10/tools/library-pairs.mjs). The key is read after judging.
+  proof:
+    if: ${{ inputs.proof != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions: { contents: read, actions: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        film: ${{ fromJson(inputs.proof || '[]') }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN: ${{ matrix.film.run }}
+      TOPIC: ${{ matrix.film.topic }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: asset-rank-v
+      - name: Install ffmpeg, OpenCLIP; start our own eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          bash scripts/own-models.sh start eyes
+      - name: The film's saved plan and timeline
+        run: |
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          M=$(find film -name media-C1.json | head -1); T=$(find film -name film.timeline.json | head -1)
+          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or film.timeline.json"; exit 1; }
+          echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
+      - name: The library answers the film's lines
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
+          mkdir -p out
+          # A change under test, not yet in the branch's code: tried here without touching what films run.
+          for P in docs/missions/pictures10/proof/*.patch; do [ -f "$P" ] && git apply "$P" && echo "trying $P"; done
+          cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
+          node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee out/replay.log | tail -8
+          cp w/topic-bank-ai.json out/picks.json 2>/dev/null || echo "[]" > out/picks.json
+          cp "$TIMELINE" out/film.timeline.json
+          node docs/missions/pictures10/tools/library-pairs.mjs w "$TIMELINE" out/pairs 12 | tee -a out/replay.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-${{ matrix.film.run }}
+          path: |
+            out/pairs*.jpg
+            out/pairs.key.json
+            out/picks.json
+            out/replay.log
+            out/film.timeline.json

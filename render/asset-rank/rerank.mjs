@@ -17,8 +17,10 @@
  * Without Python or the model the old picks stay and the reason is printed: the film never stops here.
  */
 import { offItsLine } from "../../engine/src/after-event.mjs";
+import { offItsTime, storyTimes } from "../../engine/src/story-time.mjs";
+import { scriptOfRun } from "../story-time.mjs";
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -32,7 +34,7 @@ import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../..
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
-import { BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
+import { BANK_ALL, BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
 import { eventBeforeItsTime, strangerRecord } from "../../engine/src/topic-lock.mjs";
 import { centredScores } from "../../engine/src/bank-lines.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
@@ -49,6 +51,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
+import { borrowedFits } from "../../engine/src/bank-lines.mjs";
 import { elsewhereFits, elsewhereOf, otherOfTopic, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
@@ -61,11 +64,12 @@ import { earlySearch } from "./early-search.mjs";
 import { harvestIds, harvestLine, harvestsDone, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, drawnRecord, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { isReplacement, ownNames, replacedStory } from "../../engine/src/replaced-thing.mjs";
 import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
 
-/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string }} World */
+/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string, ownRecord?: (c: any) => boolean }} World */
 /** @typedef {{ start: number, end: number, words?: string, place?: string, era?: string, people?: string, visual?: string }} Beat */
 
 /** Where a country sits, so "a photo taken somewhere else" can be named. */
@@ -951,7 +955,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < minWidthFor(c, c.mediaType === "video" ? "video" : "image")) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
@@ -961,7 +965,9 @@ export function refusal(c, score, world = {}) {
   if (score.watermark > WATERMARK_LIMIT) return "watermark";
   // OpenCLIP sees another world's money, place or people (or a cartoon, a green screen) more than the line:
   // refused outright, so no critic's yes on the tags can bring it back (film 993f09ea: dollars for rupees).
-  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT) return "off-world";
+  // Except the event's own record against a guess about the place or the background: the official report's photographs of the
+  // broken coal dam were refused as "the Arabian desert", "China or Japan" and "an abstract background" (1 Jan 2027).
+  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT && !(world.ownRecord?.(c) && /^(place:|generic \(an abstract)/.test(/** @type {any} */ (score).offWhy ?? ""))) return "off-world";
   return "";
 }
 
@@ -1353,12 +1359,25 @@ export function previewOrder(lists) {
   return out;
 }
 
+/** The note a run keeps when its pictures were never ranked; the scorecard and the release gate read it. */
+const NOT_RANKED = "rank-failed.json";
+/**
+ * The ranking stopped: the film may go on with the plan's picks, but never as if nothing happened (1 Jan 2027: five films were made
+ * and scored without ranking, and only one line deep in a log said so). @param {string} dir @param {any} e @param {(s: string) => void} [log]
+ */
+export async function rankFailed(dir, e, log = console.log) {
+  const why = String(e?.message ?? e).slice(0, 700);
+  log(`::error::THE PICTURES WERE NOT RANKED (${why.replace(/\s+/g, " ")}); the plan's picks stay and this film cannot be Ready.`);
+  await writeFile(join(dir, NOT_RANKED), JSON.stringify({ why }, null, 1)).catch(() => {});
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\n**The pictures of this film were NOT ranked:** ${why}\n`).catch(() => {});
+}
+
 /**
  * The whole pass over one run folder. With the final shot plan (shots.json) and the words (words.json),
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
+ * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, bankAll?: any, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
  */
 /** The picture step's time kept back from the look, for the drawings and the steps after the ranking (bank lines 11 min,
  * moments 15 min). */
@@ -1367,6 +1386,7 @@ const DRAW_RESERVE_MS = 15 * 60_000;
 const DRAW_STOP_MS = 8 * 60_000;
 
 export async function rerankRun(o) {
+  if (!o.searchOnly) await rm(join(o.run, NOT_RANKED), { force: true });
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
   // o.shard is "i/N" (1-based i). When set, only shots whose index (in media.shots order) falls in this
   // shard are processed; the rest keep their plan picks. Results are merged by the caller.
@@ -1381,7 +1401,8 @@ export async function rerankRun(o) {
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
   let filmTopic = String(o.topic ?? beatsFile.topic ?? "");
   /** @type {World} */
-  const world = beatsFile.world ?? {};
+  // ownRecord: the event's own picture by its record (see refusal). filmTopic is set below, before any picture is judged.
+  const world = { ...(beatsFile.world ?? {}), ownRecord: (/** @type {any} */ c) => !c.borrowed && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) };
   /** @type {Beat[]} */
   const beats = beatsFile.beats ?? [];
   const understanding = await readJsonOr(join(o.run, "understanding.json"), {});
@@ -1413,9 +1434,11 @@ export async function rerankRun(o) {
   // The topic's own bank (hundreds of checked, on-subject pictures) goes first. It was left out here (`bank: false`),
   // so Deepwater run 47291657798 ranked 1,621 candidates with 0 from the bank's 400 and used 63 pictures for 264 shots.
   // The film's topic picks the bank when a shot's search does not name the event (engine/src/topic-banks.mjs filmText).
+  /** @type {any} */
+  let wholeBank = o.bankAll ?? null;
   if (!o.sources && String(env.ZUPONA_BANK ?? "on").toLowerCase() !== "off") {
     const bank = mediaProviders({ bank: { filmText: String(o.topic ?? beatsFile.topic ?? "") }, archives: false, fetch: get }).find((p) => p.id === "topic-bank");
-    if (bank) archives.unshift(bank);
+    if (bank) { archives.unshift(bank); wholeBank = bank; }
   }
   // More free sources, the ones the plan step already knows (Library of Congress, the Met, the Art Institute, Smithsonian with its key, DVIDS / Europeana / NARA with theirs):
   // a film of a hundred shots needs more distinct pictures than three archives hold (film dee52fd7 named 19). Openverse stays out (20 requests a minute would stall the pass).
@@ -1555,6 +1578,10 @@ export async function rerankRun(o) {
     try { await writeFile(join(o.run, "sound-targets.json"), JSON.stringify(soundTarget, null, 1)); } catch { /* a record, never a stoppage */ }
   }
   const shots = media.shots.filter((/** @type {any} */ s) => s.status !== "no-query" || s.queries?.length);
+  // A bridge that fell is not photographed afterwards: its later pictures are its replacement (engine/src/replaced-thing.mjs).
+  const replaced = replacedStory(media.shots.map((/** @type {any} */ s) => ({ text: String(s.heard || s.sentence || ""), start: Number(s.start) })));
+  const replacedNames = ownNames(filmTopic);
+  if (replaced) log(`The thing of ${replaced.year} was built again: its later pictures only ${replaced.nowFrom < Infinity ? `from ${Math.round(replaced.nowFrom)} s on, where the voice speaks of today` : "never, the voice does not speak of today"}.`);
   // P2: shard — keep only this shard's shots. The rest are left with their plan picks (not re-ranked).
   if (shard) {
     const m = /^(\d+)\/(\d+)$/.exec(shard);
@@ -1694,9 +1721,11 @@ export async function rerankRun(o) {
   const namesake = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic));
   const namesakeTopic = Boolean(namesake?.mustSay?.length);
   /** The film's own structure by the names its bank gives it: a record that says one is never a stranger. @type {string[]} */
-  const ownNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
+  const homeNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
   // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
   const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
+  // Where the story turns: no picture from after it stands before it (engine/src/story-time.mjs).
+  const times = storyTimes(shots.map((/** @type {any} */ x) => ({ start: Number(x.start), end: Number(x.end), text: String(x.sentence || x.heard || "") })).filter((/** @type {any} */ c, /** @type {number} */ i, /** @type {any[]} */ a) => c.text && c.text !== a[i - 1]?.text), scriptOfRun(env));
   /**
    * What a record's own words refuse under this shot's line, before or after the download: the same answer both times.
    * @param {any} c @param {any} s the shot @returns {string}
@@ -1705,7 +1734,7 @@ export async function rerankRun(o) {
     const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
     const stock = STOCK_SOURCES.includes(String(c.source));
     const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
-    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, ownNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || offItsTime(c, line, Number(s.start), times) || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, homeNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
   };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
@@ -1737,16 +1766,28 @@ export async function rerankRun(o) {
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
   const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
   const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, off: offForShot(off, [s.heard, s.sentence, s.query, ...(s.queries ?? [])].filter(Boolean).join(" ")), pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
+  // Every still of the film's own bank, beside the searched ones. A search names at most a few of a bank's pictures and the
+  // cap keeps 40 a shot, so Deepwater run 53017194281 showed 281 pictures over 396 shots, 115 of them "a second use", while
+  // 424 real photographs of its bank were never on screen. Each still passes every gate below like any other candidate.
+  /** @type {any[]} */
+  let bankStills = [];
+  if (wholeBank && String(env.ZUPONA_BANK_ALL ?? "on").toLowerCase() !== "off") {
+    const all = await fetchShotMedia({ shotId: "bank-all", query: BANK_ALL, kind: "image" }, { providers: [wholeBank], limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 60_000 }).then((r) => r.candidates).catch(() => []);
+    const placed = all.filter((/** @type {any} */ c) => c?.id && c.previewUrl && !wrongPlace({ title: c.title, caption: c.caption, description: c.description, tags: c.tags, sourcePageUrl: c.sourcePageUrl }, filmTopic).wrong);
+    bankStills = refuseKnownBad(memory, placed).kept;
+    log(`Bank: ${bankStills.length} still(s) of the film's own bank offered to every line.`);
+  }
+
   // Exact text matches remain diagnostic. Even those thumbnails need a relevance measurement.
   /** @type {Map<any, { pick: any, tags: number, shortlist: any[] }>} */
   const textPicks = new Map();
   if (String(env.ZUPONA_TEXT_DECISIVE ?? "on").toLowerCase() !== "off") {
     for (const s of shots) { const d = decisiveByText(candidatesOf.get(s) ?? [], s, world); if (d) textPicks.set(s, d); }
   }
-  const images = previewOrder([...candidatesOf.values()]);
+  const images = previewOrder([...candidatesOf.values(), bankStills]);
   // The whole sentence of every shot, and what each candidate's own title and caption say (lineFit).
   const lineRow = new Map(shots.map((/** @type {any} */ s) => [s, String(s.sentence || s.heard || "").slice(0, 300)]).filter(([, t]) => t).map(([s, t]) => [s, row(t)]));
-  const toldOf = [...new Map([...candidatesOf.values()].flat().map((/** @type {any} */ c) => [c.id, c])).values()];
+  const toldOf = [...new Map([...candidatesOf.values(), bankStills].flat().map((/** @type {any} */ c) => [c.id, c])).values()];
   const lineWeight = env.ZUPONA_LINE_FIT === undefined || env.ZUPONA_LINE_FIT === "" ? LINE_FIT : Math.max(0, Number(env.ZUPONA_LINE_FIT) || 0);
 
   const python = o.python ?? env.ZUPONA_RANK_PYTHON ?? env.ZUPONA_PYTHON ?? "python3";
@@ -1787,7 +1828,11 @@ export async function rerankRun(o) {
   // candidates before the eyes and critic, never their verdicts or scores.
   /** @param {any} c @param {any} pick */
   const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
-  const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
+  const filmPool = [...new Map([...bankStills, ...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
+  // A bank still no search asked for is there for variety only: never a picture of the days after (a protest, a clean-up)
+  // under a line about something else, not even as a near choice (replay of run 53017194281).
+  const searchedIds = new Set([...candidatesOf.values()].flat().map((c) => c.id));
+  const bankOnly = new Set(bankStills.filter((c) => !searchedIds.has(c.id)).map((c) => c.id));
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
@@ -1810,7 +1855,9 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
+      if (c.borrowed && !borrowedFits(c.borrowed, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
+      if (bankOnly.has(c.id) && offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
@@ -2476,6 +2523,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
   rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: withOwnBrain(groq ? groqModel({ apiKey: groq }) : null, ownBrainFromEnv(process.env, { log: (line) => console.log(`- ${line}`) })), look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
-    console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
+    return rankFailed(a.run, e);
   });
 }

@@ -139,7 +139,7 @@ export function topicPlacesFor(typed, lock = null) {
  * "Sugar City", both under 1,000 people) and a same-named town there beats a bigger one elsewhere (Salem, Idaho, not Salem,
  * Oregon). A structure ("Teton Dam", "Jackson Lake") gets Wikipedia's coordinate when it lies within STORY_KM of the region.
  * With no region, only a big place counts, as before.
- * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[], log?: (line: string) => void }} [o]
+ * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[], anchor?: { lat: number, lon: number } | null, region?: string, log?: (line: string) => void }} [o] anchor: the event's own spot, region: its state or province, when known
  * @returns {Promise<{ name: string, label: string, lat: number, lon: number, source: string, context?: string }[]>}
  */
 export async function mapPointsFor(names, o = {}) {
@@ -168,7 +168,7 @@ export async function mapPointsFor(names, o = {}) {
   };
   // The story's region: the first-level regions named, then the topic's own spot.
   /** @type {{ lat: number, lon: number, admin1: string }[]} */
-  const anchors = [];
+  const anchors = o.anchor && Number.isFinite(Number(o.anchor.lat)) && Number.isFinite(Number(o.anchor.lon)) ? [{ lat: Number(o.anchor.lat), lon: Number(o.anchor.lon), admin1: "" }] : [];
   for (const name of list) {
     const region = (await hitsOf(name)).find((h) => /^ADM1/.test(String(h.feature_code ?? "")));
     if (region) anchors.push({ lat: region.latitude, lon: region.longitude, admin1: String(region.name) });
@@ -177,19 +177,22 @@ export async function mapPointsFor(names, o = {}) {
     const spot = await spotOf(String(name));
     if (spot) anchors.push({ lat: spot.lat, lon: spot.lon, admin1: "" });
   }
-  const regions = new Set(anchors.map((a) => a.admin1.toLowerCase()).filter(Boolean));
+  // The story's own state settles a name with no other anchor: "Man", West Virginia, was drawn as Man, Ivory Coast (run 53099089402).
+  const regions = new Set([...anchors.map((a) => a.admin1), o.region ?? ""].map((r) => r.toLowerCase()).filter(Boolean));
   const near = (/** @type {{ lat: number, lon: number }} */ p) => anchors.some((a) => km(a, p) <= STORY_KM);
   /** @type {{ name: string, label: string, lat: number, lon: number, source: string, context?: string }[]} */
   const out = [];
   for (const name of list) {
     if (out.length >= max) break;
+    // With the spot itself known, the loose words of the lock ("island", "west") are no places of their own.
+    if ((o.anchor || o.region) && /^[a-z]/.test(name)) continue;
     const hits = await hitsOf(name);
     // Local: in a region the story names, or within STORY_KM of its anchors (Open-Meteo has no US states, so the topic's
     // own spot is often the only anchor: Rexburg and Wilford are 25 km from the Teton Dam).
     const local = hits.filter((h) => regions.has(String(h.admin1 ?? "").toLowerCase()) || (/^ADM1/.test(String(h.feature_code ?? "")) && regions.has(String(h.name).toLowerCase())) || (anchors.length > 0 && near({ lat: h.latitude, lon: h.longitude })));
     // Far from a story that has a region, only a country or a first-level region still counts: "Salem" in an Idaho film is
     // never Salem, Tamil Nadu (Teton run 0578 drew that).
-    const big = [...hits].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0)).find((h) => mappable(toPoint(h, name)) && (!anchors.length || /^(PCL|ADM1)/.test(String(h.feature_code ?? ""))));
+    const big = [...hits].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0)).find((h) => mappable(toPoint(h, name)) && (!(anchors.length || regions.size) || /^(PCL|ADM1)/.test(String(h.feature_code ?? ""))));
     // A same-named place inside the story's region wins; then a big place anywhere; then the structure's own spot near the story.
     let point = local.length ? toPoint([...local].sort((a, b) => Number(b.population ?? 0) - Number(a.population ?? 0))[0], name) : big ? toPoint(big, name) : null;
     // A structure's own page has its exact spot; the geocoder's namesakes ("Jackson Lake Dam", 10 of them in Arkansas) do not.

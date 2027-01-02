@@ -18,7 +18,9 @@ function fakeBucket() {
     async list(/** @type {any} */ o) {
       const set = new Set();
       for (const k of files.keys()) if (k.startsWith(o.prefix)) { const rest = k.slice(o.prefix.length); const i = rest.indexOf("/"); if (i >= 0) set.add(o.prefix + rest.slice(0, i + 1)); }
-      return { objects: [], delimitedPrefixes: [...set] };
+      // As in R2, objects carry their upload time (here: always newer than any kept copy).
+      const objects = o.delimiter ? [] : [...files.keys()].filter((k) => k.startsWith(o.prefix)).map((key) => ({ key, uploaded: new Date(8.64e15) }));
+      return { objects, delimitedPrefixes: o.delimiter ? [...set] : [] };
     },
     async createMultipartUpload(/** @type {string} */ key) { const uploadId = `u${uploads.size + 1}`; uploads.set(uploadId, { key, parts: new Map() }); return { key, uploadId }; },
     resumeMultipartUpload(/** @type {string} */ key, /** @type {string} */ uploadId) {
@@ -263,6 +265,10 @@ test("a slug or file-name topic becomes the event's name (the Champlain film hea
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "07-champlain-towers-surfside.mp3", bytes: 5e6 })).value.topic, "Champlain Towers Surfside");
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "07-champlain-towers-surfside" })).value.topic, "Champlain Towers Surfside");
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "Hyatt Regency walkway collapse, Kansas City, 1981" })).value.topic, "Hyatt Regency walkway collapse, Kansas City, 1981");
+
+  // The St. Francis film (31 Dec 2026): a copy of a voice file, with the studio's own tags in its name.
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "zupona-f1-st-francis-dam-1928-full (2).mp3", bytes: 5e6 })).value.topic, "St. Francis Dam, 1928");
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "zupona_f1_st_francis_dam_1928_full (2).mp3", bytes: 5e6 })).value.topic, "St. Francis Dam, 1928");
 });
 
 test("no topic typed: the file name is the topic, unless it is a generic name", () => {
@@ -363,7 +369,7 @@ test("a stopped film starts again from the saved recording; a film can be delete
   // Delete removes the recording and the record.
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`)).status, 401);
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`, { headers: OWNER })).status, 200);
-  assert.equal(env.FILMS.files.size, 0);
+  assert.deepEqual([...env.FILMS.files.keys()], [`voice-index/changed/${ID}`], "nothing of the film is left, only the mark that its record changed");
   assert.equal((await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER })).status, 404);
 });
 
@@ -978,4 +984,28 @@ test("a self-test of voice-film.yml on main gets its own TEST record and a runne
   assert.equal(film.status, "running");
   // No recording was uploaded: a retry is refused, so the film doctor's cron never loops on it.
   assert.equal((await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, now: () => now })).status, 409);
+});
+
+test("Short delivery metadata validates stored files and never exposes raw paths or tickets", async()=>{
+  const {cleanDelivery}=await import("./voice-api.mjs");
+  const d=cleanDelivery({shortDetails:[{id:"short-2",state:"delivered",kit:{title:"/workspace/private",description:"?ticket=secret"}},{id:"short-1",state:"delivered"}]},{"short-2.mp4":100});
+  assert.deepEqual(d.shortDetails.map(s=>s.state),["file-missing","delivered","not-made"]);
+  assert.equal(d.shortDetails[1].quality.ready,false);
+  assert.doesNotMatch(JSON.stringify(d.shortDetails),/workspace|ticket/);
+});
+
+test("a held film is saved, not started, and starts once when asked", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(3);
+  let starts = 0;
+  const gh = async () => { starts += 1; return new Response(null, { status: 204 }); };
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "held.mp3", bytes: audio.byteLength } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  const held = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data], hold: true }, fetch: gh });
+  assert.equal(held.data.status, "uploaded");
+  assert.equal(starts, 0);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { fetch: gh })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { headers: OWNER, fetch: gh })).status, 202);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { headers: OWNER, fetch: gh })).status, 409);
+  assert.equal(starts, 1);
 });

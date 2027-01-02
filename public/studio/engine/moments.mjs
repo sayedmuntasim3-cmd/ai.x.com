@@ -126,6 +126,21 @@ export function momentPrompts(noun, disaster) {
   return { yes, no, where, ground };
 }
 
+/** What the break looks like close by, per kind of thing (render/moments/point.py). */
+const BREAKS = Object.freeze(/** @type {[RegExp, string[]][]} */ ([
+  [/dam|levee|spillway|dike/, ["water pouring through a gap in a broken dam", "a breach torn in a dam wall", "a broken concrete spillway", "a washed-out hole in an embankment"]],
+  [/walkway|skywalk/, ["a fallen walkway", "a collapsed walkway on a hotel lobby floor", "a broken steel beam and rod"]],
+  [/tower|building|hotel|condo|skyscraper|stadium|roof|mall|structure/, ["the torn open side of a collapsed building with exposed floors", "the edge where a building broke off", "a collapsed roof"]],
+  [/bridge|viaduct|overpass/, ["the broken end of a bridge deck", "a bridge span fallen into the water", "a snapped steel truss"]],
+  [/rig|platform|refinery|plant|reactor|shuttle|rocket|tank|ship|vessel/, ["flames and black smoke", "an explosion", "a torn steel hull"]],
+  [/train|rail/, ["a derailed train car", "a wrecked locomotive"]],
+]));
+/** What to look for, and what not, when the place of the break is wanted. Pure. @param {string} noun @returns {{ where: string[], ground: string[] }} */
+export function breakPrompts(noun) {
+  const n = String(noun ?? "").toLowerCase();
+  return { where: BREAKS.find(([is]) => is.test(n))?.[1] ?? [`the broken part of a ${n || "structure"}`], ground: ["an intact wall", "an undamaged building", "the sky", "trees and grass", "calm water", "a hillside", "bare ground", "a road", "people", "darkness", "a pile of small debris"] };
+}
+
 /** @param {string} x */
 const decoded = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
 /** @param {string} x */
@@ -157,6 +172,9 @@ export function onRecord(record, topic, seed) {
   return noun.some((w) => re(w).test(text)) || (text.match(DISASTER) ?? []).length > 0;
 }
 
+/** A record about what surrounds the event, not the event happening. */
+const AROUND_THE_EVENT = /\b(?:press briefing|press conference|take your questions|satellite|MODIS|skimm(?:er|ing)|clean[- ]?up|spill response|memorial|anniversary)\b/i;
+
 /**
  * Every picture and film of the event the run already found (its search answers and the topic's bank): each file once,
  * only what its own record names, never something made. Pure.
@@ -181,9 +199,12 @@ export function momentSources(found, o) {
   }
   const all = [...byUrl.values()];
   const role = (/** @type {any} */ p) => ({ event: 0, detail: 1, place: 2 })[pictureRole({ title: p.title }, o.topic).role];
+  // 24 Dec 2026 (PR #697), Deepwater: a press briefing and a satellite view took two of the three films the eyes look
+  // through, and the rig's own burning footage was never sampled. Talk, orbit views and clean-up go last.
+  const around = (/** @type {any} */ p) => (isDisaster(o.topic) && AROUND_THE_EVENT.test(String(p.title ?? "")) ? 1 : 0);
   return {
     stills: all.filter((p) => p.kind === "image").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.stills ?? 80),
-    films: all.filter((p) => p.kind === "video").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
+    films: all.filter((p) => p.kind === "video").sort((a, b) => around(a) - around(b) || role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
   };
 }
 

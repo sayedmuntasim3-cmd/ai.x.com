@@ -9,7 +9,7 @@ import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { datedRecord, libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
+import { SHOWS_SURE, WRONG_UNDER, namedKind, datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, verifyFloor, verifyPick, verifyQuestions, withoutRecords, shortTitle } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -216,4 +216,118 @@ test("era: a film set before 1950 refuses modern machines and keeps its dated or
   const run = (topic) => upgradeLines([{ id: "x", start: 0, end: 3, line: "Warnings had to travel along the railway line.", vector: v, pick: { kind: "image", mediaUrl: "https://upload.example/a.jpg", title: "A signal post" } }], rows, { compare, max: 5, topic });
   assert.equal((await run("Railway signal failures 1889")).list.length, 0);
   assert.equal((await run("Railway signal failures 2010")).list.length, 1);
+});
+
+test("category: a file that shows a collapse never goes under a calm line; another structure never under this one (owner-category)", async () => {
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A concrete dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : "Yes, a dam");
+  const broken = file("x", 1, { domain: "dam", state: "collapse", category: "dam/collapse" }), whole = file("y", 1, { domain: "dam", state: "standing", category: "dam/standing" });
+  const calm = await pickForLines([line("S1", 1, 0, "Water runs down the face of a dam.")], [broken, whole], { look, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(calm.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["y"], "the collapsed dam is not shown before the line speaks of harm");
+  const tower = file("z", 1, { domain: "building", state: "standing", category: "building/standing" });
+  const none = await pickForLines([line("S1", 1, 0, "Water runs down the face of a dam.")], [tower], { look, max: 5, topic: "Teton Dam failure" });
+  assert.equal(none.list.length, 0, "a building file never stands under a dam line");
+});
+
+test("upgrade: a line about the film's own structure keeps a real picture titled with it, also by its short name or initials", () => {
+  const t = "Francis Scott Key Bridge collapse in Baltimore 2024";
+  assert.equal(titleNamesTopic("FSK-Collapse-102", t), true);
+  assert.equal(titleNamesTopic("Precision Cutting at the Key Bridge - 53720936271", t), true);
+  assert.equal(titleNamesTopic("Global Combat Support System-Marine Corps DVIDS74425", t), false);
+  assert.equal(titleNamesTopic("Teton Dam embankment leak", "Teton Dam failure in Idaho"), true);
+  assert.equal(titleNamesTopic("A dam in Utah", "Teton Dam failure in Idaho"), false);
+});
+
+test("a library shot's record is the first sentence of its description, not the whole of it", () => {
+  assert.equal(shortTitle("A dam has broken. Men watch. A road runs by."), "A dam has broken.");
+  assert.equal(shortTitle("The main structure is a pump."), "A pump.");
+});
+
+test("upgrade: a generic stock clip gives way to a library clip, never to a still; archive footage stays", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const row = { id: "reel1", ai: true, video: true, vector: v, thing: dam, caption: "A tall concrete dam with water flowing over its spillway.", grade: 8.5, phash: "0" };
+  const compare = async (l, a) => (a.includes("drive.google") ? "first" : "second");
+  const stock = { source: "pixabay", kind: "video", title: "salt, lake, drone", mediaUrl: "https://cdn.pixabay.com/video/1_large.mp4", previewUrl: "https://cdn.pixabay.com/video/1_tiny.jpg", sourcePageUrl: "https://pixabay.com/videos/id-1/", durationSeconds: 12 };
+  const run = (rows, pick) => upgradeLines([{ id: "x", start: 0, end: 3, line: "The dam held back the reservoir.", vector: v, pick }], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  const won = await run([row], stock);
+  assert.equal(won.list.length, 1);
+  assert.equal(won.list[0].replaces, stock.mediaUrl);
+  assert.equal(won.list[0].still, false);
+  assert.equal((await run([{ ...row, video: false }], stock)).list.length, 0, "a still never takes a moving picture's place");
+  assert.equal((await run([row], { ...stock, source: "wikimedia", mediaUrl: "https://upload.example/a.webm", sourcePageUrl: "https://commons.example/a" })).list.length, 0);
+});
+
+test("the picture judge has the last word on a library pick: a 2B yes it refuses gives way to the next file, or to none", async () => {
+  const rows = [file("a", 1), file("b", 1)];
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A concrete dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : yes("a wet dam"));
+  /** @type {string[]} */ const judged = [];
+  const verify = async (/** @type {string} */ _line, /** @type {string} */ url) => { judged.push(url); return url.includes("id=a&") ? { ok: false, shows: 0.4, wrong: 0.1 } : { ok: true, shows: 0.93, wrong: 0.04 }; };
+  const one = await pickForLines([line("S1", 1, 0)], rows, { look, verify, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(one.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "a, refused by the judge, gives way to b");
+  assert.deepEqual(one.list[0].judged, { shows: 0.93, wrong: 0.04 }, "the judge's shares go with the pick, for the proof");
+  assert.deepEqual([one.stats.judged, one.stats.judgeRefused], [2, 1]);
+  const none = await pickForLines([line("S1", 1, 0)], rows, { look, verify: async () => ({ ok: false, shows: null, wrong: null }), max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual([none.list.length, none.stats.none], [0, 1], "nothing the judge accepts, no library picture");
+});
+
+test("the judge's two questions carry the film and the line; the floors ask a sure yes and a sure no", async () => {
+  const q = verifyQuestions('The "dam" failed at 11:57.', "Teton Dam failure");
+  assert.match(q.shows, /documentary about Teton Dam failure says: "The 'dam' failed at 11:57\."/);
+  assert.match(q.wrong, /different time in history/);
+  assert.ok(SHOWS_SURE >= 0.8 && WRONG_UNDER <= 0.2);
+  /** @param {number} y */
+  const answer = (y) => ({ ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(y) }, { token: "No", logprob: Math.log(1 - y) }] }] } }] }) });
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+  /** @param {number[]} ys */
+  const server = (ys) => { let i = 0; return /** @type {any} */ (async () => answer(ys[i++])); };
+  const keep = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.9, 0.05]));
+  assert.deepEqual([keep.ok, Math.round(Number(keep.shows) * 100), Math.round(Number(keep.wrong) * 100)], [true, 90, 5]);
+  assert.equal((await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.9, 0.4]))).ok, false, "a likely contradiction refuses");
+  const weak = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.6, 0.01]));
+  assert.deepEqual([weak.ok, weak.wrong], [false, null], "a weak yes is refused without the second question");
+  process.env.ZUPONA_LIBRARY_VERIFY = "measure";
+  try {
+    assert.deepEqual(verifyFloor(), { shows: 0, wrong: 1, kind: 0 });
+    const m = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.3, 0.7]));
+    assert.deepEqual([m.ok, m.wrong !== null], [true, true], "the proof's measure run keeps every pick and records both shares");
+  } finally { delete process.env.ZUPONA_LIBRARY_VERIFY; }
+});
+
+test("a description that names a real place of another story stays out of the film (the Golden Gate under a Sunshine Skyway line)", async () => {
+  const { otherPlaces } = await import("./library-lines.mjs");
+  assert.deepEqual(otherPlaces("The Golden Gate Bridge stands tall over the toll plaza.", "Sunshine Skyway Bridge collapse 1980").length > 0, true);
+  assert.deepEqual(otherPlaces("The Tacoma Narrows Bridge twists in the wind.", "Tacoma Narrows Bridge collapse 1940"), [], "the film's own bridge");
+  assert.deepEqual(otherPlaces("A Mega Highway sign over a bridge.", "Sunshine Skyway"), [], "no real name, nothing to refuse");
+  assert.deepEqual(otherPlaces("The Lions Gate Bridge at night.", "Sunshine Skyway", ["It was built like the Lions Gate in Vancouver."]), [], "named by the film's words");
+  assert.deepEqual(otherPlaces("New York City skyline at dusk.", "Hyatt Regency walkway collapse", ["It happened in Kansas City."]), ["New York City"]);
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : yes("a wet dam"));
+  const rows = [file("a", 1, { caption: "The Hoover Dam holds back a lake." }), file("b", 1, { caption: "An earth dam with water on its face." })];
+  const r = await pickForLines([line("S1", 1, 0)], rows, { look, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(r.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "the Hoover Dam is not the Teton Dam");
+});
+
+test("the judge learns from the sentence before the kind of structure the words name (a gravity dam is not a spillway)", async () => {
+  assert.equal(namedKind("Because its base is wide, a gravity dam works the same way."), "a gravity dam");
+  assert.equal(namedKind("It is a cantilever, and it works by"), "");
+  assert.equal(namedKind("The old span was a cantilever bridge."), "a cantilever bridge");
+  assert.equal(namedKind("Earth dams fail from inside."), "an earth dam");
+  const q = verifyQuestions("Push on it from the side, and it takes a lot of force to tip it over.", "St. Francis Dam", "A gravity dam holds water by its weight.");
+  assert.doesNotMatch(q.shows, /Just before/, "the sentence before names the kind only; in the question it made the judge say yes too easily");
+  assert.match(String(q.kind), /clearly show a gravity dam\?/);
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+  /** @param {number[]} ys */
+  const server = (ys) => { let i = 0; return /** @type {any} */ (async () => ({ ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(ys[i]) }, { token: "No", logprob: Math.log(1 - ys[i++]) }] }] } }] }) })); };
+  const spill = await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.86, 0.02, 0.83]), "A gravity dam holds water by its weight.");
+  assert.deepEqual([spill.ok, Math.round(Number(spill.kind) * 100)], [false, 83], "a dam, not surely the kind said: refused");
+  assert.equal((await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.9, 0.05, 0.92]), "A gravity dam holds water by its weight.")).ok, true);
+});
+
+test("a description about one part of a structure answers only a line about that part", async () => {
+  const { partNotSaid } = await import("./library-lines.mjs");
+  assert.equal(partNotSaid("The concrete spillway is intact and functional, releasing water down its chute.", "Because of its weight, a gravity dam works the same way."), true);
+  assert.equal(partNotSaid("The concrete stepped weir is intact and flowing steadily.", "Push on it from the side."), true);
+  assert.equal(partNotSaid("The concrete spillway is cracked.", "The spillway floor cracked open."), false);
+  assert.equal(partNotSaid("The dam is standing tall, water cascades down several spillway gates.", "A gravity dam works the same way."), false, "the dam is the subject");
+  assert.equal(partNotSaid("The concrete spillway is intact and functional.", "A safe dam needs a way to let water out."), false, "letting water out is what a spillway does");
+  assert.equal(partNotSaid("The Lions Gate Bridge stands tall over the water.", "Bridges must be checked."), false, "a name is not a part");
 });

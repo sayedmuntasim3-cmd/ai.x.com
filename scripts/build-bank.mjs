@@ -19,15 +19,16 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, GENERAL_SEED, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { largestOfEach, mountBox, pixels, samePairs } from "./same-picture.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
@@ -40,6 +41,7 @@ import {
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
 import { LEFT_VIEW, cardKind, greyGrid, pageGrid, printedPage } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
+import { BEFORE_MIN, GENERAL_MIN, phaseSearches, knownBefore, generalBefore, phaseCounts } from "./bank-phase.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
@@ -50,7 +52,7 @@ const run = promisify(execFile);
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true, grow: true, most: 0 };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true, grow: true, most: 0, saveEveryMs: 30_000, sent: new Set(), replaced: new Set(), stopNow: null };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -64,6 +66,7 @@ function args(argv) {
     else if (a === "--per-source") o.perSource = Number(argv[++i]);
     else if (a === "--source") o.source = argv[++i] ?? "";
     else if (a === "--concurrency") o.concurrency = Number(argv[++i]);
+    else if (a === "--save-every") o.saveEveryMs = Number(argv[++i]) * 1000;
     else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
@@ -584,8 +587,11 @@ export async function harvestNara(topic, o, stats) {
  * @param {any} topic @param {any} o @param {any} stats
  */
 export async function harvestDvids(topic, o, stats) {
-  const key = process.env.DVIDS_API_KEY;
+  // Trimmed: a stored secret with a line end is answered "API key is not in a valid format", as a wrong key is.
+  const key = String(process.env.DVIDS_API_KEY ?? "").trim();
   if (!key) { stats.errors.push("dvids: DVIDS_API_KEY not set, skipped"); return []; }
+  // DVIDS public keys begin "key-": another value in the secret is not something this request can mend.
+  if (!key.startsWith("key-")) stats.errors.push("dvids: the stored DVIDS_API_KEY does not begin with key-, as DVIDS public keys do");
   /** @type {any[]} */
   const found = [];
   for (const q of topicQueries(topic, 4)) {
@@ -786,15 +792,16 @@ export function pickAssets(topic) {
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
     const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
     const dvids = sourceUrl.startsWith("https://www.dvidshub.net/");
+    const nist = sourceUrl.startsWith("https://www.nist.gov/image/");
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : nist ? "National Institute of Standards and Technology (NIST)" : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : nist ? "nist" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1596,6 +1603,29 @@ export async function putFile(url, token, body, opts = {}) {
   throw last instanceof Error ? last : new Error(`upload ${url}: failed`);
 }
 
+/**
+ * Every source of one harvest. A short harvest (a film's own) asks them all at once: one after another, its search time was used
+ * by the first few and the rest were never asked (Skyway, run 53096661503, and Buffalo Creek, 53099089402: Commons and the Library
+ * of Congress only, about 20 sources "not asked"). loc.gov's two searches stay one after the other, as one host. What came back is
+ * taken in the sources' own order, so the same answers always make the same bank.
+ * @param {[string, () => Promise<any[]>][]} sources @param {(name: string, p: () => Promise<any[]>, most: number, into: any[]) => Promise<void>} step
+ * @param {any[]} harvested @param {boolean} together
+ */
+export async function askSources(sources, step, harvested, together) {
+  if (!together) { for (const [name, fn] of sources) await step(name, fn, Infinity, harvested); return; }
+  /** @type {any[][]} */
+  const found = sources.map(() => []);
+  const oneHost = (/** @type {string} */ name) => (name === "chronicling-america" || name === "before-loc" ? "loc" : name === "before-commons" ? "commons" : name);
+  /** @type {Map<string, number[]>} */
+  const chains = new Map();
+  sources.forEach(([name], i) => chains.set(oneHost(name), [...(chains.get(oneHost(name)) ?? []), i]));
+  // One source that fails costs its own pictures only.
+  await Promise.all([...chains.values()].map(async (chain) => {
+    for (const i of chain) await step(sources[i][0], sources[i][1], Infinity, found[i]).catch((e) => console.log(`  ${sources[i][0]}: failed (${e?.message ?? e})`));
+  }));
+  for (const list of found) harvested.push(...list);
+}
+
 const minutesSince = (/** @type {number} */ t) => ((Date.now() - t) / 60_000).toFixed(1);
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
@@ -1628,9 +1658,10 @@ async function buildOne(o, seed) {
   // A source not asked, or left behind, at the search deadline makes this a cut build too: Deepwater run 52038492097
   // (27 Dec) asked one source in its 4 minutes, kept 0, and its empty manifest replaced the stored bank of 354.
   let searchCut = false;
-  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
-  const step = async (name, p, most = Infinity) => {
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] @param {any[]} [into] */
+  const step = async (name, p, most = Infinity, into = harvested) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
+    if (topic.general && name !== "picks") { if (typeof p !== "function") p.catch(() => {}); return; }
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = Math.min(searchEnds - Date.now(), most);
     if (left <= 0) { searchCut = true; if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
@@ -1643,24 +1674,62 @@ async function buildOne(o, seed) {
     clearTimeout(timer);
     if (got === null) { searchCut = true; ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
-    harvested.push(...list);
-    console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
+    into.push(...list);
+    console.log(`  ${name}: ${list.length} candidates (${into === harvested ? `${harvested.length} so far, ` : ""}${minutesSince(began)} min)`);
   };
-  await step("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
-  await step("nasa", () => harvestNasa(topic, o, stats));
-  await step("usgs", () => harvestUsgs(topic, o, stats));
-  await step("loc", () => harvestLoc(topic, o, stats));
-  await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
-  await step("nara", () => harvestNara(topic, o, stats));
-  await step("dvids", () => harvestDvids(topic, o, stats));
-  await step("smithsonian", () => harvestSmithsonian(topic, o, stats));
-  await step("europeana", () => harvestEuropeana(topic, o, stats));
-  await step("internet-archive", () => harvestInternetArchive(topic, o, stats));
+  // A story nobody prepared (a seed made from the script, or a bare name): its own federal report first, the truest pictures there are.
+  const unprepared = topic.auto === true || topic.subject === true;
+  /** @type {[string, () => Promise<any[]>][]} */
+  const sources = [];
+  const add = (/** @type {string} */ name, /** @type {() => Promise<any[]>} */ fn) => { sources.push([name, fn]); };
+  if (unprepared && o.reports !== false) add("own-reports", () => harvestOwnReports(topic, o, stats, work));
+  add("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
+  add("nasa", () => harvestNasa(topic, o, stats));
+  add("usgs", () => harvestUsgs(topic, o, stats));
+  add("loc", () => harvestLoc(topic, o, stats));
+  add("chronicling-america", () => harvestNewspapers(topic, o, stats));
+  add("nara", () => harvestNara(topic, o, stats));
+  add("dvids", () => harvestDvids(topic, o, stats));
+  add("smithsonian", () => harvestSmithsonian(topic, o, stats));
+  add("europeana", () => harvestEuropeana(topic, o, stats));
+  add("internet-archive", () => harvestInternetArchive(topic, o, stats));
   // The more-archives set (ZUPONA_MORE_ARCHIVES=off turns it off, as for the live search).
   if (String(process.env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
-    for (const [name, fn] of MORE_ARCHIVES) await step(name, () => fn(topic, o, stats));
+    for (const [name, fn] of MORE_ARCHIVES) add(name, () => fn(topic, o, stats));
   }
-  await step("stock", () => harvestStock(topic, o, stats));
+  add("stock", () => harvestStock(topic, o, stats));
+  // The phase before the event, asked by itself (scripts/bank-phase.mjs): kept apart, so the limit and the walls made for the
+  // event's own pictures do not push it out. Without a year nothing can be dated before, so nothing is asked.
+  const phase = topic.year && !topic.general ? phaseSearches(topic, facts?.extract ?? "") : null;
+  /** @type {any[]} */
+  const own = [], general = [];
+  if (phase) {
+    const asks = (/** @type {string[]} */ queries) => ({ ...topic, commonsCategories: [], commonsQueries: queries, locQueries: queries, title: queries[0] ?? topic.title, aliases: topic.aliases ?? [], things: [], nasaQueries: [] });
+    const ownAsk = { ...asks(phase.own), title: topic.title };
+    const dated = async (/** @type {Promise<any[]>} */ p, /** @type {any[]} */ into, /** @type {(a: any) => boolean} */ ok) => {
+      const all = await p, kept = all.filter(ok);
+      // What was found and left out, so a thin phase can be read from the log: no such pictures, or no date on them.
+      const out = all.filter((a) => !ok(a)).slice(0, 5).map((a) => `${a.year || "no year"} ${String(a.title).slice(0, 40)}`);
+      console.log(`  before: ${all.length} found, ${kept.length} kept${out.length ? `; left out e.g. ${out.join(" | ")}` : ""}`);
+      const failed = stats.errors.filter((e) => /^(?:commons|loc) /.test(e));
+      if (failed.length) console.log(`  before: ${failed.length} searches refused or failed so far, the last: ${failed.at(-1).slice(0, 120)}`);
+      into.push(...kept); return [];
+    };
+    const ownOk = (/** @type {any} */ a) => knownBefore(a, topic.year) && assetOnTopic(a, topic) && !placeElsewhere(a, topic);
+    const generalOk = (/** @type {any} */ a) => generalBefore(a, phase.kinds, topic.year) && assetOnTopic(a, { mustSay: [] });
+    add("before-commons", async () => {
+      await dated(harvestCommons(ownAsk, o, stats), own, ownOk);
+      if (phase.general.length) await dated(harvestCommons(asks(phase.general), o, stats), general, generalOk);
+      return [];
+    });
+    add("before-loc", async () => {
+      await dated(harvestLoc(ownAsk, o, stats), own, ownOk);
+      // The Library's own search wants the plain words; its records carry their dates.
+      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.kinds.flatMap((k) => [`${k.id.replace(/-/g, " ")} construction`, `${k.id.replace(/-/g, " ")} opening`, ...k.queries]).slice(0, 4)), title: topic.title }, o, stats), general, generalOk);
+      return [];
+    });
+  }
+  await askSources(sources, step, harvested, searchEnds !== Infinity);
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
@@ -1674,7 +1743,7 @@ async function buildOne(o, seed) {
     await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
   }
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
-  if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
+  if (o.reports !== false && !unprepared) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   await step("picks", async () => [...pickAssets(topic), ...clipAssets(topic), ...(await figureAssets(topic, work, stats))]);
   // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
@@ -1737,7 +1806,7 @@ async function buildOne(o, seed) {
   // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
   // Then the hand-picked ones, then those that name the event and show it happening: 400 Deepwater files were kept on 23 Dec without
   // one of the rig on fire, since the beach clean-up came first in the category.
-  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle ? 1 : showsEvent(a, topic) ? 2 : 3);
+  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle || a.reportTitle ? 1 : showsEvent(a, topic) ? 2 : 3);
   for (const list of bySource.values()) list.sort((a, b) => rankOf(a) - rankOf(b));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {
@@ -1759,6 +1828,17 @@ async function buildOne(o, seed) {
   // would have tried the same first 418 again. A 27-minute film has 372 shots and 290 bank pictures to give them.
   const grown = o.grow && o.download ? await storedBank(o, topic) : null;
   let limit = o.limit;
+  // The phase's own candidates, each once: they go first and have their own room beside the limit.
+  const seenEarly = new Set();
+  // What the event's own sources found from before goes the same way: a full bank must not turn it away.
+  const early = [...(phase ? ordered.filter((a) => a.library !== "owner" && !a.kindOnly && knownBefore(a, topic.year)) : []), ...own].map((a) => ({ ...a, phase: "before" })).concat(general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false })))
+    .filter((a) => { const key = a.sha1 ?? a.sourceUrl ?? a.id; if (seenEarly.has(key)) return false; seenEarly.add(key); return true; });
+  const stored = grown?.assets ?? [];
+  const room = {
+    own: Math.max(0, BEFORE_MIN - stored.filter((a) => !a.kindOnly && knownBefore(a, topic.year)).length),
+    general: Math.max(0, GENERAL_MIN - stored.filter((a) => a.kindOnly && knownBefore(a, topic.year)).length),
+  };
+  if (phase) console.log(`  before the event (${topic.year}): ${own.length} own and ${general.length} general candidates; room for ${room.own} and ${room.general}`);
   if (grown) {
     const before = ordered.length;
     ordered.splice(0, ordered.length, ...notStored(ordered, grown.assets));
@@ -1768,6 +1848,13 @@ async function buildOne(o, seed) {
 
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
+  if (early.length) {
+    const fresh = grown ? notStored(early, grown.assets) : early;
+    const mine = new Set(fresh.map((a) => a.sha1 ?? a.sourceUrl ?? a.id));
+    ordered.splice(0, ordered.length, ...fresh, ...ordered.filter((a) => !mine.has(a.sha1 ?? a.sourceUrl ?? a.id)));
+  }
+  let rest = 0;
+  const roomFor = (/** @type {any} */ a) => (a.phase === "before" ? room[a.kindOnly ? "general" : "own"] > 0 : rest < limit);
   /** @type {any[]} */
   const kept = [];
   const deadline = o.deadline ?? Infinity;
@@ -1775,10 +1862,51 @@ async function buildOne(o, seed) {
   let inFlight = 0;
   let tried = 0;
   let stoppedAtDeadline = false;
+  // Saved as it goes (1 Jan): Skyway's first harvest was stopped at its time limit one second after its downloads ended and
+  // before anything was written, so three films started with an empty bank (run 53134460150: 35 downloaded, 0 saved).
+  const manifestOf = (/** @type {any[]} */ assets, /** @type {number} */ added) => ({
+    version: 1,
+    topic: topic.id,
+    title: topic.title,
+    aliases: topic.aliases ?? [],
+    year: topic.year ?? "",
+    place: topic.place ?? "",
+    builtAt: new Date().toISOString(),
+    sources: [...new Set(harvested.map((a) => a?.source).filter(Boolean))],
+    counts: {
+      assets: assets.length,
+      photos: assets.filter((a) => a.kind !== "footage").length,
+      footage: assets.filter((a) => a.kind === "footage").length,
+      added,
+      refused: { licence: stats.refusedLicence, small: stats.refusedSmall, duplicate: stats.refusedDuplicate, logo: stats.refusedLogo, kind: stats.refusedKind, size: stats.refusedSize, notPicture: stats.refusedNotPicture, unrelated: stats.refusedUnrelated },
+    },
+    errors: stats.errors.slice(0, 20),
+    assets,
+  });
+  let saved = 0;
+  let closed = false;
+  let saving = Promise.resolve();
+  /** @param {boolean} stopping */
+  const saveSoFar = (stopping) => (saving = saving.then(async () => {
+    const fresh = onceOnly(kept, pickIds);
+    if (closed || !o.download || !fresh.length || (!stopping && fresh.length === saved)) return;
+    const manifest = manifestOf([...(grown?.assets ?? []), ...fresh], fresh.length);
+    await writeManifest(work, manifest);
+    saved = fresh.length;
+    console.log(`  saved so far: ${manifest.assets.length} pictures of ${topic.id}${stopping ? " (the harvest was stopped)" : ""}`);
+    if (o.upload) await upload(o, [{ manifest, cut: true, topic, added: grown ? fresh : null }]);
+  }).catch((e) => console.log(`  not saved yet: ${e instanceof Error ? e.message : e}`)));
+  // Stopped while downloading: save, then leave. Downloads done: the build is a moment from its own end, so it is left to finish.
+  o.stopNow = () => (closed ? null : saveSoFar(true));
+  const ticker = setInterval(() => saveSoFar(false), o.saveEveryMs);
   const worker = async () => {
-    while (next < ordered.length && kept.length + inFlight < limit) {
+    while (next < ordered.length) {
       if (Date.now() > deadline) { stoppedAtDeadline = true; return; }
       const asset = ordered[next++];
+      if (!roomFor(asset)) continue;
+      // The place is taken before the download, and given back when the file does not come.
+      const slot = asset.phase === "before" ? (asset.kindOnly ? "general" : "own") : null;
+      if (slot) room[slot] -= 1; else rest += 1;
       inFlight += 1;
       let row = null;
       try { row = o.download ? await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS / 2 - Date.now()), "download") : asset; }
@@ -1786,7 +1914,7 @@ async function buildOne(o, seed) {
       inFlight -= 1;
       tried += 1;
       if (tried % 50 === 0) console.log(`  downloaded ${tried} of ${ordered.length} candidates, kept ${kept.length}`);
-      if (!row || kept.length >= limit) continue;
+      if (!row) { if (slot) room[slot] += 1; else rest -= 1; continue; }
       if (!o.download) { row.file = null; }
       kept.push({
         ...row,
@@ -1838,28 +1966,24 @@ async function buildOne(o, seed) {
     console.log(`  grow: ${added.length} added to the ${grown.assets.length} stored`);
   }
 
-  const manifest = {
-    version: 1,
-    topic: topic.id,
-    title: topic.title,
-    aliases: topic.aliases ?? [],
-    year: topic.year ?? "",
-    place: topic.place ?? "",
-    builtAt: new Date().toISOString(),
-    sources: [...new Set(harvested.map((a) => a?.source).filter(Boolean))],
-    counts: {
-      assets: kept.length,
-      photos: kept.filter((a) => a.kind !== "footage").length,
-      footage: kept.filter((a) => a.kind === "footage").length,
-      added: added.length,
-      refused: { licence: stats.refusedLicence, small: stats.refusedSmall, duplicate: stats.refusedDuplicate, logo: stats.refusedLogo, kind: stats.refusedKind, size: stats.refusedSize, notPicture: stats.refusedNotPicture, unrelated: stats.refusedUnrelated },
-    },
-    errors: stats.errors.slice(0, 20),
-    assets: kept,
-  };
-  await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
+  clearInterval(ticker);
+  closed = true;
+  await saving;
+  const manifest = manifestOf(kept, added.length);
+  await writeManifest(work, manifest);
+  const p = phaseCounts(kept, topic.year);
+  console.log(`  phases of ${topic.id} (${topic.year || "no year"}): before ${p.before}, before general ${p.beforeGeneral}, during ${p.during}, after ${p.after}, time unknown ${p.unknown}`);
   return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic, added: grown ? added : null };
 }
+
+/** Written beside, then renamed: a process stopped mid-write leaves the last whole manifest. @param {string} work @param {any} manifest */
+async function writeManifest(work, manifest) {
+  await writeFile(join(work, "manifest.json.part"), JSON.stringify(manifest, null, 1));
+  await rename(join(work, "manifest.json.part"), join(work, "manifest.json"));
+}
+
+/** The longest a stopped harvest may take to save what it has. */
+export const STOP_SAVE_MS = 3 * 60_000;
 
 /** The topics films are made of (v5 scripts and the owner's own films): their banks grow to this many assets. */
 export const GROW_TOPICS = new Set(["deepwater-horizon", "teton-dam", "johnstown-flood", "st-francis-dam", "old-river-control", "oroville-dam"]);
@@ -2038,11 +2162,13 @@ async function upload(o, built, indexed = built) {
     let weighed = old;
     const seed = b.topic ?? topic;
     const fresh = usableCount(manifest.assets, seed);
-    if (keepStored(old, fresh, b.cut)) {
+    // This run's own saved-so-far bank is not a bank to protect from this run.
+    const ours = o.replaced?.has(topic);
+    if (!ours && keepStored(old, fresh, b.cut)) {
       const there = await fetch(bankManifestUrl(topic, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (Array.isArray(there?.assets)) weighed = { ...old, usable: usableCount(there.assets, seed) };
     }
-    if (keepStored(weighed, fresh, b.cut)) {
+    if (!ours && keepStored(weighed, fresh, b.cut)) {
       // Only the time of this try is noted, so the next night starts with another topic.
       b.kept = { ...old, triedAt: manifest.builtAt };
       console.log(`  ${topic}: cut at the deadline with ${fresh} usable, the stored bank has ${weighed.usable ?? old.assets}: the stored bank stays`);
@@ -2051,11 +2177,12 @@ async function upload(o, built, indexed = built) {
     let files = 0;
     // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
     // A grown bank sends only its new files: the stored ones are already there.
-    const names = [...new Set((b.added ?? manifest.assets).filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
+    const names = [...new Set((b.added ?? manifest.assets).filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))].filter((name) => !o.sent?.has(`${topic}/${name}`));
     await Promise.all(Array.from({ length: 6 }, async () => {
-      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); files += 1; }
+      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); o.sent?.add(`${topic}/${name}`); files += 1; }
     }));
     await putFile(bankManifestUrl(topic, o.base), token, JSON.stringify(manifest));
+    o.replaced?.add(topic);
     console.log(`  uploaded ${topic}: ${files} files + manifest`);
   }
   // The index last: a reader that asks while the upload runs sees the old, complete bank or none.
@@ -2078,6 +2205,14 @@ async function main() {
     if (!found) { console.log(`No bank for "${o.match}": the film uses the free sources as before.`); return; }
     o.topic = found.id;
   }
+  // The film stops its harvest at a time limit (scripts/bank-for-film.mjs): what is downloaded is saved first.
+  process.once("SIGTERM", async () => {
+    setTimeout(() => process.exit(0), STOP_SAVE_MS).unref();
+    const saving = o.stopNow ? o.stopNow() : undefined;
+    if (saving === null) return;
+    await saving;
+    process.exit(0);
+  });
   if (o.help || !o.topic) {
     console.log(HELP);
     if (!o.topic) process.exitCode = 1;
@@ -2085,7 +2220,7 @@ async function main() {
   }
   // C1: a topic pack is the unit the owner writes, so a pack can be harvested directly. A pack the seed list
   // does not know yet becomes a seed from its own fields, so a new subject needs no code before its bank exists.
-  const seeds = [...BANK_TOPICS];
+  const seeds = [...BANK_TOPICS, GENERAL_SEED];
   if (o.pack) {
     try {
       const pack = JSON.parse(await readFile(join("engine", "data", "topic-packs", `${String(o.pack).replace(/\.json$/, "")}.json`), "utf8"));

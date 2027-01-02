@@ -4,7 +4,8 @@
  * A viewer decides in the first seconds. The opening pulls the strongest picture the bank has BEFORE any card:
  *   real archive photo > report figure > mechanism / 3D clip > tagged owner AI illustration (never for a line that claims a fact).
  * Cards are turned into pictures, plain text cards first and number cards last, until cards are at most `maxCardShare` of the
- * first 30 s. A card with nothing to replace it stays and is reported (`unfixed`); nothing is removed from the film otherwise.
+ * first 30 s. A card with nothing to replace it stays and is reported (`unfixed`); nothing is removed from the film otherwise. The title
+ * card (shotType "title", or a chapter title) is never replaced: it counts toward the share but stays.
  *
  * Pure (browser + Node). Candidates are `{ url, sourcePageUrl?, licence?, title? }`, the same shape engine/src/photo-poor.mjs takes.
  */
@@ -60,12 +61,14 @@ export function hookPictureFloor(video, o = {}) {
   const usedHere = new Set(out.filter((v) => v.url && Number(v.start) < hook).map((v) => String(v.url)));
   const fresh = (/** @type {any} */ p, /** @type {number} */ at) => p?.url && !usedHere.has(String(p.url)) && !out.some((x) => x.url === p.url && Math.abs(Number(x.start) - at) < HOOK_FLOOR.repeatSeconds);
   // The film's own later pictures, real photo before report figure, never an illustration and never one already in the hook.
-  const isFig = (/** @type {any} */ x) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(x?.sourceTitle ?? x?.title ?? "")) || x?.shotType === "document";
+  const isFig = (/** @type {any} */ x) => /^figure\b|\(figure \d|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(x?.sourceTitle ?? x?.title ?? "")) || x?.shotType === "document";
   const own = out.filter((x) => x.type === "clip" && x.url && !x.ai && Number(x.start) >= hook + HOOK_FLOOR.repeatSeconds)
     .map((x) => ({ url: x.url, sourcePageUrl: x.sourcePageUrl, licence: x.licence, title: x.sourceTitle ?? x.title ?? "", _fig: isFig(x) }));
   const ownPhotos = own.filter((x) => !x._fig), ownFigures = own.filter((x) => x._fig);
   // Plain text cards first (nothing is lost), number cards last; the longest first inside each group.
-  const order = out.map((v, i) => ({ v, i })).filter(({ v }) => isCardShot(v) && Number(v.start) < hook)
+  // The film's title card is the open's own close (film-motion.mjs: the moment, a sound hit, then the title): it is never one of the
+  // cards turned into a picture (Johnstown run 52797326835: the floor took it, and the first title came at 175 s).
+  const order = out.map((v, i) => ({ v, i })).filter(({ v }) => isCardShot(v) && Number(v.start) < hook && v.shotType !== "title" && !v.chapterTitle)
     .sort((a, b) => (/\d/.test(String(a.v.text ?? "")) ? 1 : 0) - (/\d/.test(String(b.v.text ?? "")) ? 1 : 0) || (Number(b.v.end) - Number(b.v.start)) - (Number(a.v.end) - Number(a.v.start)));
   for (const { v } of order) {
     if (hookCardShare(out, hook).share <= limit) break;

@@ -24,6 +24,7 @@ import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 import { nothingFailed } from "./moments.mjs";
+import { cleanTopic, fullTopic } from "./topic-name.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -55,17 +56,11 @@ export const RAGE_BAIT = /\b(idiots?|stupid|morons?|clowns?|disgusting|pathetic|
 export const LOOSE_TAG = /^(the|and|but|before|after|began|until|then|still|just|very|with|from|that|this|when|what|how)$/i;
 
 /**
- * The event's name from a topic that may be a file name ("10-johnstown-flood" -> "Johnstown Flood"): a leading number and
- * the separators go, an all-lower-case name is capitalised. A real topic ("Hyatt Regency walkway collapse, Kansas City, 1981") is untouched.
- * @param {string} topic
+ * The event's name from a topic that may be a file name ("10-johnstown-flood" -> "Johnstown Flood", "zupona-f1-st-francis-dam-1928-full (2)"
+ * -> "St. Francis Dam, 1928"). A real topic ("Hyatt Regency walkway collapse, Kansas City, 1981") is untouched. The one helper lives in
+ * topic-name.mjs (31 Dec 2026), shared with the opening plate, the titles and the thumbnails; it is exported here as before.
  */
-export function cleanTopic(topic) {
-  const t = String(topic ?? "").trim();
-  // one token with separators is a file name or a slug; anything with spaces or commas is a real topic
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(t) || !/[-_]/.test(t)) return t;
-  const name = t.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/^\d+[-_]+/, "").split(/[-_]+/).filter(Boolean).join(" ");
-  return name === name.toLowerCase() ? name.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : name;
-}
+export { cleanTopic };
 
 /** @param {string} text */
 export const titleWords = (text) => String(text ?? "").replace(/[“”"]/g, "").split(/\s+/).filter(Boolean);
@@ -261,7 +256,9 @@ export function tagsFor(topic, entities, narration, o = {}) {
   const clean = (/** @type {string} */ t) => String(t ?? "").toLowerCase().trim().replace(/^(?:(?:the|then|even|and|but|so|at|in|on|when|while|after|before|by|from|for|yet|both)\s+)+/, "");
   // A single word is a tag only when it is in the topic itself: "american", "jack" and "standards" are not searches anyone makes.
   const keep = (/** @type {string} */ t) => t.length >= 3 && !LOOSE_TAG.test(t) && (/\s/.test(t) || topicText.includes(t));
-  const all = [topic, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
+  // A topic's parts are tags of their own: a tag holds no comma (YouTube splits on it), and a year alone is no search ("St. Francis Dam, 1928").
+  const parts = String(topic ?? "").split(",").map((x) => x.trim()).filter((x) => x && !/^\d+$/.test(x));
+  const all = [...parts, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
   // A name cut in two by "of" ("national bureau" + "standards") is dropped when the whole name is also there.
   const whole = new Set(all);
   const tags = [...new Set(all)].filter((t) => ![...whole].some((w) => w !== t && w.length > t.length && w.startsWith(t + " ") && /\s(of|for|and)\s/.test(w.slice(t.length)))).slice(0, KIT.tagsMax);
@@ -450,18 +447,22 @@ export function pairTitles(titles, thumbnails) {
 export function uploadKit(o) {
   const scenes = o.scenes ?? [];
   const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
-  const topic = cleanTopic(String(o.topic ?? "").trim());
-  const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
+  const topic = fullTopic(String(o.topic ?? "").trim(), said);
+  const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   // A title is a promise: one with a year or a verb the narration does not prove never reaches the owner (engine/src/story-packaging.mjs).
   const truth = eventTruth(topic, said, o.eventDate ?? null);
-  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null, claims: thumbClaims(said) });
+  const claims = thumbClaims(said, { year: truth.year, topic });
+  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null, claims });
+  // Every title that counts the dead counts the same dead as the thumbnail; with no such claim no title counts them.
+  const dead = (/^([\d,]+) DEAD$/.exec(claims.find((c) => c.device === "toll")?.words ?? "")?.[1] ?? "").replace(/,/g, "");
+  const countsRight = (/** @type {string} */ t) => { const n = /\b(?:killed|kills|why|how) (?:more than |at least |over |about )?(\d[\d,]*)\b(?=.*(?:died|die|dead|killed|people|$))|\b(\d[\d,]*) (?:people |men |lives )?(?:died|dead|killed|lost)\b/i.exec(t); return !n || !/\b(?:died|dead|killed|kill|lives)\b/i.test(t) || (n[1] ?? n[2]).replace(/,/g, "") === dead; };
   // A megaproject where nothing failed is titled by how it was built, never by what went wrong.
   const built = nothingFailed(topic, said);
   const builtTitles = built && truth.name ? [`How the ${truth.name} Was Built`, `The ${truth.name}: How It Was Built`, `How Engineers Built the ${truth.name}`].filter((t) => t.length <= KIT.titleMaxChars) : [];
   const lifts = new Map([...(built ? [] : told.map((t) => /** @type {[string, number]} */ ([t.title.toLowerCase(), t.rank]))), ...builtTitles.map((t, i) => /** @type {[string, number]} */ ([t.toLowerCase(), 1 - i / 10]))]);
   const harmTitle = /\b(?:really happened|what caused|died|dead|killed|kill|fail\w*|collaps\w*|disaster)\b/i;
-  const allTitles = [...builtTitles, ...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth) && !(built && harmTitle.test(String(t))));
+  const allTitles = [...builtTitles, ...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth) && countsRight(String(t)) && !(built && harmTitle.test(String(t))));
   const ranked = rankedTitles({ candidates: allTitles, paid: lifts, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
   const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? storyChapters(scenes, total, { headings: o.headings, valid: validHeading }) : [];
   const { chapters: planned, usable: plannedUsable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
@@ -483,8 +484,12 @@ export function uploadKit(o) {
   // The niche market ledger (engine/data/niche-market.json): five titles of at most 60 characters, ordered by the winners' patterns.
   const shortlist = o.market ? titleShortlist([...ranked.titles, ...allTitles], o.market, { lifts, stake: o.stake, opening, check: (t, c) => (lifts.has(t.toLowerCase()) ? { problems: [] } : titleCheck(t, c)) }) : null;
   const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title: shortlist?.titles[0]?.title ?? ranked.titles[0] ?? topic, topic, narration: scenes.map((s) => s.narration).join(" ") });
+  // The event's own name is no repeat, and one of three thumbnails may share a word (its pair is chosen in `pairTitles`; it cost "The Small Change Behind the Hyatt Regency Collapse" its place), and a count of the dead
+  // comes last: it did 0.82 of its channel's usual views, a mistake 1.24 (docs/research/YOUTUBE-RULES.md section 2).
+  /** @type {string[]} */
+  const nameWords = String(truth.name ?? "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
   // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
-  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
+  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: Math.max(0, pairCheck(t.title, thumbnails).rows.filter((r) => r.shared.some((/** @type {string} */ w) => !nameWords.includes(w.toLowerCase()))).length - 1) + (/\b(?:died|dead|killed)\b/i.test(t.title) ? 3 : 0) })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
   const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
   const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market, narration: said }) : null;
   const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });
@@ -513,6 +518,15 @@ export function uploadKit(o) {
   return { audienceTips: (o.audience?.packaging ?? []).map((/** @type {any} */ p) => String(p.line)), titleStyles: styles, shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
+/** When to publish and what to do with the numbers. Measured on 1,672 videos (day and hour) and YouTube's own Help pages. */
+export const AFTER_UPLOAD = Object.freeze([
+  "Publish when the film is ready and checked. Day and hour made no difference to which films became hits.",
+  "Decide nothing under 500-1,000 impressions and 100 views. Look after 24 hours and again at 7 days, not in the first hours.",
+  "Few impressions: change nothing; check that the event's exact name is in the title and description.",
+  "Impressions but few clicks: one new thumbnail and title, once (or YouTube's Test & compare).",
+  "Clicks but early leaving: keep the upload and fix the next film's first minute.",
+]);
+
 /**
  * The kit as the owner reads it (upload-kit.md): what to paste where, and what squad 10 refused.
  * @param {ReturnType<typeof uploadKit>} kit
@@ -531,7 +545,7 @@ export function kitMarkdown(kit) {
     ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
     ...(kit.refusedTitles.length ? ["", "Refused by the rules:", ...kit.refusedTitles.map((r) => `- ${r.title} (${r.problems.join("; ")})`)] : []),
     "",
-    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer, scored against the niche ledger)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
+    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer; the score is form, not a forecast of clicks)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, form score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
     ...(kit.endScreen ? ["", "## End screen", `- Starts at ${kit.endScreen.stamp} (last ${PACK.endScreenSeconds} s): ${kit.endScreen.elements.join(" + ")}`, ...(kit.endScreen.next ? [`- Next film: ${kit.endScreen.next.title} (${kit.endScreen.next.reason})`] : []), `- ${kit.endScreen.note}`] : []),
     ...(kit.pairChecks ? ["", "## Title and thumbnail pair check", ...(kit.pairChecks.ok ? ["- No thumbnail repeats the title's words."] : kit.pairChecks.repeats.map((/** @type {string} */ r) => `- REPEAT: ${r}`))] : []),
     "",
@@ -550,6 +564,9 @@ export function kitMarkdown(kit) {
     "",
     "## Pinned comment",
     kit.pinnedComment,
+    "",
+    "## After upload (docs/research/WHY-PEOPLE-WATCH.md section 7)",
+    ...AFTER_UPLOAD.map((l) => `- ${l}`),
     "",
     "## Mid-film re-hook",
     kit.midFilmRehook ? `${kit.midFilmRehook.stamp} — ${kit.midFilmRehook.line}` : "—",

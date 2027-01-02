@@ -1,0 +1,2714 @@
+{
+ "structure": "offshore-well",
+ "script": "26-deepwater-horizon-v5d.txt",
+ "moments": [
+  {
+   "quote": "The big new discoveries were far offshore",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Deep water",
+       "part": 2
+      },
+      {
+       "kind": "rock",
+       "text": "Miles of rock",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil and gas",
+       "part": 1.2
+      }
+     ],
+     "hole": 0.95,
+     "fluid": ""
+    }
+   }
+  },
+  {
+   "quote": "into rock holding oil and gas under dangerous",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "5,000 ft of water",
+       "part": 5
+      },
+      {
+       "kind": "rock",
+       "text": "13,000 ft of rock",
+       "part": 11.5
+      },
+      {
+       "kind": "pay",
+       "text": "Oil under pressure",
+       "part": 2.4
+      }
+     ],
+     "hole": 0.93,
+     "fluid": ""
+    }
+   }
+  },
+  {
+   "quote": "Drilling a well like this is a constant battle",
+   "source": "S1",
+   "seconds": 4.9,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "A constant battle",
+     "items": [
+      {
+       "label": "Rock pressure",
+       "value": 0.74,
+       "text": "Pushes up",
+       "tone": "red"
+      },
+      {
+       "label": "Mud weight",
+       "value": 0.78,
+       "text": "Holds down",
+       "tone": "orange"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "While the cap is on, the gas stays",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A bottle of soda",
+     "steps": [
+      "Cap holds it",
+      "Loosen it slightly",
+      "It sprays out"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M66,76 L66,44 Q66,38 74,34 L74,26 L86,26 L86,34 Q94,38 94,44 L94,76 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.1,
+       "label": {
+        "text": "Gas stays dissolved",
+        "x": 40,
+        "y": 60,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 67,
+       "y": 46,
+       "width": 26,
+       "height": 29,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 72,
+       "y": 20,
+       "width": 16,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.9,
+       "label": {
+        "text": "The cap",
+        "x": 106,
+        "y": 24,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 74,
+       "cy": 70,
+       "r": 1.1,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 82,
+       "cy": 64,
+       "r": 1.4,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 78,
+       "cy": 56,
+       "r": 1.6,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 88,
+       "cy": 60,
+       "r": 1.2,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 84,
+       "cy": 50,
+       "r": 1.9,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "path",
+       "d": "M78,20 L70,12 M80,18 L80,9 M82,20 L90,12",
+       "tone": "orange",
+       "step": 2,
+       "w": 1.4
+      },
+      {
+       "kind": "arrow",
+       "x1": 120,
+       "y1": 70,
+       "x2": 120,
+       "y2": 34,
+       "tone": "red",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Bubbles rise",
+        "x": 136,
+        "y": 54,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "If the pressure in the well drops below",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A kick",
+     "steps": [
+      "Pressure drops",
+      "Gas slips in",
+      "It grows rising"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 16,
+       "width": 34,
+       "height": 57,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.22,
+       "label": {
+        "text": "Mud",
+        "x": 32,
+        "y": 42,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 76,
+       "cy": 68,
+       "r": 2,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 84,
+       "cy": 62,
+       "r": 2.6,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 78,
+       "cy": 50,
+       "r": 4,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 85,
+       "cy": 36,
+       "r": 6,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 74,
+       "cy": 24,
+       "r": 7,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "arrow",
+       "x1": 116,
+       "y1": 70,
+       "x2": 116,
+       "y2": 22,
+       "tone": "red",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Gas expands",
+        "x": 132,
+        "y": 48,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The crew can close valves, pump heavier mud",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "Stopping a kick",
+     "items": [
+      {
+       "year": "1",
+       "label": "Close valves"
+      },
+      {
+       "year": "2",
+       "label": "Heavier mud"
+      },
+      {
+       "year": "3",
+       "label": "Push gas back"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Gas expands enormously as it rises",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The gas grows",
+     "points": [
+      [
+       0,
+       0.04
+      ],
+      [
+       0.2,
+       0.05
+      ],
+      [
+       0.4,
+       0.08
+      ],
+      [
+       0.55,
+       0.12
+      ],
+      [
+       0.7,
+       0.21
+      ],
+      [
+       0.8,
+       0.33
+      ],
+      [
+       0.88,
+       0.5
+      ],
+      [
+       0.95,
+       0.75
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "from": "Two miles down",
+     "to": "At the surface",
+     "marks": [
+      {
+       "x": 0.9,
+       "text": "A blowout"
+      }
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "Steel pipe called casing lines the hole",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "Sealing the well",
+     "items": [
+      {
+       "year": "1",
+       "label": "Steel casing"
+      },
+      {
+       "year": "2",
+       "label": "Cement"
+      },
+      {
+       "year": "3",
+       "label": "Seawater in"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Once the heavy mud is gone, only the cement",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Heavy mud",
+       "held": false
+      },
+      {
+       "label": "Cement"
+      },
+      {
+       "label": "Seals"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The idea is that no single barrier has to",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Cement",
+       "held": true
+      },
+      {
+       "label": "Seal",
+       "held": true
+      },
+      {
+       "label": "Mud",
+       "held": true
+      },
+      {
+       "label": "Crew",
+       "held": true
+      },
+      {
+       "label": "Blowout preventer",
+       "held": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "holds them down with heavy drilling mud filling the",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Water",
+       "part": 2.4
+      },
+      {
+       "kind": "rock",
+       "text": "Mud pushes down",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil pushes up",
+       "part": 1.6
+      }
+     ],
+     "hole": 0.9,
+     "drill": false,
+     "fluid": "mud"
+    }
+   }
+  },
+  {
+   "quote": "By April twentieth, the well was almost six weeks",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "The budget",
+     "items": [
+      {
+       "label": "Planned",
+       "value": 96,
+       "text": "$96M"
+      },
+      {
+       "label": "Over by",
+       "value": 58,
+       "text": "$58M"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Then came the centralizers, devices that keep the casing",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Centralizers",
+     "steps": [
+      "Pipe off center",
+      "Cement misses gap",
+      "Centralizer holds it"
+     ],
+     "parts": [
+      {
+       "kind": "circle",
+       "cx": 46,
+       "cy": 45,
+       "r": 24,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.12
+      },
+      {
+       "kind": "circle",
+       "cx": 36,
+       "cy": 45,
+       "r": 12,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M23,40 Q21,45 23,50",
+       "tone": "red",
+       "step": 1,
+       "w": 2.4,
+       "label": {
+        "text": "No cement",
+        "x": 46,
+        "y": 77,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 114,
+       "cy": 45,
+       "r": 24,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.4
+      },
+      {
+       "kind": "circle",
+       "cx": 114,
+       "cy": 45,
+       "r": 12,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M114,21 L114,33 M114,57 L114,69 M90,45 L102,45 M126,45 L138,45",
+       "tone": "cyan",
+       "step": 2,
+       "w": 2,
+       "label": {
+        "text": "Even all round",
+        "x": 114,
+        "y": 77,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "when it was run again with twenty-one",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Centralizers",
+     "items": [
+      {
+       "label": "Used",
+       "value": 6,
+       "text": "6"
+      },
+      {
+       "label": "Modeled",
+       "value": 21,
+       "text": "21"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "a helicopter brought four senior managers from Houston",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Four managers",
+     "to": [
+      "Two from Transocean",
+      "Two from BP"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It was a measure of a certain kind of",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "What was measured",
+     "items": [
+      {
+       "label": "Slips and falls",
+       "value": 0.86,
+       "text": "Watched",
+       "tone": "cyan"
+      },
+      {
+       "label": "Danger below",
+       "value": 0.02,
+       "text": "Not seen",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The idea is simple. You reduce the pressure",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Negative pressure test",
+     "steps": [
+      "Lower inside pressure",
+      "Seal should hold",
+      "Leak builds pressure"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 16,
+       "width": 144,
+       "height": 66,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.14
+      },
+      {
+       "kind": "path",
+       "d": "M62,14 L62,74 L98,74 L98,14",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "rect",
+       "x": 63,
+       "y": 66,
+       "width": 34,
+       "height": 7,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Cement",
+        "x": 124,
+        "y": 70,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 44,
+       "x2": 80,
+       "y2": 18,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "Pressure lowered",
+        "x": 32,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 46,
+       "y1": 72,
+       "x2": 66,
+       "y2": 66,
+       "tone": "red",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "A leak enters",
+        "x": 30,
+        "y": 62,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The crew bled off the pressure on the drill",
+   "source": "S1",
+   "seconds": 7.8,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Drill pipe pressure",
+     "points": [
+      [
+       0,
+       0.8
+      ],
+      [
+       0.1,
+       0.8
+      ],
+      [
+       0.17,
+       0.06
+      ],
+      [
+       0.25,
+       0.05
+      ],
+      [
+       0.42,
+       0.68
+      ],
+      [
+       0.5,
+       0.74
+      ],
+      [
+       0.57,
+       0.05
+      ],
+      [
+       0.65,
+       0.05
+      ],
+      [
+       0.84,
+       0.7
+      ],
+      [
+       1,
+       0.8
+      ]
+     ],
+     "from": "Bled off",
+     "to": "Built back up",
+     "marks": [
+      {
+       "x": 0.5,
+       "text": "Back again"
+      }
+     ],
+     "tone": "orange"
+    }
+   }
+  },
+  {
+   "quote": "The drill pipe still showed high pressure",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Same well",
+     "items": [
+      {
+       "label": "Drill pipe",
+       "value": 0.8,
+       "text": "High",
+       "tone": "red"
+      },
+      {
+       "label": "Kill line",
+       "value": 0,
+       "text": "Zero",
+       "tone": "cyan"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The crew began replacing the heavy mud with seawater",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Water",
+       "part": 2.4
+      },
+      {
+       "kind": "rock",
+       "text": "Seawater is lighter",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil and gas",
+       "part": 1.6
+      }
+     ],
+     "hole": 0.9,
+     "drill": true,
+     "fluid": "seawater"
+    }
+   }
+  },
+  {
+   "quote": "The investigators pointed to several things at once",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Why accept it?",
+     "to": [
+      "The well was late",
+      "Cement seemed good",
+      "No standard procedure"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "From that moment, oil and gas were flowing",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Water",
+       "part": 2.4
+      },
+      {
+       "kind": "rock",
+       "text": "Gas climbs",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil and gas",
+       "part": 1.6
+      }
+     ],
+     "hole": 0.9,
+     "drill": false,
+     "fluid": "oil"
+    }
+   }
+  },
+  {
+   "quote": "From about nine o'clock, the pressure on the drill",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Drill pipe pressure",
+     "points": [
+      [
+       0,
+       0.2
+      ],
+      [
+       0.15,
+       0.21
+      ],
+      [
+       0.3,
+       0.27
+      ],
+      [
+       0.45,
+       0.35
+      ],
+      [
+       0.6,
+       0.45
+      ],
+      [
+       0.75,
+       0.57
+      ],
+      [
+       0.9,
+       0.7
+      ],
+      [
+       1,
+       0.8
+      ]
+     ],
+     "from": "About 9:00",
+     "to": "Pumps steady",
+     "marks": [
+      {
+       "x": 0.6,
+       "text": "Not acted on"
+      }
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "Mud was routed to a device on the rig",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "row": true,
+     "from": "Mud and gas",
+     "to": [
+      "Separator",
+      "Over the rig"
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "At about nine forty-one, they closed one of",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "The last minutes",
+     "items": [
+      {
+       "year": "9:00",
+       "label": "Pressure rises"
+      },
+      {
+       "year": "9:30",
+       "label": "Pumps stopped"
+      },
+      {
+       "year": "9:41",
+       "label": "Seal closed"
+      }
+     ],
+     "active": 2
+    }
+   }
+  },
+  {
+   "quote": "Gas spread across the rig",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Gas on deck",
+     "steps": [
+      "Gas comes up",
+      "It spreads out",
+      "Engines are running"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10,70 L150,70",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8
+      },
+      {
+       "kind": "rect",
+       "x": 26,
+       "y": 52,
+       "width": 108,
+       "height": 8,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.7
+      },
+      {
+       "kind": "path",
+       "d": "M36,60 L36,70 M62,60 L62,70 M98,60 L98,70 M124,60 L124,70",
+       "tone": "steel",
+       "step": 0,
+       "w": 2
+      },
+      {
+       "kind": "path",
+       "d": "M70,52 L78,18 L82,18 L90,52 M73,40 L87,40 M75.500,30 L84.500,30",
+       "tone": "paper",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "path",
+       "d": "M80,76 L80,52",
+       "tone": "red",
+       "step": 0,
+       "w": 1.6
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 46,
+       "r": 5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.45
+      },
+      {
+       "kind": "circle",
+       "cx": 68,
+       "cy": 47,
+       "r": 5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.4
+      },
+      {
+       "kind": "circle",
+       "cx": 92,
+       "cy": 47,
+       "r": 5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.4
+      },
+      {
+       "kind": "circle",
+       "cx": 56,
+       "cy": 46,
+       "r": 5.5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.35
+      },
+      {
+       "kind": "circle",
+       "cx": 104,
+       "cy": 46,
+       "r": 5.5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 116,
+       "y": 42,
+       "width": 14,
+       "height": 10,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.85,
+       "label": {
+        "text": "Engines",
+        "x": 123,
+        "y": 37,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A government panel later found that the bridge",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "span",
+    "data": {
+     "value": 12,
+     "text": "minutes of waiting"
+    }
+   }
+  },
+  {
+   "quote": "The rig had no engines, no thrusters and",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "A dead ship",
+     "items": [
+      {
+       "label": "Engines",
+       "value": 0,
+       "text": "Off",
+       "tone": "red"
+      },
+      {
+       "label": "Thrusters",
+       "value": 0,
+       "text": "Off",
+       "tone": "red"
+      },
+      {
+       "label": "Power",
+       "value": 0,
+       "text": "Off",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The captain of Deepwater Horizon, unable to get",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "toscale",
+    "data": {
+     "feet": 100,
+     "way": "down",
+     "about": "more than",
+     "text": "down"
+    }
+   }
+  },
+  {
+   "quote": "sat the blowout preventer, a stack of valves",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Blowout preventer",
+     "steps": [
+      "Stack on seabed",
+      "Valves and rams",
+      "Blades cut pipe"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 28,
+       "width": 32,
+       "height": 40,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M80,16 L80,78",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.6
+      },
+      {
+       "kind": "path",
+       "d": "M46,48 L70,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M114,48 L90,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M20,70 L140,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "Sea floor",
+        "x": 30,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,34 L112,30",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "label": {
+        "text": "Preventer",
+        "x": 128,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,52 L112,58",
+       "tone": "red",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Blind shear ram",
+        "x": 126,
+        "y": 66,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "It was meant to cut the pipe, seal the",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "One button",
+     "items": [
+      {
+       "year": "1",
+       "label": "Cut the pipe"
+      },
+      {
+       "year": "2",
+       "label": "Seal the well"
+      },
+      {
+       "year": "3",
+       "label": "Release the rig"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The lights on the panel came on. The rig",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The signal path",
+     "row": true,
+     "from": "The button",
+     "to": [
+      "Damaged cables?",
+      "Blowout preventer"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Its two control pods had both been wired",
+   "source": "S2",
+   "seconds": 7.8,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Automatic backup",
+     "to": [
+      "Pod: dead battery",
+      "Pod: miswired valve"
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "The drill pipe had buckled and moved off center",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Pipe off center",
+     "steps": [
+      "Pipe bent",
+      "Blades miss center",
+      "Cannot seal"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 64,
+       "y": 28,
+       "width": 32,
+       "height": 40,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.3
+      },
+      {
+       "kind": "path",
+       "d": "M80,16 C80,32 68,40 68,48 C68,58 80,62 80,78",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.6
+      },
+      {
+       "kind": "path",
+       "d": "M42,48 L62,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M118,48 L76,48",
+       "tone": "red",
+       "step": 1,
+       "w": 3
+      },
+      {
+       "kind": "path",
+       "d": "M68,48 L40,34",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.8,
+       "label": {
+        "text": "Bent pipe",
+        "x": 32,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,20 L80,76",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.5,
+       "label": {
+        "text": "Center",
+        "x": 110,
+        "y": 22,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "On July fifteenth, a new capping stack finally sealed",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Oil from the well",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       0.03,
+       0.86
+      ],
+      [
+       0.3,
+       0.82
+      ],
+      [
+       0.6,
+       0.79
+      ],
+      [
+       0.93,
+       0.76
+      ],
+      [
+       0.96,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ],
+     "from": "April 20",
+     "to": "July 15",
+     "marks": [
+      {
+       "x": 0.955,
+       "text": "Day 87: sealed"
+      }
+     ],
+     "tone": "orange"
+    }
+   }
+  },
+  {
+   "quote": "Oil reached the coasts of the Gulf states",
+   "source": "S1",
+   "seconds": 4.5,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 29.6,
+     "lon": -88.8,
+     "label": "Gulf Coast",
+     "context": "Oil came ashore",
+     "span": 7,
+     "rivers": [],
+     "places": []
+    }
+   }
+  },
+  {
+   "quote": "The agency that oversaw offshore drilling was the same",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "One agency",
+     "to": [
+      "Police the drilling",
+      "Collect the money"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The government agency that oversaw offshore drilling was broken",
+   "source": "S9",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Broken up",
+     "to": [
+      "Revenue",
+      "Leasing",
+      "Enforcement"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "New rules required tougher standards for well design",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Well design",
+       "held": true
+      },
+      {
+       "label": "Cementing",
+       "held": true
+      },
+      {
+       "label": "Blowout preventers",
+       "held": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Transocean agreed to a four hundred million dollar",
+   "source": "S7",
+   "seconds": 7,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Penalties",
+     "items": [
+      {
+       "label": "BP plea",
+       "value": 4,
+       "text": "$4 billion"
+      },
+      {
+       "label": "Transocean",
+       "value": 1.4,
+       "text": "$1.4 billion"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "BP agreed to pay more than twenty billion",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 20,
+     "prefix": "$",
+     "suffix": " billion",
+     "text": "to settle the claims",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "the company's costs from the disaster had passed",
+   "source": "S4",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 65,
+     "prefix": "$",
+     "suffix": " billion",
+     "text": "total cost by 2018",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "The negative pressure test told the truth",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "The data was right",
+     "items": [
+      {
+       "label": "Drill pipe",
+       "value": 0.8,
+       "text": "Not safe",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It means that when a warning sign appears again",
+   "source": "S10",
+   "seconds": 7.8,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Normalization of deviance",
+     "points": [
+      [
+       0,
+       0.95
+      ],
+      [
+       0.08,
+       0.9
+      ],
+      [
+       0.2,
+       0.72
+      ],
+      [
+       0.35,
+       0.5
+      ],
+      [
+       0.5,
+       0.33
+      ],
+      [
+       0.65,
+       0.21
+      ],
+      [
+       0.8,
+       0.13
+      ],
+      [
+       1,
+       0.07
+      ]
+     ],
+     "from": "First warning",
+     "to": "Seen as normal",
+     "marks": [
+      {
+       "x": 0.2,
+       "text": "Alarm fades"
+      }
+     ],
+     "tone": "cyan"
+    }
+   }
+  },
+  {
+   "quote": "On Macondo, a late well, a cement job",
+   "source": "S1",
+   "seconds": 7.8,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "Step by step",
+     "items": [
+      {
+       "year": "1",
+       "label": "A late well"
+      },
+      {
+       "year": "2",
+       "label": "Cement looks good"
+      },
+      {
+       "year": "3",
+       "label": "Ready answer"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Together, they removed every barrier between the reservoir",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Cement",
+       "held": false
+      },
+      {
+       "label": "Seal",
+       "held": false
+      },
+      {
+       "label": "Mud",
+       "held": false
+      },
+      {
+       "label": "Crew",
+       "held": false
+      },
+      {
+       "label": "Blowout preventer",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "They decided it was. How did experienced people",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "One test",
+     "to": [
+      "It said: unsafe",
+      "They said: safe"
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "Another rig had started it the fall before",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "row": true,
+     "from": "First rig",
+     "to": [
+      "Hurricane damage",
+      "Deepwater Horizon"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In the weeks before the disaster, drilling mud had",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Water",
+       "part": 2.4
+      },
+      {
+       "kind": "rock",
+       "text": "Mud leaked out",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Gas pushed in",
+       "part": 1.6
+      }
+     ],
+     "hole": 0.9,
+     "drill": false,
+     "fluid": "mud"
+    }
+   }
+  },
+  {
+   "quote": "Chemical Safety Board concluded that the backup system",
+   "source": "S2",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "The backup",
+     "items": [
+      {
+       "year": "1",
+       "label": "Contact lost"
+      },
+      {
+       "year": "2",
+       "label": "Backup fires"
+      },
+      {
+       "year": "3",
+       "label": "Pipe not cut"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It was caused by a series of decisions by",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Risk added up",
+     "steps": [
+      "One decision",
+      "Then another",
+      "Risk keeps rising"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M22,72 L138,72",
+       "tone": "steel",
+       "step": 0,
+       "w": 1
+      },
+      {
+       "kind": "rect",
+       "x": 34,
+       "y": 56,
+       "width": 24,
+       "height": 16,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Cement",
+        "x": 46,
+        "y": 52,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 68,
+       "y": 42,
+       "width": 24,
+       "height": 30,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.7,
+       "label": {
+        "text": "Casing",
+        "x": 80,
+        "y": 38,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 102,
+       "y": 26,
+       "width": 24,
+       "height": 46,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.7,
+       "label": {
+        "text": "Pressure test",
+        "x": 114,
+        "y": 22,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "ordered a pause on new deepwater drilling in the",
+   "source": "S8",
+   "seconds": 6,
+   "graphic": {
+    "template": "span",
+    "data": {
+     "value": 6,
+     "text": "months of pause"
+    }
+   }
+  },
+  {
+   "quote": "The Chemical Safety Board, writing six years after",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Hidden faults",
+     "steps": [
+      "Looks sound",
+      "Fault inside",
+      "Could stay hidden"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M14,72 L146,72",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.9
+      },
+      {
+       "kind": "rect",
+       "x": 25,
+       "y": 28,
+       "width": 22,
+       "height": 44,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 21,
+       "y": 38,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 21,
+       "y": 54,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 36,
+       "cy": 48,
+       "r": 3,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.9
+      },
+      {
+       "kind": "rect",
+       "x": 69,
+       "y": 28,
+       "width": 22,
+       "height": 44,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 65,
+       "y": 38,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 65,
+       "y": 54,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 48,
+       "r": 3,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.9
+      },
+      {
+       "kind": "rect",
+       "x": 113,
+       "y": 28,
+       "width": 22,
+       "height": 44,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.35
+      },
+      {
+       "kind": "rect",
+       "x": 109,
+       "y": 38,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 109,
+       "y": 54,
+       "width": 30,
+       "height": 5,
+       "tone": "paper",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 124,
+       "cy": 48,
+       "r": 3,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M80,20 L80,12",
+       "tone": "red",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Miswired pod",
+        "x": 104,
+        "y": 18,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A reading that does not fit. A result",
+   "source": "S10",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The moment",
+     "steps": [
+      "A bad reading",
+      "Stop: lose money",
+      "Or explain it"
+     ],
+     "parts": [
+      {
+       "kind": "circle",
+       "cx": 34,
+       "cy": 45,
+       "r": 10,
+       "tone": "red",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "path",
+       "d": "M34,45 L41,38",
+       "tone": "paper",
+       "step": 0,
+       "w": 1.4
+      },
+      {
+       "kind": "path",
+       "d": "M34,61 L34,61.1",
+       "tone": "red",
+       "step": 0,
+       "w": 0.5,
+       "label": {
+        "text": "The reading",
+        "x": 34,
+        "y": 64,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 48,
+       "y1": 42,
+       "x2": 98,
+       "y2": 24,
+       "tone": "cyan",
+       "step": 1,
+       "w": 1,
+       "label": {
+        "text": "Stop",
+        "x": 112,
+        "y": 24,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 48,
+       "y1": 48,
+       "x2": 98,
+       "y2": 66,
+       "tone": "orange",
+       "step": 2,
+       "w": 1,
+       "label": {
+        "text": "Keep going",
+        "x": 116,
+        "y": 67,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "It used a special nitrogen foam cement, a lighter",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Foam cement",
+     "items": [
+      {
+       "label": "Weight",
+       "value": 0.25,
+       "text": "Light",
+       "tone": "cyan"
+      },
+      {
+       "label": "Stability",
+       "value": 0.14,
+       "text": "Likely poor",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Cement at the bottom of the well is a",
+   "source": "S1",
+   "seconds": 7.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The barriers",
+     "to": [
+      "Cement",
+      "Casing seal",
+      "Heavy mud",
+      "The crew"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "One of the BP engineers who designed it wrote",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "a nightmare well",
+     "by": "BP engineer, April 14"
+    }
+   }
+  },
+  {
+   "quote": "A three man team from the service company Schlumberger",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "people",
+    "data": {
+     "value": 3,
+     "text": "testers, sent home"
+    }
+   }
+  },
+  {
+   "quote": "The evening company man for BP, Don Vidrine",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The test, again",
+     "row": true,
+     "from": "Drill pipe",
+     "to": [
+      "Kill line"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "tried to start the standby generator by hand",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "No power",
+     "items": [
+      {
+       "label": "Standby generator",
+       "value": 0,
+       "text": "Would not start",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Why was anyone drilling in water a mile deep",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "toscale",
+    "data": {
+     "feet": 5000,
+     "way": "down",
+     "about": "about",
+     "text": "of water"
+    }
+   }
+  }
+ ],
+ "pictures": [
+  {
+   "quote": "an oil rig in the Gulf of Mexico, exploded. Eleven men died.",
+   "show": [
+    "The burning Deepwater Horizon at night, seen from a distance",
+    "Flames over the Deepwater Horizon at night, close view"
+   ]
+  },
+  {
+   "quote": "Then came gas. Then the gas found a spark",
+   "show": [
+    "Flames inside the smoke of the Deepwater Horizon fire"
+   ]
+  },
+  {
+   "quote": "The last line of defense, a five-story machine on the sea floor, failed to shut the well",
+   "show": [
+    "The recovered blowout preventer standing on deck"
+   ]
+  },
+  {
+   "quote": "burned for two days and sank into water a mile deep",
+   "show": [
+    "Fire boats spray the burning Deepwater Horizon, close view"
+   ]
+  },
+  {
+   "quote": "on the sea floor below it, an oil well that nobody could close began pouring crude into the Gulf",
+   "show": [
+    "Oil Leak from Damaged Well in Gulf of Mexico, Extracted",
+    "Streaks of oil on the sea surface"
+   ]
+  },
+  {
+   "quote": "It became the largest marine oil spill in American history",
+   "show": [
+    "Oil streaking across the Gulf, from the air"
+   ]
+  },
+  {
+   "quote": "So what exactly were they holding back, a mile of water",
+   "show": [
+    "Waves on the sea, seen from the air"
+   ]
+  },
+  {
+   "quote": "And the blowout preventer on the sea floor is the last barrier of all",
+   "show": [
+    "Looking down on the recovered blowout preventer"
+   ]
+  },
+  {
+   "quote": "Then, at about nine forty-nine, it ignited",
+   "show": [
+    "Deepwater Horizon burning at night, boats spraying water"
+   ]
+  },
+  {
+   "quote": "On the sea floor sat the blowout preventer, a stack of valves and rams several stories high",
+   "show": [
+    "The recovered blowout preventer standing on deck"
+   ]
+  },
+  {
+   "quote": "The blowout preventer also had an automatic backup, meant to close the blades",
+   "show": [
+    "Workers around the blowout preventer on deck"
+   ]
+  },
+  {
+   "quote": "When the blowout preventer was raised from the sea floor and examined, the answer was inside",
+   "show": [
+    "The blowout preventer breaks the surface of the Gulf"
+   ]
+  },
+  {
+   "quote": "For two days, fireboats poured water on the burning rig",
+   "show": [
+    "Boats spray water on the burning rig at night"
+   ]
+  },
+  {
+   "quote": "Columns of black smoke rose hundreds of feet into the sky",
+   "show": [
+    "Black smoke hides the burning Deepwater Horizon rig"
+   ]
+  },
+  {
+   "quote": "On April twenty-second, the rig tilted, rolled over and sank",
+   "show": [
+    "Deepwater Horizon burning by day, seen from the air"
+   ]
+  },
+  {
+   "quote": "Hours earlier, the crew ran a test to see if the well",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "It would flow for eighty-seven days.",
+   "show": [
+    "Skimming Oil in Gulf of Mexico"
+   ]
+  },
+  {
+   "quote": "Why was anyone drilling in water a mile deep in the first",
+   "show": [
+    "A row of platform rigs on the horizon"
+   ]
+  },
+  {
+   "quote": "Steel pipe called casing lines the hole.",
+   "show": [
+    "The bottom of the Macondo well"
+   ]
+  },
+  {
+   "quote": "Cement is pumped down to seal the bottom and the gap around",
+   "show": [
+    "The bottom of the Macondo well"
+   ]
+  },
+  {
+   "quote": "On the night of April twentieth, every one of them did.",
+   "show": [
+    "Boats spray water on the burning rig at night"
+   ]
+  },
+  {
+   "quote": "A presidential commission later found that this cement mixture was likely unstable.",
+   "show": [
+    "Gas rising outside the casing"
+   ]
+  },
+  {
+   "quote": "The contractor's computer model said the well needed more than six of",
+   "show": [
+    "Gas rising up inside the casing"
+   ]
+  },
+  {
+   "quote": "That morning, because the cement job seemed to have gone well, they",
+   "show": [
+    "A helicopter in a grey sky"
+   ]
+  },
+  {
+   "quote": "The negative pressure test.",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "At twenty past nine, Ezell called Anderson on the drill floor.",
+   "show": [
+    "Miles Ezell sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "When the crew finally realized what was happening, the gas was already",
+   "show": [
+    "AccidentTimeLine-01"
+   ]
+  },
+  {
+   "quote": "At about nine forty-one, they closed one of the blowout preventer's rubber",
+   "show": [
+    "ROV Deepwater Horizon BOP"
+   ]
+  },
+  {
+   "quote": "Eleven men working on or near the drill floor were killed.",
+   "show": [
+    "Boats spray water on the burning rig at night"
+   ]
+  },
+  {
+   "quote": "More than a hundred survivors escaped by lifeboat and raft, and some",
+   "show": [
+    "Medics run to the rescue helicopter with Deepwater Horizon survivors",
+    "Coast Guard hoists a survivor from a ship near the burning Deepwater Horizon"
+   ]
+  },
+  {
+   "quote": "We are on fire.",
+   "show": [
+    "Flames over the Deepwater Horizon at night, close view"
+   ]
+  },
+  {
+   "quote": "Its chief engineer, Steve Bertone, would call it a dead ship.",
+   "show": [
+    "Stephen Bertone testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "A man in a life vest hung on the rail, ready to",
+   "show": [
+    "The burning Deepwater Horizon at night, seen from a distance"
+   ]
+  },
+  {
+   "quote": "There's a perfectly good boat here, the visiting manager Daun Winslow told",
+   "show": [
+    "Daun Winslow testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "Ezell was buried under fallen walls and ceilings.",
+   "show": [
+    "Miles Ezell sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "The chief electronics technician, Mike Williams, crawled out of the wreckage with",
+   "show": [
+    "Mike Williams testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "The captain of Deepwater Horizon, unable to get into the raft, jumped",
+   "show": [
+    "Captain Curt Kuchta testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "The first Coast Guard helicopter arrived at twenty-two minutes past eleven.",
+   "show": [
+    "A rescue basket is hauled up to the helicopter"
+   ]
+  },
+  {
+   "quote": "The Coast Guard searched for the missing for three days before calling",
+   "show": [
+    "A Coast Guard aircraft flies over the Gulf spill"
+   ]
+  },
+  {
+   "quote": "On the bridge, a subsea engineer, Christopher Pleasant, stood beside the emergency",
+   "show": [
+    "Christopher Pleasant sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "The drill pipe had buckled and moved off center.",
+   "show": [
+    "The damaged blowout preventer from above"
+   ]
+  },
+  {
+   "quote": "The Board found that large differences in pressure between the inside and",
+   "show": [
+    "Looking down on the recovered blowout preventer"
+   ]
+  },
+  {
+   "quote": "The machine did not stop it because its blades met a bent,",
+   "show": [
+    "Workers around the blowout preventer on deck"
+   ]
+  },
+  {
+   "quote": "As it went down, the long pipe that connected it to the",
+   "show": [
+    "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank."
+   ]
+  },
+  {
+   "quote": "Oil began gushing from the broken pipe.",
+   "show": [
+    "A robot's camera view of the lines on the sea floor"
+   ]
+  },
+  {
+   "quote": "Robots, a containment dome and a plug of heavy mud all failed",
+   "show": [
+    "Chamber placement",
+    "A steel chamber lowered into the sea at night"
+   ]
+  },
+  {
+   "quote": "On July fifteenth, a new capping stack finally sealed the flow.",
+   "show": [
+    "Deepwater-sealing-cap",
+    "How a capping stack closes a deep well"
+   ]
+  },
+  {
+   "quote": "In September, a relief well permanently killed the well with cement.",
+   "show": [
+    "A rig drilling the relief well"
+   ]
+  },
+  {
+   "quote": "The oil had stopped.",
+   "show": [
+    "The fleet of ships at the leaking well, from the air"
+   ]
+  },
+  {
+   "quote": "Government scientists estimated about four point nine million barrels.",
+   "show": [
+    "Deepwater Horizon Oil Spill - Gulf of Mexico"
+   ]
+  },
+  {
+   "quote": "When a federal court set penalties, it used a figure of three",
+   "show": [
+    "Deepwater Horizon Oil Spill Aerial Image"
+   ]
+  },
+  {
+   "quote": "Oil reached the coasts of the Gulf states.",
+   "show": [
+    "Cleanup workers shovel oil from the beach",
+    "Patches of oil on the sand"
+   ]
+  },
+  {
+   "quote": "Fishing was closed across huge areas.",
+   "show": [
+    "Deepwater Horizon Oil Spill Fishing Closure 2010-05-25"
+   ]
+  },
+  {
+   "quote": "At the peak, nearly thirty-seven percent of the federal waters of the",
+   "show": [
+    "Deepwater Horizon oil spill fishing closure map 2010-06-02"
+   ]
+  },
+  {
+   "quote": "Fishing families, oyster growers and beach towns lost a season or more",
+   "show": [
+    "Shrimp boats tied along a dock",
+    "May 14, Already a tough year for crabbing (4666451598)"
+   ]
+  },
+  {
+   "quote": "While the oil was still flowing, the government ordered a pause on",
+   "show": [
+    "A drill ship at the well site"
+   ]
+  },
+  {
+   "quote": "New rules required tougher standards for well design, cementing and blowout preventers.",
+   "show": [
+    "The recovered blowout preventer standing on deck"
+   ]
+  },
+  {
+   "quote": "The Chemical Safety Board, writing six years after the explosion, warned that",
+   "show": [
+    "The blowout preventer on deck under work lights"
+   ]
+  },
+  {
+   "quote": "BP's exploration company agreed to plead guilty to criminal charges, including manslaughter",
+   "show": [
+    "Attorney General Eric Holder With Members of DOJ's Deepwater Horizon Oil Spill Case Team, at Main Justice"
+   ]
+  },
+  {
+   "quote": "Transocean agreed to a four hundred million dollar criminal plea, and a",
+   "show": [
+    "Press Conference, at Main Justice, Led by Retired Coast Guard Admiral Thad Allen, National Incident Commander for the Federal Response to the Deepwater Horizon Oil Spill in the Gulf of Mexico"
+   ]
+  },
+  {
+   "quote": "Later, BP agreed to pay more than twenty billion dollars to settle",
+   "show": [
+    "Attorney General Eric Holder Leading Press Briefing on DOJ Decision to File Civil Lawsuit Over Deepwater Horizon Oil Spill"
+   ]
+  },
+  {
+   "quote": "And eleven men never came home.",
+   "show": [
+    "Calm water over the sunken rig"
+   ]
+  },
+  {
+   "quote": "If the pressure in the well drops below the pressure in the",
+   "show": [
+    "Gas rising up inside the casing"
+   ]
+  },
+  {
+   "quote": "And once it reaches the rig, it is a cloud of flammable",
+   "show": [
+    "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines."
+   ]
+  },
+  {
+   "quote": "The negative pressure test.",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "From that moment, oil and gas were flowing into the well.",
+   "show": [
+    "Gas rising up inside the casing"
+   ]
+  },
+  {
+   "quote": "It was a sign that fluid was coming into the well.",
+   "show": [
+    "Gas rising outside the casing"
+   ]
+  },
+  {
+   "quote": "Gas spread across the rig.",
+   "show": [
+    "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines."
+   ]
+  },
+  {
+   "quote": "They were never found.",
+   "show": [
+    "Boats on the sea where the rig sank"
+   ]
+  },
+  {
+   "quote": "Its two control pods had both been wired wrongly.",
+   "show": [
+    "The blowout preventer on deck under work lights"
+   ]
+  },
+  {
+   "quote": "How much of it was there?",
+   "show": [
+    "Spilled oil from Deepwater Horizon 2010-04-22 1"
+   ]
+  },
+  {
+   "quote": "By two thousand eighteen, the company's costs from the disaster had passed",
+   "show": [
+    "Deepwater horizon beach cleanup"
+   ]
+  },
+  {
+   "quote": "The negative pressure test told the truth.",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "Together, they removed every barrier between the reservoir and the rig.",
+   "show": [
+    "Gas rising outside the casing"
+   ]
+  }
+ ]
+}

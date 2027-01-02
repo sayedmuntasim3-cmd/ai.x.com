@@ -1,0 +1,22 @@
+{
+  "drawings": [
+    {"quote":"Thirty-one vehicles went down with it, into","scene":"gHang","actions":[{"a":"fall","word":"went down"}],"g":{"chain":true,"river":true}},
+    {"quote":"The Silver Bridge opened in nineteen twenty-eight","scene":"gDate","actions":[{"a":"at","word":"opened"}],"g":{"year":1928,"deed":"build"}},
+    {"quote":"If a few wires break, the others carry","scene":"gHang","actions":[{"a":"snap","word":"break"},{"a":"share","word":"others carry"}],"g":{"thing":"Deck","chain":false}},
+    {"quote":"If one wire snaps, you would never know","scene":"gHang","actions":[{"a":"snap","word":"snaps"}],"g":{"thing":"Deck","chain":false,"river":true}},
+    {"quote":"The load simply spreads into its neighbors","scene":"gHang","actions":[{"a":"share","word":"spreads"}],"g":{"thing":"Deck","chain":false,"river":true}},
+    {"quote":"The bridge was carrying loads it had never been","scene":"gLoad","actions":[{"a":"bear","word":"carrying"}],"g":{"thing":"bridge","load":"loads"}},
+    {"quote":"The eyebar known as number three thirty, in","scene":"gCrack","actions":[{"a":"snap","word":"split through"}],"g":{"thing":"eyebar","flaw":"Crack","material":"steel"}},
+    {"quote":"Now the whole pull of the chain was on","scene":"gCrack","actions":[{"a":"crack","word":"whole pull"}],"g":{"thing":"ring","flaw":"Crack","material":"steel"}},
+    {"quote":"It stretched, and then it tore","scene":"gCrack","actions":[{"a":"snap","word":"tore"}],"g":{"material":"steel"}},
+    {"quote":"Without the chain, the tower on the Ohio side","scene":"gHang","actions":[{"a":"fall","word":"topple"}],"g":{"chain":true,"river":true}},
+    {"quote":"Its eye had split","scene":"gCrack","actions":[{"a":"crack","word":"split"}],"g":{"thing":"Eye","material":"steel"}},
+    {"quote":"Every heavy truck that crossed the bridge flexed","scene":"gLoad","actions":[{"a":"bend","word":"flexed"}],"g":{"thing":"eyebar","load":"truck"}},
+    {"quote":"On a cold December evening, with a crack already","scene":"gCrack","actions":[{"a":"grow","word":"reached the point"},{"a":"snap","word":"broke suddenly"}],"g":{"thing":"eyebar","flaw":"Crack","material":"steel"}},
+    {"quote":"And because of the two-bar design, one broken bar","scene":"gChain","actions":[{"a":"a","word":"broken bar"},{"a":"b","word":"broken chain"},{"a":"c","word":"fallen bridge"}],"g":{"steps":["broken bar","broken chain","fallen bridge"]}},
+    {"quote":"But on the night itself, the bridge failed under","scene":"gHang","actions":[{"a":"fall","word":"failed"}],"g":{"chain":true,"river":true}},
+    {"quote":"It fell, and as it fell it pulled on","scene":"gHang","actions":[{"a":"fall","word":"fell"}],"g":{"chain":true,"river":true}},
+    {"quote":"A new bridge, the Silver Memorial Bridge, opened","scene":"gDate","actions":[{"a":"at","word":"opened"}],"g":{"year":1969,"deed":"build"}},
+    {"quote":"Point Pleasant is a small river town in West","scene":"gPlace","actions":[{"a":"show","word":"river town"}],"g":{"place":"Point Pleasant","river":true}}
+  ]
+}

@@ -31,7 +31,7 @@ const HEDGE = /\b(?:up to|as much as|as many as|some (?:estimates|say)|perhaps|m
 const DENY = /\b(not|never|no one|nobody|n't|hardly|without|if)\b/i;
 
 /** A structure, as the subject of its own age or size. */
-const THING = "(?:(?:the|this|its) (?:[\\w-]+ ){0,2}(?:bridge|dam|building|tower|tunnel|canal|ship|rig|platform|plant|tank|levee|stadium|structure|locks?|wall|arch)|it|she)";
+const THING = "(?:(?:the|this|its) (?:[\\w-]+ ){0,2}(?:bridge|dam|building|hotel|tower|tunnel|canal|ship|rig|platform|plant|tank|levee|stadium|structure|locks?|wall|arch)|it|she)";
 /** A figure on a thumbnail: spoken numbers up to ninety are written as digits. @param {string} n */
 const figure = (n) => { const i = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].indexOf(n.toLowerCase()); return i >= 0 ? String(i + 1) : ({ fifteen: "15", twenty: "20", thirty: "30", forty: "40", ninety: "90" })[/** @type {"forty"} */ (n.toLowerCase())] ?? n; };
 
@@ -65,24 +65,24 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden" | "power" | "checked" | "times" | "since" | "predicted" | "rushed" | "swept" | "fled" | "signs" | "cold" | "parts", proof: string }} Claim
+ * @typedef {{ words: string, device: "without" | "ground" | "again" | "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden" | "power" | "checked" | "times" | "since" | "predicted" | "rushed" | "swept" | "fled" | "signs" | "cold" | "parts" | "fine" | "leaking" | "menace" | "unseen" | "unreviewed", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "checked", "fill", "odd", "times", "amount", "ahead", "predicted", "signs", "since", "cold", "force", "missed", "wrong", "power", "parts", "rushed", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "swept", "fled", "cause", "nobody", "never", "share", "toll", "size"]);
+export const CLAIM_ORDER = Object.freeze(["without", "again", "ground", "left", "safe", "fine", "test", "menace", "leaking", "unreviewed", "unseen", "checked", "fill", "odd", "times", "amount", "ahead", "predicted", "signs", "since", "cold", "force", "missed", "wrong", "power", "parts", "rushed", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "swept", "fled", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /** A year in digits, also the "2,007" that a spoken "two thousand seven" becomes after a month, "in", "of" or a season. */
 const YEAR = /\b(1[89]\d\d|20\d\d)\b|(?<=\b(?:in|of|by|since|until|summer|spring|fall|autumn|winter|january|february|march|april|may|june|july|august|september|october|november|december|first|second|third|\d{1,2}(?:st|nd|rd|th)?),? )([12]),(\d{3})\b/gi;
 /** The years a sentence names. Pure. @param {string} s */
-export function yearsIn(s) {
+export function claimYearsIn(s) {
   return [...String(s ?? "").matchAll(YEAR)].map((m) => Number(m[1] ?? `${m[2]}${m[3]}`)).filter((y) => y >= 1800 && y <= 2099);
 }
 /** The event's year when the caller does not know it: the year the narration names most. Pure. @param {string} text */
 function mostYear(text) {
   /** @type {Map<number, number>} */
   const seen = new Map();
-  for (const y of yearsIn(text)) seen.set(y, (seen.get(y) ?? 0) + 1);
+  for (const y of claimYearsIn(text)) seen.set(y, (seen.get(y) ?? 0) + 1);
   // On a tie the year said first: a film opens on its event ("In February of 2017"), and the inquiry's year comes later.
   return [...seen].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
@@ -103,10 +103,27 @@ export function thumbClaims(narration, o = {}) {
   const out = new Map();
   const add = (/** @type {Claim["device"]} */ device, /** @type {string} */ words, /** @type {string} */ proof) => { if (words && !out.has(device)) out.set(device, { device, words: words.toUpperCase().replace(/\s+/g, " ").trim(), proof: proof.slice(0, 240) }); };
   for (const [i, s] of sentences.entries()) {
+    // 1 Jan 2027: a story nobody wrote patterns for (Willow Island, Buffalo Creek, Skyway) gave one to four lines, the dead and a length among them.
+    // What any failure story says: what the thing did not have, what it stood on, that it had happened before, how new it was.
+    const real = !/\?$|\b(?:if|imagine|suppose|would|another|different|new one)\b/i.test(s);
+    const without = /\b(?:had|was|were|have) (?:no|never had an?) (?:real |proper |working |emergency |fire |automatic )?(spillway|sprinklers?|alarms?|fenders?|barriers?|protection|escape|exits?|shut-?off valve|backup|drains?|relief valve|lifeboats?|radar|brakes?|guard ?rails?)\b/i.exec(s);
+    if (without && real) add("without", `NO ${without[1]}`, s);
+    else if (real && /\b(?:pier|column|tower|bridge|dam|tank|pipe|building|one)s?,? (?:the one |the ones )?without (?:any )?protection\b/i.test(s)) add("without", "NO PROTECTION", s);
+    const ground = /\b(?:stood|sat|rested|(?:was|were) built|(?:was|were) standing) (?:on|over) (?:old |loose |soft |wet |weak |river )?(sludge|sand|clay|mud|silt|quicksand|waste|landfill|peat)\b/i.exec(s);
+    if (ground && real && !/\b(?:not|never)\b/i.test(s)) add("ground", `BUILT ON ${ground[1]}`, s);
+    const again = /\b(\d+|once|twice) times? in \d+ (?:years|months),? (?:an? |the )?(ship|barge|truck|train|boat|storm|flood|fire)s? had (?:already )?(hit|struck|damaged|broken|flooded|rammed)\b/i.exec(s);
+    if (again && real) add("again", `${again[3]} ${again[1]} TIMES BEFORE`, s);
+    const fresh = /\b(one|\d+) (hour|day|week)s? old\b/i.exec(s);
+    // "ONLY ONE DAY OLD" of what? Where the sentence says it is the concrete, the thumbnail says so (Willow Island, 1 Jan 2027).
+    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", /\bconcrete\b/i.test(s) ? `${figure(fresh[1])}-${fresh[2]}-OLD CONCRETE` : `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    if (real && /\bthe load came before the strength\b|\bwas loaded (?:far )?too (?:soon|early)\b/i.test(s)) add("thin", "LOADED TOO SOON", s);
+    if (real && /\b(?:nobody|no one|no engineer) (?:had )?(?:ever )?designed (?:it|that|the|this)\b/i.test(s)) add("nobody", "NOBODY DESIGNED IT", s);
     // 23 Dec 2026: the four lines with the most at stake. A distance to disaster, a verdict that was wrong, a first filling that failed.
     const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);
     if (near && !/\?$|\b(if|imagine|suppose|would|could)\b/i.test(s)) add("left", `${near[1]} ${near[2]} LEFT`, s);
     if (/\bdeclared\b[^.!?]{0,24}\bsafe\b/i.test(s) && !/\?$|\b(not|never|no one|nobody)\b/i.test(s) && !/\bafter (?:the |its )?(?:repairs?|rebuild\w*|retrofit\w*|fix\w*)\b|\b(?:once|after) (?:it was |they were )?(?:repaired|rebuilt|fixed)\b/i.test(s)) add("safe", "DECLARED SAFE", s);
+    // The film says both that the test warned and that it was passed: the verdict is then the line a stranger stops at (Deepwater Horizon, 1 Jan 2027).
+    if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success\b/i.test(s) && !/\?$/.test(s) && /\b(?:was not sealed|warned of danger|test (?:said|showed) (?:no\b|(?:that )?it was not))/i.test(text)) add("safe", "THEY SAID SAFE", s);
     if (/\btest (?:said|showed) (?:no\b|(?:that )?it was not\b)/i.test(s)) add("test", "THE TEST SAID NO", s);
     else if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success/i.test(s)) add("test", "THEY SAID IT PASSED", s);
     if (/\bfail(?:ed|s)\b[^.!?]{0,30}\bfirst (?:time it (?:held water|was filled)|filling)\b/i.test(s) && !/\?$|\b(if|never)\b/i.test(s)) add("fill", "FAILED FIRST FILLING", s);
@@ -143,7 +160,7 @@ export function thumbClaims(narration, o = {}) {
     if (said && !DENY.test(s.slice(0, said.index)) && !/\b(?:if|imagine|suppose)\b/i.test(s) && !afterTheEvent(s, said.index, sentences[i - 1] ?? "")) add("predicted", "PREDICTED TO FAIL", s);
     // A warning or an official rating dated years before the event, by the year it names.
     const flag = FLAGGED.exec(s);
-    const flagYears = flag ? yearsIn(s) : [];
+    const flagYears = flag ? claimYearsIn(s) : [];
     if (flag && year && flagYears.length && sure && !DENY.test(s.slice(0, flag.index)) && !EVACUATION.test(s) && !afterTheEvent(s, flag.index, sentences[i - 1] ?? "")) {
       const gap = year - Math.max(...flagYears);
       if (gap >= 2 && gap <= 60) add("ahead", `${/deficient|flagged/i.test(flag[0]) ? "FLAGGED" : "WARNED"} ${gap} YEARS BEFORE`, s);
@@ -151,8 +168,24 @@ export function thumbClaims(narration, o = {}) {
     // A sentence about another named work ("the Bonnet Carré Spillway" in the Old River film) is not about this one.
     const named = /\b([A-Z][\w'é-]+(?: [A-Z][\w'é-]+)?) (?:Spillway|Dam|Bridge|Levee|Lock|Tunnel|Canal|Structure)\b/.exec(s);
     const elsewhere = Boolean(o.topic && named && !named[1].split(" ").some((w) => String(o.topic).toLowerCase().includes(w.toLowerCase())));
+    // 31 Dec 2026 (lane T): three real films had one line for three thumbnails, or a bare "15 MINUTES". What plain narration says of a fault:
+    // the wrong verdict in its own words ("told ... that the building was in very good shape", three years before it fell),
+    const fine = /\b(?:told|said|assured|declared|reported|insisted)\b[^.!?]{0,110}?\b(?:building|bridge|dam|tower|hotel|ship|rig|tunnel|plant|platform|structure|levee|it) (?:was|is) in ((?:very )?(?:good|excellent|great|fine|perfect) (?:shape|condition))\b/i.exec(s);
+    if (fine && !DENY.test(s) && !/\?$/.test(s) && !elsewhere && !afterTheEvent(s, fine.index, sentences[i - 1] ?? "")) add("fine", `"${fine[1]}"`, s);
+    const praised = /\b(?:said|called|declared|told|judged)\b[^.!?]{0,90}?\bthe (driest|safest|strongest|soundest) (dam|bridge|building|ship|rig|tower|tunnel|levee)\b/i.exec(s);
+    if (praised && !DENY.test(s) && !elsewhere && !/\?$|\b(?:not|if)\b/i.test(s) && GONE.test(text) && !afterTheEvent(s, praised.index, sentences[i - 1] ?? "")) add("fine", `"THE ${praised[1]} ${praised[2]}"`, s);
+    // the word a letter of warning used ("a perpetual menace"),
+    const menace = /["\u201c]?\ba ((?:perpetual|constant|public|standing) (?:menace|danger|threat|hazard))\b/i.exec(s);
+    if (menace && !DENY.test(s.slice(0, menace.index)) && !elsewhere && (/\b(?:warn\w*|wrote|said|protested|called|letter|report\w*)\b/i.test(s))) add("menace", `"${menace[1]}"`, s);
+    // water coming through before it broke,
+    const wet = new RegExp(`\\bthe leaks? (?:grew|got worse|kept growing|widened)\\b|\\bcracks? in the (?:concrete|dam|wall|core)\\b[^.!?]{0,30}\\band leaks\\b`, "i").exec(s);
+    if (wet && sure && !DENY.test(s) && !elsewhere && !afterTheEvent(s, wet.index, sentences[i - 1] ?? "")) { if (/^the/i.test(wet[0])) { if (out.get("leaking")?.words !== "CRACKED AND LEAKING") add("leaking", "THE LEAKS GREW", s); } else { out.delete("leaking"); add("leaking", "CRACKED AND LEAKING", s); } }
+    // nobody outside looked at the plans,
+    if (/\b(?:exempt from|without|no|never had) (?:any )?(?:outside|independent) (?:review|check|inspection)\b/i.test(s) && !/\b(?:if|would|could|today|now)\b/i.test(s) && GONE.test(text)) add("unreviewed", "NO OUTSIDE REVIEW", s);
+    // and harm that could not be seen.
+    if (/\b(?:nobody|no one) (?:could|can) see (?:this|it|that|the (?:damage|crack|cracks|leak|rust|flaw))\b/i.test(s) && !/\b(?:if|would)\b/i.test(s) && TROUBLE.test(`${sentences[i - 2] ?? ""} ${sentences[i - 1] ?? ""} ${sentences[i + 1] ?? ""}`)) add("unseen", "NOBODY COULD SEE IT", s);
     // The first signs, years before: "In November 1981, the booster showed the first in-flight O-ring erosion."
-    const signYears = /\bthe first (?:[\w-]+ ){0,3}?(?:sign|signs|erosion|cracks?|leaks?|damage|soot)\b/i.test(s) ? yearsIn(s) : [];
+    const signYears = /\bthe first (?:[\w-]+ ){0,3}?(?:sign|signs|erosion|cracks?|leaks?|damage|soot)\b/i.test(s) ? claimYearsIn(s) : [];
     if (signYears.length && year && sure && !DENY.test(s) && !elsewhere && year - Math.min(...signYears) >= 2 && year - Math.min(...signYears) <= 60 && !afterTheEvent(s, 0, sentences[i - 1] ?? "")) add("signs", `WARNING SIGNS SINCE ${Math.min(...signYears)}`, s);
     // Launched or filled into a record cold that the film says did the damage.
     if (/\brecord[- ]low (?:temperatures?|cold)\b/i.test(s) && /\b(?:stiffen\w*|froze|frozen|brittle|crack\w*|fail\w*|seal\w*)\b/i.test(s) && !DENY.test(s) && !/\b(?:if|would|could)\b/i.test(s)) add("cold", "RECORD-LOW COLD", s);
@@ -189,10 +222,14 @@ export function thumbClaims(narration, o = {}) {
     if (/\b(?:inspections?|inspectors?)\b[^.!?]{0,24}\bnever (?:caught|found|spotted|detected|noticed|saw)\b/i.test(s) && !/\b(?:if|would|could)\b/i.test(s)) add("missed", "INSPECTIONS MISSED IT", s);
     const ahead = new RegExp(`\\b(?:warn(?:ed|ing)|in writing|told|reported)\\b[^.!?]{0,60}?\\b(${NUM}) (years|months|weeks|days|hours) (?:before|earlier)\\b(?! (?:the )?(?:warning|report))`, "i").exec(s);
     if (ahead && sure && !DENY.test(s) && !EVACUATION.test(s) && figure(ahead[1]) !== "1" && (BEFORE_EVENT.test(s) || /before it (?:did|fell|failed|collapsed|happened|broke)\b/i.test(s))) add("ahead", `WARNED ${figure(ahead[1])} ${ahead[2]} BEFORE`, s);
+    // The other order: "More than 8 years before the Johnstown Flood, a steel company warned the owners of a dam, in writing".
+    const early = new RegExp(`^(?:More than |Over |About |Nearly |At least )?(${NUM}) (years|months|weeks|days) before (?:the |that |its )?(?:[\\w'-]+ ){0,3}?${EVENT}\\b,? [^.!?]{0,60}?\\bwarned\\b`, "i").exec(s);
+    if (early && !/^(?:nearly)/i.test(s) && !DENY.test(s) && !EVACUATION.test(s) && figure(early[1]) !== "1") add("ahead", `WARNED ${figure(early[1])} ${early[2]} BEFORE`, s);
     const wind = new RegExp(`\\b(?:winds?|gusts?)\\b[^.!?]{0,60}?\\b(${NUM}) (?:miles (?:an|per) hour|mph)\\b`, "i").exec(s);
     if (wind && sure && (GONE.test(s) || /\b(?:is|was) blowing\b|\bbegan (?:shaking|rocking|twisting|to (?:shake|rock|twist))\b/i.test(s))) add("force", `${figure(wind[1])} MPH WIND`, s);
     const age = new RegExp(`\\b${THING} (?:was|is|had been)(?: only| just| barely| about| less than)? (${NUM}) (days|weeks|months|years) old\\b`, "i").exec(s);
     if (age && sure && !DENY.test(s) && figure(age[1]) !== "1") add("age", `${figure(age[1])} ${age[2]} OLD`, s);
+    if (new RegExp(`\\b${THING} was (?:only |just |barely |hardly |not even |less than )a year old\\b`, "i").test(s) && !/\b(?:if|imagine|suppose|would)\b/i.test(s)) add("age", "ONE YEAR OLD", s);
     const stood = new RegExp(`\\b${THING} had (?:been standing|stood) for(?: about| nearly| almost)? (${NUM}) years\\b`, "i").exec(s);
     if (stood && sure && !DENY.test(s)) add("age", `STOOD ${figure(stood[1])} YEARS`, s);
     const few = new RegExp(`\\bonly (${NUM}) ([a-z]{4,11}s)\\b`, "i").exec(s);
@@ -216,6 +253,10 @@ export function thumbClaims(narration, o = {}) {
     if (/\bit was a (?:serious |simple |basic )?design (?:error|mistake|flaw)\b/i.test(s) && !DENY.test(s)) add("wrong", "A DESIGN MISTAKE", s);
     const thin = /\b(?:plates?|walls?|bolts?|rods?|cables?|columns?|beams?|slabs?|steel|concrete|welds?|core|deck) (?:that |which )?(?:was|were) (?:far |much |simply )?too (thin|weak|heavy|small|short|brittle)\b/i.exec(s);
     if (thin && sure && !DENY.test(s) && !/\b(?:another|different|other (?:bridge|dam|building|plant))\b/i.test(`${sentences[i - 1] ?? ""} ${s}`)) add("thin", `TOO ${thin[1]}`, s);
+    // "it was too weak for what it was supposed to carry": the sentence itself says what "it" had to do.
+    const weak = /\bit was too (weak|thin|heavy|small) for (?:what|the (?:load|weight|water|pressure|people))\b/i.exec(s);
+    if (weak && !DENY.test(s) && !elsewhere && !/\b(?:if|imagine|suppose)\b/i.test(s)) add("thin", `TOO ${weak[1]}`, s);
+    if (/\b(?:called|was|made|found) a (?:major|serious|fatal|grave) (?:error|mistake|flaw)\b[^.!?]{0,20}\bin (?:the |its )?(?:construction|design)\b/i.test(s) && !DENY.test(s)) add("wrong", `A ${/** @type {RegExpExecArray} */ (/\ba (major|serious|fatal|grave) (error|mistake|flaw)/i.exec(s)).slice(1).join(" ")}`, s);
     const speck = /\b(crack|hole|gap|flaw|leak) (?:that was |only )?smaller than (?:a |an )?(?:grain of )?([a-z]{3,8})\b/i.exec(s);
     if (speck && !HEDGE.test(s) && !/\b(?:if|imagine|suppose|not|would|could)\b/i.test(s.slice(0, speck.index)) && !/^(?:the|this|that|those|any|one|expected|usual|normal)$/i.test(speck[2])) add("hidden", `${speck[2]}-SIZED ${speck[1]}`, s);
     const hid = /\bhidden (crack|flaw|mistake|fault|defect|weakness)s?\b/i.exec(s) ?? /\b(crack|flaw|mistake|fault|defect) (?:was |had been |stayed |lay )?hidden\b/i.exec(s);
@@ -238,7 +279,8 @@ export function thumbClaims(narration, o = {}) {
     if (m && !DENY.test(s.slice(0, m.index)) && !EVACUATION.test(s) && TROUBLE.test(s.slice(m.index + 6)) && !afterTheEvent(s, m.index, sentences[i - 1] ?? "")) add("warned", "THEY WERE WARNED", s);
     m = /\b(opened|launched|built|filled|sailed|carried on|kept going|went ahead|signed|approved)\b[^.!?]{0,24}\banyway\b/i.exec(s);
     if (m && !DENY.test(s) && /\b(opened|launched|built|approved|signed)\b/i.test(m[1])) add("anyway", `THEY ${m[1]} IT ANYWAY`, s);
-    if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
+    // "The wall that had stood for two years broke because, for the first time, a full reservoir ..." (St. Francis) is no first-time failure.
+    if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s.replace(/\bfor the (?:very )?first time\b/gi, "")) && !/\bstood for\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
     m = /\b(?:nobody|no one|no inspector|no engineer)\s+(?:ever |had )?(checked|noticed|asked|stopped (?:it|them)|listened|tested it|told them|looked)\b/i.exec(s);
     if (m) add("nobody", `NOBODY ${m[1]}`, s);
     m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed)\b/i.exec(s);
@@ -258,7 +300,9 @@ export function thumbClaims(narration, o = {}) {
   const counted = toll && numbers.find((n) => n.kind === "toll" && /[1-9]$/.test(n.value) && Math.abs(Number(n.value.replace(/,/g, "")) / Number(toll.value.replace(/,/g, "")) - 1) < 0.02);
   // A share that only "one account says" is no fact for a thumbnail (Old River v5, 31 Dec 2026).
   const hearsay = (/** @type {number} */ at) => /\b(?:one|some|an?|another) (?:account|estimate|report|source|witness)s? (?:says?|suggests?|claims?)\b|\b(?:reportedly|allegedly)\b/i.test(text.slice(Math.max(0, text.lastIndexOf(".", at) + 1), at));
-  for (const n of counted ? [counted, ...numbers] : numbers) if ((n.kind === "toll" || n.kind === "share") && !(n.kind === "share" && hearsay(n.at))) add(n.kind, n.words, text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
+  // "ONLY 60%" of what? The sentence says it: strength ("carried only about 60 percent of the ultimate capacity").
+  const ofWhat = (/** @type {{ words: string, at: number }} */ n) => (/^ONLY \d+%$/.test(n.words) && /^\D{0,3}\d*\D{0,12}(?:percent|%) of (?:the |its |their )?(?:[\w-]+ ){0,2}(?:capacity|strength|load)\b/i.test(text.slice(n.at, n.at + 90)) ? `${n.words} STRENGTH` : n.words);
+  for (const n of counted ? [counted, ...numbers] : numbers) if ((n.kind === "toll" || n.kind === "share") && !(n.kind === "share" && hearsay(n.at))) add(n.kind, ofWhat(n), text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
   // One town had no warning; the builders had one. The two lines side by side would call each other a lie.
   if (["knew", "warned", "ahead"].some((d) => out.has(d))) out.delete("sudden");
   // "MISSED FOR 40 YEARS" and "NOBODY CHECKED" from one sentence are one idea.

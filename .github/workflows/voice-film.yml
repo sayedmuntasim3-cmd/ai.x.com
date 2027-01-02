@@ -137,6 +137,11 @@ jobs:
         timeout-minutes: 30
         with:
           python-version: "3.12"
+      - name: Wait for the outside eyes' new day (+wait, from the afternoon on, until 00.01 UTC)
+        if: contains(inputs.selftest, '+wait')
+        timeout-minutes: 300
+        run: |
+          [ "$(date -u +%H)" -lt 12 ] || sleep $(( $(date -u -d 'tomorrow 00:01' +%s) - $(date -u +%s) ))
       - name: Keep the free AI day for the owner's films (a self-test runs on our own models)
         id: share
         # The owner's Jeddah Tower and JFK films (runs 50556828702, 50541376449, 19-20 Dec) found every remote eye out of quota
@@ -156,7 +161,8 @@ jobs:
         run: |
           # A fast segment test ("script-...@0-4") always runs on our own models, so its scores compare with each other
           # and it never uses the free outside quota or the day's full-test share (29 Dec).
-          if [[ "$SELFTEST_SCRIPT" == *@* ]]; then
+          # "...@6-10+eyes" asks for the window to be judged like a whole test (outside eyes and drawings, from the day's share).
+          if [[ "$SELFTEST_SCRIPT" == *@* && "$SELFTEST_SCRIPT" != *+eyes* ]]; then
             echo "ZUPONA_OUTSIDE=off" >> "$GITHUB_ENV"; echo "outside=off" >> "$GITHUB_OUTPUT"; echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
             echo "::notice::Fast segment test: our own models only."; exit 0
           fi
@@ -237,10 +243,12 @@ jobs:
           # Fast test (29 Dec): "script-<name>@<from>-<to>" films only those minutes of the script (whole paragraphs,
           # @0-4 = the opening, so hook and thumbnail are judged too); the rest of the path and the scorecard are the same.
           window=""; [[ "$name" == *@* ]] && { window="${name#*@}"; name="${name%%@*}"; }
+          window="${window%%+*}"
           [[ "$name" =~ ^[0-9a-z-]+$ ]] || { echo "::error::Not a script name."; exit 1; }
           [ -z "$window" ] || [[ "$window" =~ ^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::A window is @<from>-<to> in minutes, like @0-4."; exit 1; }
-          src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v3/$name"
-          [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5 or v3."; exit 1; }
+          src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v6/$name"
+          [ -f "$src.txt" ] || src="docs/voices/v3/$name"
+          [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5, v6 or v3."; exit 1; }
           # The film finds the fact table beside the script (script.facts.md).
           if [ -f "$src.facts.md" ]; then cp "$src.facts.md" script.facts.md; fi
           # Its planned drawings and structure too (script.visuals.json): without this copy the film silently had none of them.
@@ -253,6 +261,8 @@ jobs:
           if [ -n "$window" ]; then
             node scripts/segment-text.mjs "$src.txt" .narrate/segment.txt "${window%-*}" "${window#*-}"
             text=.narrate/segment.txt
+            # The later jobs place this piece in its story by the whole script (render/story-time.mjs).
+            mkdir -p run && cp "$src.txt" run/whole-script.txt
           fi
           node render/text-voice.mjs --in "$text" --out .narrate/script.json
           cp "$text" script.txt
@@ -293,7 +303,7 @@ jobs:
           # A 10-minute voice took 23 minutes to listen to and 17 to choose pictures for (run 49814109695), so a fixed
           # 60-minute picture budget stopped any film past about 30 minutes. Each long step now gets time for its length.
           seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT" 2>/dev/null || echo 0)
-          node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
+          node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`pictures_step_minutes=${c(20+2.5*m,60,200)+40}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
           # Our own planning brain needs 13-31 minutes for a 23-minute script, by runner type (runs 51143847875, 51145296277).
           node -e 'const m=(Number(process.argv[1])||0)/60;console.log(`ZUPONA_OWN_BRAIN_MINUTES=${Math.max(40,Math.ceil(2*m))}`)' "$seconds" >> "$GITHUB_ENV"
       - name: Re-make from the saved edit pack (only the swapped shots change)
@@ -349,6 +359,9 @@ jobs:
           # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
           # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
           GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
+          # 1 Jan 2027: a self-test on our own models still asks the free reader its one question-answering request
+          # (engine/src/loop-answers.mjs), or retention's question part is never measured. Nothing else uses this key.
+          ZUPONA_READER_KEY: ${{ env.ZUPONA_OUTSIDE == 'off' && secrets.GROQ_API_KEY || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
@@ -463,10 +476,14 @@ jobs:
           restore-keys: |
             picture-looks-
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
-        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_minutes || '60') }}
+        # The choosing stops itself 10 minutes before pictures_minutes; the bank, library and moments after it have 46 minutes of their own
+        # limits. The step's limit holds both, so a film is not thrown away after its pictures are chosen (run 53041218002).
+        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_step_minutes || '100') }}
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:
+          # This run's own picture bank is read from its folder (scripts/run-bank.mjs): the site takes one only from main.
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           # Free Groq: writes each shot's searches from its sentence.
@@ -515,7 +532,7 @@ jobs:
             # Picture memory: what earlier films on this topic learned (render/picture-memory.mjs). Never stops the film.
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs memory --topic "$TOPIC" --out run/picture-memory.json || echo "::warning::Picture memory could not be read; this film starts without it."; }
             # W20c: every search earlier films and retries on this topic made (R2, shared). Never stops the film.
-            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json || echo "::warning::The topic's search cache could not be read; every search runs."; }
+            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { timeout 180 node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json || echo "::warning::The topic's search cache could not be read; every search runs."; }
             export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_RANK_CACHE="$HOME/.cache/zupona/asset-rank"
             # Speed knobs (mission S1), all with the same defaults in rerank.mjs: 40 candidates a shot before any
             # download, 24 parallel thumbnail fetches with their own 300 s limit, 64 images an embedding batch,
@@ -526,15 +543,18 @@ jobs:
             timeout 660 node local/bank-lines.mjs --run run 2>&1 | tee -a voice-film.log || echo "::warning::The bank was not matched to the lines; the repair fills them."
             # The owner's library for the lines nothing real could show (local/library-lines.mjs): stills and clips, labelled
             # "Illustration", checked by our own eyes. Needs no key; never stops the film.
-            timeout 900 node local/library-lines.mjs --run run ${TOPIC:+--topic "$TOPIC"} --minutes 10 2>&1 | tee -a voice-film.log || echo "::warning::The owner's library was not searched."
+            # 31 Dec: on. Held-out blind pairs (Surfside, Key Bridge, Oroville, Challenger): 10 better, 3 worse of 17, so it now helps more lines than it hurts.
+            ZUPONA_LIBRARY_PICTURES="${ZUPONA_LIBRARY_PICTURES:-on}" timeout 900 node local/library-lines.mjs --run run ${TOPIC:+--topic "$TOPIC"} --minutes 10 2>&1 | tee -a voice-film.log || echo "::warning::The owner's library was not searched."
             # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.
             pip install -q onnxruntime || echo "::warning::onnxruntime could not be installed; the moments get no outlines."
-            timeout 900 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
-            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
+            pip install -q "opencv-python-headless==4.10.0.84" || echo "::warning::opencv could not be installed; old prints stay black and white on the thumbnails."
+            timeout 1200 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
+            [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { timeout 180 node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
-            echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
+            echo "::error::THE PICTURES WERE NOT RANKED: OpenCLIP could not be installed; this film cannot be Ready."
+            echo '{"why":"OpenCLIP could not be installed"}' > run/rank-failed.json
           fi
           cp voice-film.log run/pictures.log || true # read by the finish job: did every stage get its model?
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
@@ -799,6 +819,8 @@ jobs:
     if: always() && inputs.kind == 'narration' && needs.film.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      made: ${{ steps.deliver.outcome == 'success' && 'yes' || '' }}
     env:
       SITE: ${{ inputs.site }}
       VOICE_ID: ${{ inputs.voice_id }}
@@ -873,6 +895,8 @@ jobs:
         # Drawing took 19 s there. A voiceover film has no S7 pack; render/voice-thumbnails.mjs draws TH-A/B/C through the
         # channel's style gate, and what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: |
           # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
           pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
@@ -926,7 +950,8 @@ jobs:
       - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         timeout-minutes: 15
         continue-on-error: true
-        run: bash scripts/own-models.sh start
+        # With the two judges that chose the pictures: the score of the finished film asks them (render/frame-eyes.mjs judgedFrames).
+        run: bash scripts/own-models.sh start eyes brain see
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25
         # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
@@ -990,6 +1015,8 @@ jobs:
         timeout-minutes: 30
         # --keep: the three sent before the film stay as they are; they are drawn here only when that step left fewer than three.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: node render/thumb-guarantee.mjs --keep --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30
@@ -1000,6 +1027,11 @@ jobs:
         run: |
           node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tee extras.log
           { echo "### Delivery"; grep -E '^(missing|warning|delivery|extras):' extras.log || echo "complete"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Pictures on the spoken words, measured on the finished film (never blocks)
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          [ -f out/film.timeline.json ] && node render/screen-sync.mjs --timeline out/film.timeline.json --run run | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: The 13-dimension scorecard (every judge read together; never blocks the film)
         timeout-minutes: 27
         # engine/src/film-score.mjs scorecard: the frame judge, the reference judge, proof, hold, attention, sync, finish,
@@ -1068,3 +1100,30 @@ jobs:
             shorts.log
           retention-days: 14
           if-no-files-found: warn
+
+  # "...+then:<id>": when this segment test has made its film, the held studio film <id> starts by itself, once (the studio
+  # takes the hold off before starting). It waits while another full film runs, so the free judge's day is enough.
+  then:
+    needs: [film, finish]
+    if: always() && contains(inputs.selftest, '+then:') && needs.finish.outputs.made == 'yes' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ inputs.site }}
+          SELFTEST_SCRIPT: ${{ inputs.selftest }}
+        run: |
+          next="${SELFTEST_SCRIPT##*+then:}"
+          [[ "$next" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::+then: needs the held film's id."; exit 1; }
+          for i in $(seq 1 66); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=50" --jq '[.workflow_runs[] | select(.status != "completed" and .id != '"$GITHUB_RUN_ID"' and (.display_title | test("-8000-5e6") | not))] | length') || busy=1
+            [ "$busy" = 0 ] && break
+            echo "Another full film runs; waiting."; sleep 300
+          done
+          [ "$busy" = 0 ] || { echo "::error::Another film ran all along; the held film was not started."; exit 1; }
+          tok=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=zupona-selftest" | jq -r '.value // empty')
+          code=$(curl -sS -m 60 -o reply.json -w '%{http_code}' -X POST "$SITE/api/voice/$next/start-held" -H "authorization: Bearer $tok")
+          echo "studio answered $code: $(head -c 300 reply.json)"
+          [ "$code" = 202 ]
+

@@ -8,6 +8,7 @@
  *
  * Pure: the caller passes the finished timeline (and, when it has them, the captions and the sfx list).
  */
+import { inDigits } from "./spoken-digits.mjs";
 
 export const MOTION_TARGETS = Object.freeze({
   /** No shot, footage or still, stays on screen longer than this. */
@@ -30,9 +31,19 @@ export const MOTION_TARGETS = Object.freeze({
   maxDrawnSeconds: 10,
 });
 
-/** A drawing the film animates through (the visual plan's chart or diagram), not a held picture or a word card. @param {any} v */
+/**
+ * The kit drawings that keep changing until they leave the screen (a mechanism paces its steps over its length, the others push
+ * or trace to the end; measured frame by frame). render/visual-plan.mjs stayToSentenceEnd holds them to the end of their sentence
+ * (at most 8 s), so they run as drawings, not as held pictures: the 6 s law gave Challenger 52811123447 "longest shot: 7.17 s" for a
+ * geomap (SC0191-2) and Key Bridge 52627899324 "8 s" for a mechanism and a document drawing held to their sentence's end.
+ */
+export const DRAWN_TO_THE_END = Object.freeze(["mechanism", "callout", "timeline", "quote", "document", "geomap"]);
+
+/** A drawing the film animates through (the visual plan's chart or diagram, or a kit drawing that moves to its end), not a held picture or a word card. @param {any} v */
 export function animatedDrawing(v) {
-  return Boolean(v && v.type === "card" && v.visualPlan && (v.graphic || /^(chart|diagram)$/.test(String(v.shotType ?? ""))));
+  if (!v || v.type !== "card") return false;
+  if (v.visualPlan && (v.graphic || /^(chart|diagram)$/.test(String(v.shotType ?? "")))) return true;
+  return DRAWN_TO_THE_END.includes(String(v.graphic?.template ?? ""));
 }
 
 const MOVING = /^(push|pull|pan|tilt|drift|zoom|orbit)$/;
@@ -74,7 +85,17 @@ function saidOver(captions, start, end) {
 
 /** The strongest dramatic moment: a hard number or a loss word, spoken or printed, inside the window. @param {string} text */
 function isDramatic(text) {
-  return /\d/.test(text) || STRONG.test(text);
+  // A spoken number is a hard number too: a transcript writes "fifty-one men" in words.
+  return /\d/.test(inDigits(text)) || STRONG.test(text);
+}
+
+/**
+ * The moment shown and not said: the cold open's own picture of the event, by its record, and not refused by the eyes. The Surfside
+ * film opened on the video of the building coming down and was marked "no dramatic moment" (run 52985660615).
+ * @param {any} v
+ */
+function showsIt(v) {
+  return v.coldOpen === true && Boolean(v.url) && v.eyes?.fits !== false && /\b(?:collaps|explo|crash|on fire|burning|blaze|breach|sinking|wreck|ruins)/i.test(String(v.sourceTitle ?? ""));
 }
 
 /**
@@ -146,7 +167,7 @@ export function filmMotion(video = [], o = {}) {
   const titleAt = titleShot ? Math.round(Number(titleShot.start) * 100) / 100 : null;
   const hits = sfx.filter((s) => String(s?.kind ?? "").toLowerCase() === "hit").map((s) => Number(s.start)).filter((n) => Number.isFinite(n));
   const titleHit = titleAt !== null && hits.some((t) => t <= titleAt + 0.5 && t >= titleAt - 2.5);
-  const momentShot = timed.find((v, i) => Number(v.start) < MOTION_TARGETS.hookMomentBy && isDramatic(`${v.text ?? ""} ${saidOver(captions, Number(v.start), Number(v.start) + lengthOf(v, timed[i + 1]))}`));
+  const momentShot = timed.find((v, i) => Number(v.start) < MOTION_TARGETS.hookMomentBy && (showsIt(v) || isDramatic(`${v.text ?? ""} ${saidOver(captions, Number(v.start), Number(v.start) + lengthOf(v, timed[i + 1]))}`)));
   const momentAt = momentShot ? Math.round(Number(momentShot.start) * 100) / 100 : null;
   const coldOpenOk = momentAt !== null && titleAt !== null && titleAt <= MOTION_TARGETS.titleBy && (titleHit || hits.length === 0) && titleAt >= momentAt;
 
@@ -158,7 +179,7 @@ export function filmMotion(video = [], o = {}) {
   if (longestStillSeconds !== null && longestStillSeconds > MOTION_TARGETS.maxStillSeconds) misses.push(`longest still: ${r2(longestStillSeconds)} s (must be at most ${MOTION_TARGETS.maxStillSeconds} s)`);
   if (stills.length && stillsWithMotion.length < stills.length) misses.push(`stills without motion: ${stills.length - stillsWithMotion.length} of ${stills.length} (every still gets its own Ken Burns move)`);
   if (maxPatternGapSeconds > MOTION_TARGETS.patternBreakGapSeconds) misses.push(`no pattern break for ${r2(maxPatternGapSeconds)} s (a break at least every ${MOTION_TARGETS.patternBreakGapSeconds} s)`);
-  if (momentAt === null) misses.push(`cold open: no dramatic moment (a hard number or a loss word) in the first ${MOTION_TARGETS.hookMomentBy} s`);
+  if (momentAt === null) misses.push(`cold open: no dramatic moment (the event shown, a hard number or a loss word) in the first ${MOTION_TARGETS.hookMomentBy} s`);
   if (titleAt === null) misses.push(`cold open: no title at all`);
   else if (titleAt > MOTION_TARGETS.titleBy) misses.push(`cold open: the title lands at ${r2(titleAt)} s (by ${MOTION_TARGETS.titleBy} s)`);
   else if (momentAt !== null && titleAt < momentAt) misses.push(`cold open: the title at ${r2(titleAt)} s comes before the strongest moment at ${r2(momentAt)} s`);

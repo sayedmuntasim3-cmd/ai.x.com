@@ -13,6 +13,7 @@ import { searchAnchor, anchored } from "./search-anchor.mjs";
  *   4. the era with the category ("1940s suspension bridge")
  */
 import { queryOk } from "./query-guard.mjs";
+import { cleanTopic } from "./topic-name.mjs";
 
 /** @type {[RegExp, string[]][]} */
 const CATEGORIES = [
@@ -37,7 +38,8 @@ const FILLER = /^(the|a|an|how|why|what|when|story|of|and|in|on|at|to|from|with|
  * @param {string} topic @param {string} [transcript]
  */
 export function subjectOf(topic, transcript = "") {
-  const t = String(topic ?? "").trim();
+  // A file name as the topic is read as its words first (topic-name.mjs), so a card never says "zupona-f1-st-francis-dam-1928-full".
+  const t = cleanTopic(topic).trim();
   if (!t) return focusSubject(transcript);
   const words = t.split(/\s+/);
   for (let i = 0; i < words.length; i += 1) {
@@ -100,7 +102,7 @@ function topName(runs) {
 }
 
 /** The word that makes a capitalised name the name of a built thing or of its event ("Teton Dam", "Johnstown Flood"). */
-const STRUCTURE_WORD = "Dam|Bridge|Tunnel|Towers|Tower|Viaduct|Canal|Aqueduct|Levee|Lighthouse|Skyscraper|Flood|Disaster";
+const STRUCTURE_WORD = "Dam|Bridge|Tunnel|Towers|Tower|Viaduct|Canal|Aqueduct|Levee|Lighthouse|Skyscraper|Flood|Disaster|Control Structure";
 
 /**
  * The structure the film is about, by its own name: a capitalised name with its kind ("Silver Bridge", "Millau Viaduct",
@@ -116,7 +118,7 @@ export function namedStructure(t) {
   const found = new Map();
   for (const m of text.matchAll(re)) {
     const words = m[1].split(/\s+/);
-    while (words.length && (small(words[0].replace(/§/g, "")) || CALENDAR.test(words[0]) || /^(?:New|Old|Great|Each|Every|Another)$/.test(words[0]))) words.shift();
+    while (words.length && (small(words[0].replace(/§/g, "")) || CALENDAR.test(words[0]) || /^(?:Each|Every|Another)$/.test(words[0]) || (words.length === 1 && /^(?:New|Old|Great)$/.test(words[0])))) words.shift();
     if (!words.length) continue;
     const stem = words.join(" ");
     const id = `${stem} ${m[2].toLowerCase()}`.toLowerCase();
@@ -128,7 +130,10 @@ export function namedStructure(t) {
   const opening = text.slice(0, 900);
   // The whole name counts most; its name words alone ("Teton", "Johnstown") help, capped, so "Los Angeles" cannot carry
   // the "Los Angeles Aqueduct" past the dam the film is about.
-  const score = (/** @type {{ stem: string, n: number }} */ e) => e.n * 3 + Math.min(6, text.split(e.stem).length - 1) + (opening.includes(e.stem) ? 6 : 0);
+  // The kind the narration keeps coming back to counts too: a dam film that once names the "Los Angeles Aqueduct" is
+  // about the "St. Francis Dam" it names once.
+  const kindSaid = (/** @type {string} */ k) => Math.min(8, (text.match(new RegExp(`\\b${k}s?\\b`, "gi")) ?? []).length);
+  const score = (/** @type {{ stem: string, kind: string, n: number }} */ e) => e.n * 3 + Math.min(6, text.split(e.stem).length - 1) + (opening.includes(e.stem) ? 6 : 0) + kindSaid(e.kind);
   // Said once, in lower case, after one capitalised word ("Ohio bridge") is a description, not a name.
   const named = [...found.values()].filter((e) => e.capital > 0 || e.n >= 2);
   const best = named.sort((a, b) => score(b) - score(a) || a.at - b.at)[0];
@@ -158,8 +163,9 @@ function nameRuns(t) {
     const seen = runs.get(name);
     runs.set(name, { n: (seen?.n ?? 0) + 1, at: seen?.at ?? m.index, mid: Boolean(seen?.mid) || mid });
   }
-  // One word seen once, only ever at a sentence's start ("Later", "Yet"), names nothing the text shows again.
-  for (const [name, r] of runs) if (!r.mid && r.n < 2) runs.delete(name);
+  // One word only ever at a sentence's start ("Later", "Yet", "Loosen the cap... Loosen it fast") is grammar or a verb,
+  // however often: run 53156064184 named its Deepwater Horizon film "Loosen well". A name comes back mid-sentence.
+  for (const [name, r] of runs) if (!r.mid || name.length < 3) runs.delete(name);
   return [...runs.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at);
 }
 
@@ -171,17 +177,71 @@ function nameRuns(t) {
  * @param {string} text
  */
 export function focusSubject(text) {
-  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  const t = String(text ?? "").replace(/[\u2010\u2011]/g, "-").replace(/\s+/g, " ").trim();
   if (!t) return "";
   const known = knownSubject(t);
   if (known) return known;
   const built = namedStructure(t);
   if (built) return built;
-  const top = topName(nameRuns(t));
-  const thing = filmThing(top, t);
-  if (top && thing && !top.toLowerCase().split(/\s+/).map(singular).includes(thing)) return `${top} ${thing}`;
-  return top || thing;
+  const craft = namedCraft(t);
+  if (craft) return craft;
+  const material = materialEvent(t);
+  if (material) return material;
+  const top = ownName(t);
+  if (!top) return filmThing("", t);
+  // The name takes the thing that failed only when that is a fixed structure ("Buffalo Creek dam", "Sunshine Skyway
+  // bridge"), never a well or a ship ("Deepwater Horizon well" is no event's name).
+  const thing = fixedThing(t);
+  if (thing && !top.toLowerCase().split(/\s+/).map(singular).includes(thing)) return `${top} ${thing}`;
+  return top;
 }
+
+/** A craft is named after its kind ("the space shuttle Challenger"): its own name, then the kind. @param {string} t */
+function namedCraft(t) {
+  const m = /\b(space shuttle|airship|submarine|steamer|liner|ferry)\s+(\p{Lu}[\p{L}-]{2,})/u.exec(t);
+  // Once is a comparison (a Deepwater Horizon film that mentions Challenger): the film's own craft comes back.
+  const own = m?.[2] ?? "";
+  if (!own || small(own) || t.split(own).length < 3 || !t.slice(0, 900).includes(own)) return "";
+  return `${own} ${String(m?.[1]).replace("space ", "")}`;
+}
+
+/** A disaster known by what came out of it, in a town ("Boston molasses flood"). @param {string} t */
+function materialEvent(t) {
+  const said = /\b(molasses|coal ash|slurry)\b/i;
+  const all = t.match(new RegExp(said.source, "gi")) ?? [];
+  if (all.length < 4) return "";
+  const place = /\bin (\p{Lu}\p{L}{3,})/u.exec(t.replace(/\bin (?:January|February|March|April|May|June|July|August|September|October|November|December)\b/g, ""))?.[1];
+  return place ? `${place} ${String(all[0]).toLowerCase()} ${/\b(?:flood|wave)\b/i.test(t) || /molasses/i.test(String(all[0])) ? "flood" : "spill"}` : "";
+}
+
+/**
+ * The one name the story is about: a name said twice or more, ranked by how it is spoken of. "The Sunshine Skyway",
+ * "at the Hyatt Regency" is a thing; "in Kansas City" is where it stood; never a date, never a list of names.
+ * @param {string} t
+ */
+function ownName(t) {
+  const count = (/** @type {string} */ before, /** @type {string} */ name) => (t.match(new RegExp(`\\b(?:${before}) ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}-])`, "gu")) ?? []).length;
+  // Said twice, or a name of two words: a short story may name its rig once. A company, an agency or a bare piece of
+  // geography is never what the story is about.
+  const runs = nameRuns(t).filter(([name, r]) => (r.n >= 2 || (name.includes(" ") && count("[Tt]he|[Aa]t the|(?:rig|ship),?", name) > 0)) && !CALENDAR.test(name) && !NOT_ITS_NAME.test(name));
+  const opening = t.slice(0, 900);
+  const scored = runs.map(([name, r]) => ({ name, score: r.n + (name.includes(" ") ? 3 : 0) + (opening.includes(name) ? 2 : 0) + (t.slice(0, 250).includes(name) ? 4 : 0) + 3 * count("[Tt]he|[Aa]t the", name) + 8 * count("(?:[Tt]he )?(?:rig|platform|ship|vessel|hotel|mine|plant),?", name) - 2 * count("[Ii]n|[Nn]ear|of", name) }));
+  return scored.sort((a, b) => b.score - a.score)[0]?.name ?? "";
+}
+
+/** The fixed structure the narration names most, or "". @param {string} t */
+function fixedThing(t) {
+  /** @type {Map<string, number>} */
+  const count = new Map();
+  const first = (/^[^.!?]*/.exec(t)?.[0] ?? "").toLowerCase();
+  for (const w of t.toLowerCase().match(/\p{L}+/gu) ?? []) { const k = singular(w); if (FIXED.test(k)) count.set(k, (count.get(k) ?? 0) + 1 + (first.includes(k) ? 0.5 : 0)); }
+  const best = [...count].sort((a, b) => b[1] - a[1])[0];
+  // A story that speaks of its well or its ship far more than of the structure is about that, not the ship's "bridge".
+  const moving = (t.match(/\b(?:rig|well|ship|shuttle|rocket|aircraft|train)s?\b/gi) ?? []).length;
+  return best && best[1] >= 2 && best[1] >= moving / 2 ? best[0] : "";
+}
+const NOT_ITS_NAME = /^(?:Gulf|Coast|River|Bay|Lake|Valley|County|State|City|Corps|Army|Bureau|Board|Agency|Company|Congress|Engineers?|BP|Transocean|Halliburton|American|America|United States|Coast Guard|Gulf of Mexico|National [\p{L} ]+|[\p{L} ]+ (?:Code|Act|Institute|Association|Society|Department|Commission|Company|Corporation)|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Florida|Georgia|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|Ohio|Oklahoma|Oregon|Pennsylvania|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Washington|Wisconsin|Wyoming|New York)$/u;
+const FIXED = /^(?:lighthouse|bridge|dam|tunnel|canal|tower|skyscraper|reservoir|plant|reactor|building|mine|pipeline|levee|viaduct|aqueduct|stadium|cathedral|dome|walkway|roof|hotel|mall)$/;
 
 /**
  * The subject of a film from what is said in it, with no model: a known event when its people and places are named,

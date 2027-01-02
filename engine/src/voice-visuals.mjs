@@ -358,7 +358,8 @@ export async function filmSubject(o) {
   // With no brain, the names alone ("Alexandria Egypt Augustin Fresnel") never say what kind of thing the film is about:
   // the thing its words come back to ("lighthouse") leads, so every search and the eyes carry it.
   const focus = focusSubject(text);
-  return focus ? { subject: focus, by: "names" } : names ? { subject: names, by: "names" } : { subject: "", by: "none" };
+  // Never the list of names itself ("BP Halliburton"): with no one name, the film has no subject word here.
+  return focus ? { subject: focus, by: "names" } : { subject: "", by: "none" };
 }
 
 /**

@@ -32,6 +32,16 @@ test("one name the recogniser cannot spell does not stop a voice; two wrong word
   assert.equal(unreadable("It dug under a dam in the wilderness that almost nobody knew.", 5, { wer: 0.5, wrong: 6 }), true);
 });
 
+test("a take that sounds the same but is spelled another way does not stop a voice (Assalamu alaikum, 31 Dec 2026); other words still do", () => {
+  const py = fileURLToPath(new URL("./documentary-voice-hear.py", import.meta.url));
+  const code = "import importlib.util,sys,json\ns=importlib.util.spec_from_file_location('h',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)\n" +
+    "print(json.dumps([dict(wer=h.rate(a,b),wrong=h.wrong(a,b),close=h.close(a,b)) for a,b in json.loads(sys.argv[2])]))";
+  const pairs = [["As-salamu alaykum.", "Assalamu alaikum"], ["Asalaamu Alaykum", "Assalamu alaikum"], ["Now the operators face the trap.", "Now the operators faced a trap."], ["Thank you for watching.", "Assalamu alaikum"], ["", "Assalamu alaikum"]];
+  const r = spawnSync("python3", ["-c", code, py, JSON.stringify(pairs)], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).map((/** @type {any} */ h, /** @type {number} */ i) => unreadable(pairs[i][1], 2, h)), [false, false, false, true, true]);
+});
+
 test("the reference voice is in the repository", () => {
   assert.ok(existsSync(new URL("./voices/documentary-reference.flac", import.meta.url)));
 });

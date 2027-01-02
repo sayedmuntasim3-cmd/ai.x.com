@@ -1088,5 +1088,21 @@
     }
    }
   }
- ]
+ ],
+  "drawings": [
+    {"quote":"At seven oh five that Friday evening, the fourth-floor","scene":"gHang","actions":[{"a":"fall","word":"fell onto"}],"g":{"thing":"walkway","roof":true,"chain":false}},
+    {"quote":"Engineers had to hang three walkways across that open","scene":"gHang","actions":[{"a":"hang","word":"hang"}],"g":{"thing":"walkways","support":"rod","roof":true,"chain":false}},
+    {"quote":"The rod began at the roof, passed through a","scene":"gHang","actions":[{"a":"hang","word":"began at the roof"}],"g":{"thing":"walkway","support":"rod","roof":true,"chain":false}},
+    {"quote":"A nut under the second-floor beam held the second-floor","scene":"gHang","actions":[{"a":"hang","word":"held"}],"g":{"thing":"walkway","roof":true,"chain":false}},
+    {"quote":"The plans said a walkway should carry one hundred","scene":"gLoad","actions":[{"a":"bear","word":"carry"}],"g":{"thing":"walkway","load":"one hundred pounds"}},
+    {"quote":"So the people alone were a serious load, and","scene":"gLoad","actions":[{"a":"bear","word":"carry themselves"}],"g":{"thing":"beams","load":"people"}},
+    {"quote":"And the hole for the rod was cut through","scene":"gCrack","actions":[{"a":"crack","word":"cut through"}],"g":{"thing":"weld","flaw":"Flaw","material":"steel"}},
+    {"quote":"Both walkways, with everyone on them, came down onto","scene":"gHang","actions":[{"a":"fall","word":"came down"}],"g":{"thing":"walkways","roof":true,"chain":false}},
+    {"quote":"The hole at that seam opened up, and the","scene":"gHang","actions":[{"a":"snap","word":"pulled through"}],"g":{"thing":"walkway","support":"rod","roof":true,"chain":false}},
+    {"quote":"It built replica beams and loaded them until they","scene":"gHang","actions":[{"a":"load","word":"loaded"},{"a":"snap","word":"broke"}],"g":{"thing":"beams","roof":true,"chain":false}},
+    {"quote":"Its report also put the danger in plain words","scene":"gLoad","actions":[{"a":"bear","word":"weight"}],"g":{"thing":"walkways","load":"weight"}},
+    {"quote":"To build that, Havens would have had to thread","scene":"gHang","actions":[{"a":"hang","word":"thread"}],"g":{"thing":"walkway","support":"rod","roof":true,"chain":false}},
+    {"quote":"The change then doubled the load on it","scene":"gLoad","actions":[{"a":"bear","word":"doubled"}],"g":{"thing":"connection","load":"load"}},
+    {"quote":"They were brought down by the weight of a","scene":"gHang","actions":[{"a":"load","word":"weight"},{"a":"fall","word":"brought down"}],"g":{"thing":"walkways","roof":true,"chain":false}}
+  ]
 }

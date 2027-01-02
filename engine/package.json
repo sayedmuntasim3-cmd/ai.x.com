@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "LOC_SPACING_MS=0 node --test",
-    "typecheck": "npx --yes -p typescript@5.9.3 tsc -p jsconfig.json",
+    "typecheck": "npx --yes -p typescript@5.9.3 tsc -p jsconfig.json && node ../scripts/name-check.mjs",
     "sync": "node scripts/sync-studio.mjs"
   }
 }

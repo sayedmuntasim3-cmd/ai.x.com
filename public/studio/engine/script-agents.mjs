@@ -6,16 +6,42 @@
  * and on script films (any chapter's scenes). They never rewrite words: a finding names the scene
  * and what to re-check, so the picture and the voice stay as recorded.
  */
+import { joinAndNumbers } from "./number-join.mjs";
+import { inDigits } from "./spoken-digits.mjs";
 
 /** @typedef {{ sc: string, start?: number, end?: number, narration: string }} Line */
 /** @typedef {{ role: string, scene: string, code: string, severity: "warn" | "block", detail: string, fix: string }} AgentFinding */
 
 /** @param {string} t @returns {string[]} */
 export function sentencesOf(t) {
-  return String(t).replace(/\s+/g, " ").split(/(?<=[.!?…])["”’]?\s+(?=["“‘]?[A-Z0-9])/).map((x) => x.trim()).filter(Boolean);
+  // "St. Francis", "Dr. Smith", "Mt. Hood": an abbreviation's dot ends no sentence.
+  return String(t).replace(/\s+/g, " ").split(/(?<=[.!?…])(?<!\b(?:St|Mr|Mrs|Ms|Dr|Mt|Ft|Jr|Sr)\.)["”’]?\s+(?=["“‘]?[A-Z0-9])/).map((x) => x.trim()).filter(Boolean);
 }
 
 const YEAR = /\b(1[5-9]\d\d|20[0-4]\d)\b/;
+
+/**
+ * The years a sentence names, in digits or said for the voice: "in 2025", "November of twenty-twenty-five",
+ * "in two thousand twenty-five". The Key Bridge film (31 Dec 2026) dated its "Today" with a spoken year the
+ * digit-only reader did not see.
+ * @param {string} s
+ */
+export function yearsIn(s) {
+  const said = inDigits(s);
+  const years = [...`${s} ${said}`.matchAll(new RegExp(YEAR, "g"))].map((x) => Number(x[1]));
+  // "two thousand twenty-five" reads back as the count 2,025; after a date word it is the year.
+  for (const m of said.matchAll(/\b(?:in|of|since|by|until|from|year|january|february|march|april|may|june|july|august|september|october|november|december)\s+(2,0[0-4]\d)\b/gi)) years.push(Number(m[1].replace(",", "")));
+  return years;
+}
+
+/** "If the first door fails, the second door still stands": a rule of how a thing works, not a claim about today. */
+const CONDITIONAL_RULE = /^["“]?(?:even\s+)?(?:if|unless|should|whenever)\b/i;
+/** ...unless the condition is the viewer's own visit or the present ("If you go there today, the wall still stands"). */
+const PRESENT_VISIT = /\b(?:you|we|visitors?|tourists?|today|now|currently|nowadays)\b/i;
+/** "The next chapter will examine ...", "In this film we will look at ...": the film announcing itself; the claim comes later and is read there. */
+const FILM_PREVIEW = /^["“]?(?:(?:in|over)\s+)?(?:the|this)\s+(?:next|following|coming|last|final|this)?\s*(?:chapter|part|section|episode|film|video)\b[^.!?]{0,40}\b(?:will|we'll|we will|is going to)\s+(?:examine|explore|look|see|show|follow|ask|trace|turn|tell|cover|return|reveal)\b/i;
+/** "You will also see the one question ...": the narrator telling the viewer what comes; the claim is made, and read, later. */
+const VIEWER_PREVIEW = /^["“]?(?:by the end of (?:this|the) (?:film|video|story),? )?(?:and )?you(?:'ll| will) (?:also )?(?:see|understand|learn|find out|discover|meet)\b/i;
 
 /**
  * research-freshness: a claim that is true only today ("currently", "the latest", "the largest ever",
@@ -35,8 +61,11 @@ export function researchFreshness(lines, o = {}) {
     if (/^still\b/i.test(m[0]) && /\b(?:was|were|had|did|would)\b[^.]{0,40}\bstill\b/i.test(s)) continue;
     // "At the moment the bow struck", "at the moment of collapse": a past instant, not "now" (31 Dec 2026, Key Bridge film).
     if (/^at the moment$/i.test(m[0]) && /^\s+(?:of|the|when|that|it|he|she|they|we|its|his|her|their|a|an)\b/i.test(s.slice((m.index ?? 0) + m[0].length))) continue;
-    const years = [...s.matchAll(new RegExp(YEAR, "g"))].map((x) => Number(x[1]));
-    // "As of 2024", or any recent year in the same sentence, dates the claim.
+    // A conditional rule and the film's own preview of a chapter claim nothing about today (31 Dec 2026, Challenger film).
+    if (/^still\b/i.test(m[0]) && CONDITIONAL_RULE.test(s) && !PRESENT_VISIT.test(s)) continue;
+    if (FILM_PREVIEW.test(s) || VIEWER_PREVIEW.test(s)) continue;
+    const years = yearsIn(s);
+    // "As of 2024", or any recent year in the same sentence (in digits or spoken), dates the claim.
     if (years.some((y) => y >= now - 1)) continue;
     out.push({ role: "research-freshness", scene: l.sc, code: "stale-risk", severity: "warn", detail: `"${s.slice(0, 110)}" is true only for a moment ("${m[0]}")`, fix: "Add the year it was true (\"as of 2026\") or say it in the past tense, and re-check it on the day of upload." });
   }
@@ -127,13 +156,18 @@ export function researchGeography(lines) {
  */
 export function researchPeerReview(lines) {
   const claim = /\b(?:studies|a study|research(?:ers)?|scientists|experts|engineers|investigators|analysts|historians|economists|doctors|physicians|a report|reports|a survey|data show(?:s)?|evidence (?:shows|suggests))\b[^.]{0,60}\b(?:show|shows|showed|found|find|finds|say|says|said|suggest|suggests|suggested|concluded|estimate|estimated|proved|prove|confirm|confirmed)\b/i;
+  const firstClaim = new RegExp(claim.source.replace("{0,60}", "{0,60}?"), "i");
   const named = /\b(?:according to|reported by|published in|published by|journal|university|institute|nasa|noaa|osha|ntsb|nist|asce|ieee|commission|board|agency|laboratory|laboratories|department|ministry|inquiry|court|report by|in a \d{4}|\b(?:1[89]|20)\d\d\b)/i;
   /** @type {AgentFinding[]} */
   const out = [];
   const flat = lines.flatMap((l) => sentencesOf(l.narration).map((s) => ({ sc: l.sc, s })));
   flat.forEach((x, i) => {
     // "What did the investigators find?" asks; it claims nothing. A question that states a finding does not open this way.
-    if (!claim.test(x.s) || /^["“']?(?:(?:and|but|so)\s+)?(?:what|how|why|who|where|when)\s+(?:did|do|does|would|could|will|can)\b[^.!]*\?["”']?$/i.test(x.s)) return;
+    // "The decision, despite the engineers' warnings, proved catastrophic": "proved" + a quality is "turned out", no finding
+    // cited (31 Dec 2026, Challenger film). "Engineers proved that ..." still cites one.
+    const said = firstClaim.exec(x.s);
+    if (said && /\bprove[sd]?$/i.test(said[0]) && !/^\s+(?:that|it|this|them|the|a|an|its|their|how|what|why)\b/i.test(x.s.slice((said.index ?? 0) + said[0].length)) && !claim.test(x.s.slice((said.index ?? 0) + said[0].length))) return;
+    if (!said || /^["“']?(?:(?:and|but|so)\s+)?(?:what|how|why|who|where|when)\s+(?:did|do|does|would|could|will|can)\b[^.!]*\?["”']?$/i.test(x.s)) return;
     const near = [flat[i - 1]?.s, x.s, flat[i + 1]?.s].filter(Boolean).join(" ");
     if (named.test(near)) return;
     out.push({ role: "research-peer-review", scene: x.sc, code: "unnamed-source", severity: "warn", detail: `"${x.s.slice(0, 110)}" cites a study or experts but names no one`, fix: "Name the institution, the journal or the year, or cut the claim." });
@@ -208,7 +242,8 @@ export function qualityHallucination(lines) {
   /** @type {AgentFinding[]} */
   const out = [];
   const unit = /%|\$|\b(?:metres?|meters?|feet|foot|kilometres?|kilometers?|miles?|tons?|tonnes?|kg|kilograms?|pounds?|dollars?|percent|years?|months?|days?|hours?|minutes?|seconds?|degrees?|°[CF]|watts?|volts?|amps?|psi|bar|pascals?|newtons?|joules?|litres?|liters?|gallons?|inches?|centimetres?|centimeters?|millimetres?|millimeters?)\b/i;
-  for (const l of lines) for (const s of sentencesOf(l.narration)) {
+  // "2,200 and nine people" is one number with its count (2,209 people), read joined (number-join.mjs).
+  for (const l of lines) for (const s of sentencesOf(l.narration).map(joinAndNumbers)) {
     for (const m of s.matchAll(/\b\d[\d,.]*\b/g)) {
       const idx = m.index ?? 0;
       const tail = s.slice(idx, idx + 40);
@@ -221,6 +256,8 @@ export function qualityHallucination(lines) {
       // A time of day ("by 9 o'clock", "at 11.55 in the morning", "between 730 and 8 in the morning") is its own context:
       // the Teton film (run 50332059096) flagged six clock times, which transcription splits ("o 'clock", "730").
       if (CLOCK_CONTEXT.test(s) && /^\d{1,4}(?:[.:]\d{2})?$/.test(m[0])) continue;
+      // "The official death toll that August was 385.": the sentence names what is counted before the figure (31 Dec 2026).
+      if (/\b(?:death toll|toll|number of (?:the )?(?:dead|deaths|victims|injured)|fatalities)\b[^.,;]{0,30}\b(?:was|is|stood at|reached|rose to|climbed to|of|at)\s+(?:about |around |at least |more than |over |nearly )?$/i.test(s.slice(0, idx))) continue;
       // A figure the sentence attributes ("Other accounts say 16,000") carries its source in the verb.
       if (ATTRIBUTED.test(s.slice(0, idx))) continue;
       // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.
