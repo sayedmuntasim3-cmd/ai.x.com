@@ -26,3 +26,21 @@ Second story, Teton (26 min, not used to write the rule except to fix the flood 
 Hyatt and Skyway saved films are 4-5 minute windows: nothing held back.
 40 replaced places looked at on one sheet: every removed picture was wrong; the fallbacks of the owner library gave a city fire engine, so that
 tier was taken out.
+
+## Segment run 53194788324 (Deepwater v5, minutes 6-10, on main; outside eyes off, the day's share was used)
+
+8.6/10, 13/13 measured, not Ready. Pictures 6.0, animation 5.7, thumbnail 6; 42 of 46 pictures judged.
+On screen, 59 shots: 45 pictures of the event, 9 drawings or number graphics, 3 word cards, 2 stock.
+By eye, fire, spill satellite pictures and a press conference still stood under lines from before the blast:
+the rule had not run in the plan and render jobs, which did not know the script the segment was cut from.
+
+Fixed after it: the whole script is kept in the run folder for the later jobs; a wide view must itself be of the
+line's time; general footage is offered to the cards this pass makes (PRs #928, #930). Replay on that film: 27 shots
+replaced (3 bank, 10 held, 14 word cards, of which 2 take a general clip). Not yet seen in a rendered film.
+
+Largest fault left: too few true pictures from before the event, so wrong pictures become word cards.
+
+## Last look (PR #923)
+Skyway 53177869534 had 12 of 43 pictures judged: the fixed 45 minutes went on replacement candidates. Every picture is
+now judged first, a fifth of the time is kept for changed ones, and the time grows with the film (45 to 135 minutes).
+Not yet measured on a real film.
