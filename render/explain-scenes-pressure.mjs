@@ -1,3 +1,4 @@
+import { rigScene } from "./explain-scenes-rig.mjs";
 import { passages, sectionData } from "./explain-scenes-pressure-data.mjs";
 
 /** @param {string} s */
@@ -17,7 +18,7 @@ for (const passage of passages) {
   for (const row of passage) {
     const cues = /** @type {string[][]} */ (row.slice(1));
     script.set(key(String(row[0])), cues);
-    for (const [a,,say] of cues) actions[a] = { re: /(?!)/, say, focus: [800,450,1] };
+    for (const [a,,say] of cues) actions[a] ??= { re: /(?!)/, say, focus: [800,450,1] };
   }
 }
 
@@ -28,9 +29,9 @@ export function pressureWords(s) {
   for (const [re,a,index] of balanceWords) {
     if (re.test(s.text) && s.words.at(index)) return [{a,at:s.words.at(index).start}];
   }
-  return (script.get(key(s.text)) ?? []).flatMap(([a,word]) => {
+  return (script.get(key(s.text)) ?? []).flatMap(([a,word,say]) => {
     const w = s.words.find((/** @type {any} */ v) => key(v.text) === key(word));
-    return w ? [{ a, at:w.start }] : [];
+    return w ? [{ a, at:w.start, say }] : [];
   });
 }
 
@@ -286,6 +287,7 @@ export function pressureScenes(source) {
   const sections = {};
   for (const passage of passages) {
     const first = passage[0][1][0];
+    if (/^r[A-Z]/.test(first)) { sections.pressureRig ??= rigScene(actions); continue; }
     const group = ["count","panel","fountain","visit"].includes(first) ? "pressureDeck"
       : first === "climb" ? "pressureNight"
       : first === "loss" ? "pressureKick"
@@ -297,4 +299,4 @@ export function pressureScenes(source) {
 }
 
 /** @param {string} name */
-export const isPressure = name => /^pressure(?:Deck|Night|Kick|Barriers|Section)$/.test(name);
+export const isPressure = name => /^pressure(?:Deck|Night|Kick|Barriers|Section|Rig)$/.test(name);
