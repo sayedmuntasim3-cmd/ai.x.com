@@ -9,6 +9,7 @@ on:
       sequence: { description: "Spec in render/cinema/failures", type: string, default: "earth-dam" }
       shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
       parts: { description: "Parts per shot (never more than 6 runners at once)", type: string, default: "6" }
+      samples: { description: "Samples per pixel", type: string, default: "12" }
       clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
   # Before the file is on main, a session's branch asks by changing its request file.
   push:
@@ -53,9 +54,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
           pip install -q bpy==4.3.0 "numpy<2" pillow
       - name: Shoot
-        env: { FRAMES: "${{ matrix.frames }}" }
+        env: { FRAMES: "${{ matrix.frames }}", SAMPLES: "${{ inputs.samples || '12' }}" }
         run: |
-          python "render/cinema/${SEQ//-/_}_failure.py" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples 12 --frames "$FRAMES"
+          # Which script draws this kind of structure is the delivery's own choice (it also checks the spec).
+          SCRIPT=$(python -c 'import json,sys; sys.path.insert(0, "render/cinema"); from failure_delivery import select_renderer as pick; print(pick(json.load(open(sys.argv[1]))))' "render/cinema/failures/$SEQ.json")
+          python "render/cinema/$SCRIPT" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples "$SAMPLES" --frames "$FRAMES"
       - uses: actions/upload-artifact@v4
         with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
 
