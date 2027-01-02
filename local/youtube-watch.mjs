@@ -171,12 +171,29 @@ async function mixMain(/** @type {string} */ site, /** @type {() => Promise<Reco
   console.log(mixMarkdown(records));
 }
 
+/** How the films show people, places and time: `--study id1,id2,...` asks both question sets, slowly, then writes the raw answers. */
+async function studyMain(/** @type {string} */ site, /** @type {() => Promise<Record<string, string>>} */ headers, /** @type {string[]} */ ids, /** @type {string} */ out) {
+  for (const kind of ["show", "check"]) {
+    for (const id of ids) {
+      const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers: await headers(), body: JSON.stringify({ videoId: id, kind }) });
+      const body = await res.json().catch(() => ({}));
+      console.log(`${kind} ${id} ${res.ok ? (body.cached ? "cached" : "ok") : `${res.status} ${String(body.error ?? "").slice(0, 160)}`}`);
+      if (res.status === 429) break;
+      if (!body.cached) await new Promise((r) => setTimeout(r, 30_000)); // the free tier also counts tokens per minute
+    }
+    const all = await (await fetch(`${site}/api/youtube-watch?study=${kind}&all=1`, { headers: await headers() })).json().catch(() => ({}));
+    writeFileSync(`${out}/study-${kind}.json`, JSON.stringify(all.records ?? []));
+  }
+}
+
 async function main() {
   const rows = ["docs/research/data/first-video-search-2026-11-28.json", "docs/research/data/engineering-reference-videos.json", "docs/research/data/watcher-deepwater.json"]
     .filter((f) => existsSync(f))
     .flatMap((f) => JSON.parse(readFileSync(f, "utf8")));
   const site = process.env.SITE || "https://ai-x-com.sayedmuntasim3.workers.dev";
   const headers = freshHeaders({ token: process.env.STUDIO_TOKEN, fetchToken: oidc });
+  const at = process.argv.indexOf("--study");
+  if (at > 0) { await studyMain(site, headers, process.argv[at + 1].split(","), process.argv[at + 2] ?? "."); return; }
   if (process.argv.includes("--mix")) { await mixMain(site, headers); return; }
   const printOnly = process.argv.includes("--print");
   const listed = printOnly ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers: await headers() })).json();

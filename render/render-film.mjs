@@ -120,7 +120,8 @@ import { picturesToTheirTime } from "./story-time.mjs";
 import { seatOrdered } from "../engine/src/ordered-pictures.mjs";
 import { loadOrdered, rehomeDisplaced } from "./ordered-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
-import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
+import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames, sentencesOf } from "../engine/src/named-people.mjs";
+import { applyCast, castFilm } from "../engine/src/casting.mjs";
 import { recoveryCard, damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
@@ -1523,7 +1524,18 @@ const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d)
  * @param {any} t @param {{ bank?: any[], bad?: Set<string>, refuse?: (u: string) => boolean, accept?: (c: any) => boolean, log: (m: string) => void, sum?: any }} o
  */
 function applyNamedPeople(t, o) {
-  const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad: o.bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
+  // Casting first: one decision per person for the whole film (true photos, or the fixed sign), engine/src/casting.mjs.
+  const spoken = sentencesOf(t.captions);
+  const usable = (o.bank ?? []).filter((e) => !o.bad?.has(String(e.url ?? e.mediaUrl ?? "")) && !o.refuse?.(String(e.url ?? e.mediaUrl ?? "")) && (!o.accept || o.accept(e)));
+  const casting = castFilm({ sentences: spoken, bank: usable, known: t.visualPlan?.people ?? [] });
+  const bad = new Set([...(o.bad ?? []), ...casting.exclude]);
+  if (casting.cast.length) {
+    if (t.visualPlan || casting.people.length) t.visualPlan = { ...t.visualPlan, people: casting.people, cast: casting.cast };
+    const put = applyCast(t.video, spoken, casting.cast, { bank: usable, put: (v, e) => holdBankPicture(v, e) });
+    o.log(`Casting: ${casting.cast.map((c) => `${c.name} ${c.mode === "photos" ? `${c.found} true` : "sign"}`).join("; ")}; ${put.placed} anchor(s) placed, ${put.recropped} return(s) reframed.`);
+    if (o.sum) o.sum.casting = casting.cast.map((c) => ({ name: c.name, kind: c.kind, mode: c.mode, mentions: c.mentions, stretches: c.stretches, found: c.found, anchor: c.anchor }));
+  }
+  const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
   if (!r.under && !r.changed.length) return;
   o.log(`Named people: ${r.under} shot(s) under ${r.people.length} named person(s), ${r.rollShots} under a reading of the dead; ${r.changed.length} showed other people and took a quiet picture (${r.changed.slice(0, 8).map((x) => `${x.id} "${x.from.slice(0, 30)}" -> "${x.to.slice(0, 30)}"`).join("; ")}), ${r.left.length} found none free (${r.left.slice(0, 6).map((x) => x.id).join(", ")}).`);
   if (o.sum) o.sum.namedPeople = { under: r.under, changed: r.changed.length, left: r.left.length };

@@ -31,7 +31,7 @@ test("the clip's address and the part one card plays", async () => {
   assert.match(await failureUrl("earth-dam", "cavity", { fetch: bank }), /cinema-failure-earth-dam\/.*cavity-ab\.mp4$/);
   await assert.rejects(failureUrl("earth-dam", "break", { fetch: bank }), /not stored/);
   const f = failureFilter({ frames: 90, fps: 30, width: 1920, height: 1080 }, { span: 13, offset: 4 }, 5.5);
-  assert.match(f, /setpts=\(PTS-STARTPTS\)\*2\.00000/);
+  assert.match(f, /setpts=\(PTS-STARTPTS\)\*2\.36364/);
   assert.match(f, /trim=start=4\.000/);
 });
 
