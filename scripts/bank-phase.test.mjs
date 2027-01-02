@@ -21,6 +21,7 @@ test("before only by the picture's own date or words; unknown stays unknown", ()
   assert.equal(knownBefore({ title: "Skyway", year: "" }, 1980), false);
   assert.equal(knownBefore({ title: "Skyway under construction", year: "" }, 1980), true);
   assert.equal(knownBefore({ title: "Skyway", year: "2019" }, 1980), false);
+  assert.equal(knownBefore({ title: "Willow Island, Niagara Falls", year: "1905" }, 1978), false);
   assert.equal(knownBefore({ title: "Skyway", year: "1956", library: "owner" }, 1980), false);
 });
 

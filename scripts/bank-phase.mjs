@@ -13,6 +13,8 @@ export const BEFORE_MIN = 60;
 export const GENERAL_MIN = 40;
 /** A general picture older than this many years before the event shows another age of building. */
 const GENERAL_SPAN = 40;
+/** A picture of the story itself older than this is of another structure or another place of the same name (Willow Island, Niagara Falls, 1900). */
+const OWN_SPAN = 50;
 
 const EVENT_WORDS = /\s+(?:bridge )?(?:disaster|collapse|failure|accident|tragedy|crisis|flood|fire|explosion|sinking|oil spill|spill)\b.*$/i;
 const HAPPENED = /\b(?:collaps\w*|disaster|flood\w*|fail(?:ed|ure)|explo(?:ded|sion)|caught fire|sank|breach\w*|derail\w*|rammed|struck|crash\w*|burst|gave way|fell|accident)\b/i;
@@ -86,7 +88,7 @@ export function knownBefore(a, eventYear) {
   if (!a || a.library === "owner" || !year) return false;
   if (pictureStage(a, year) !== 0) return false;
   const y = sourceYear(a);
-  if (y) return y < year;
+  if (y) return y < year && y >= year - OWN_SPAN;
   return SAYS_BEFORE.test(`${a.title ?? ""} ${String(a.caption ?? "").slice(0, 400)}`);
 }
 
