@@ -2932,6 +2932,261 @@
     "to": "sheriffs",
     "what": "evacuate"
    }
+  },
+  {
+   "quote": "Loess washes away easily.",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "run",
+     "word": "washes"
+    },
+    {
+     "a": "cut",
+     "word": "away"
+    }
+   ],
+   "g": {
+    "thing": "Loess",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "If water ever starts to flow through it, it goes",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "run",
+     "word": "flow"
+    },
+    {
+     "a": "cut",
+     "word": "fast"
+    }
+   ],
+   "g": {
+    "thing": "Loess",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "A committee of the House of Representatives later said that",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "said"
+    }
+   ],
+   "g": {
+    "kind": "Report",
+    "by": "House of Representatives"
+   }
+  },
+  {
+   "quote": "Where the foundation is bad, fill the reservoir slowly, and",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "fill"
+    }
+   ],
+   "g": {
+    "water": "reservoir"
+   }
+  },
+  {
+   "quote": "Its main outlet could pass seventeen thousand cubic feet of",
+   "scene": "gGates",
+   "actions": [
+    {
+     "a": "open",
+     "word": "pass"
+    }
+   ],
+   "g": {
+    "thing": "main outlet",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "And the small auxiliary outlet at Teton, the backup, could",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "small"
+    },
+    {
+     "a": "b",
+     "word": "eight hundred and fifty"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 3400,
+      "value": "3,400",
+      "name": "Teton main"
+     },
+     {
+      "n": 850,
+      "value": "850",
+      "name": "auxiliary"
+     }
+    ],
+    "thing": "Water"
+   }
+  },
+  {
+   "quote": "The design rules said that above a certain height, the",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "rise"
+    }
+   ],
+   "g": {
+    "value": "one foot a day",
+    "water": "reservoir"
+   }
+  },
+  {
+   "quote": "It was due by the first of May, nineteen seventy-six.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "first of May"
+    }
+   ],
+   "g": {
+    "year": 1976,
+    "day": "first of May",
+    "who": "main outlet"
+   }
+  },
+  {
+   "quote": "On October third, nineteen seventy-five, the main outlet was closed",
+   "scene": "gGates",
+   "actions": [
+    {
+     "a": "close",
+     "word": "closed"
+    }
+   ],
+   "g": {
+    "thing": "main outlet",
+    "water": "reservoir"
+   }
+  },
+  {
+   "quote": "They were running at about forty and sixty gallons a",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "forty"
+    },
+    {
+     "a": "b",
+     "word": "sixty"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 40,
+      "value": "forty",
+      "name": "Spring"
+     },
+     {
+      "n": 60,
+      "value": "sixty",
+      "name": "Spring"
+     }
+    ],
+    "thing": "gallons a minute"
+   }
+  },
+  {
+   "quote": "Muddy water means soil is moving.",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "run",
+     "word": "Muddy water"
+    },
+    {
+     "a": "cut",
+     "word": "soil is moving"
+    }
+   ],
+   "g": {
+    "thing": "soil",
+    "water": "Muddy water"
+   }
+  },
+  {
+   "quote": "A geological team had warned of danger.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "warned"
+    }
+   ],
+   "g": {
+    "kind": "Warning",
+    "by": "geological team",
+    "warn": true
+   }
+  },
+  {
+   "quote": "Within a week he asked Congress for two hundred million",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "asked"
+    }
+   ],
+   "g": {
+    "from": "Ford",
+    "to": "Congress",
+    "what": "two hundred million dollars"
+   }
+  },
+  {
+   "quote": "In April of nineteen seventy-seven, President Jimmy Carter ordered federal",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "nineteen seventy-seven"
+    }
+   ],
+   "g": {
+    "year": 1977,
+    "day": "April",
+    "who": "Jimmy Carter",
+    "deed": "paper"
+   }
+  },
+  {
+   "quote": "They filled it fast, without a way to empty it,",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "filled"
+    }
+   ],
+   "g": {
+    "water": "reservoir"
+   }
   }
  ],
  "pictures": [
@@ -3036,28 +3291,9 @@
    ]
   },
   {
-   "quote": "Because they lay beyond the key trench, they were not",
-   "show": [
-    "An opening in the upper right wall of Teton Canyon upstream of Teton Dam"
-   ]
-  },
-  {
-   "quote": "The dam kept rising.",
-   "show": [
-    "Teton Dam embankment under construction, April 1975",
-    "Teton Dam embankment under construction, May 1975"
-   ]
-  },
-  {
    "quote": "The Bureau had drilled wells around the dam to watch",
    "show": [
     "Plan of the observation wells near Teton Dam"
-   ]
-  },
-  {
-   "quote": "The flood took about four million cubic yards of the",
-   "show": [
-    "Teton Dam Break"
    ]
   },
   {
@@ -3091,19 +3327,6 @@
    "quote": "Why did a modern dam, built by some of the",
    "show": [
     "Water pouring through the breach of Teton Dam"
-   ]
-  },
-  {
-   "quote": "Much of the evidence had washed away with it.",
-   "show": [
-    "Teton Dam site after the failure: spillway and river canyon from the air"
-   ]
-  },
-  {
-   "quote": "Water under the pressure of the reservoir could run through",
-   "show": [
-    "A two-inch open fracture crossing the Teton Dam grout cap line",
-    "Slab-like broken rock in the right key trench of Teton Dam after the failure"
    ]
   },
   {
@@ -3157,18 +3380,6 @@
    ]
   },
   {
-   "quote": "They knew the rock was cracked.",
-   "show": [
-    "An open joint in the rock of the right abutment of Teton Dam, waiting to be grouted, November 1974"
-   ]
-  },
-  {
-   "quote": "They grouted it.",
-   "show": [
-    "Grout leaking out of cracks in the rock of the right abutment of Teton Dam, July 1974"
-   ]
-  },
-  {
    "quote": "They dug trenches into it.",
    "show": [
     "The right key trench of Teton Dam and a soil stockpile during construction, July 1973"
@@ -3178,6 +3389,104 @@
    "quote": "The water did.",
    "show": [
     "-IDAHO-L-0009- Teton Dam Flood - Newdale (5811723977)"
+   ]
+  },
+  {
+   "quote": "One of the flooded houses belonged to Robert Robison, the",
+   "show": [
+    "Flooded houses up to their roofs, 1976"
+   ]
+  },
+  {
+   "quote": "By the time the appeals court ruled, the dam was",
+   "show": [
+    "Teton Dam embankment under construction, April 1975"
+   ]
+  },
+  {
+   "quote": "It showed them plenty.",
+   "show": [
+    "Workers on a rock bench below the conveyor tower at Teton Dam, April 1974"
+   ]
+  },
+  {
+   "quote": "The grouting swallowed far more material than planned, about twice",
+   "show": [
+    "Grout leaking out of cracks in the rock of the right abutment of Teton Dam, July 1974"
+   ]
+  },
+  {
+   "quote": "Some were so big they were really caves.",
+   "show": [
+    "An open joint in the rock of the right abutment of Teton Dam, waiting to be grouted, November 1974"
+   ]
+  },
+  {
+   "quote": "The dam kept rising.",
+   "show": [
+    "Teton Dam embankment under construction, April 1975",
+    "Teton Dam embankment under construction, May 1975"
+   ]
+  },
+  {
+   "quote": "The next day, another spring showed up closer, about a",
+   "show": [
+    "Plan of Teton Dam showing the springs and leaks of June 3 to 5, 1976"
+   ]
+  },
+  {
+   "quote": "At about eleven thirty, the banks collapsed and both machines",
+   "show": [
+    "-IDAHO-L-0007- Teton Dam Flood - Newdale (5811733741)"
+   ]
+  },
+  {
+   "quote": "The flood took about four million cubic yards of the",
+   "show": [
+    "Floodwater flowing through the collapsed Teton Dam, June 6, 1976, from the air"
+   ]
+  },
+  {
+   "quote": "Then came the water, and later a helicopter to lift",
+   "show": [
+    "Teton floodwater sweeping past farm buildings, from the air",
+    "-IDAHO-L-0079- Teton Dam Flood - Rexburg (5898176001)"
+   ]
+  },
+  {
+   "quote": "Looking toward Rexburg and Sugar City, he thought he saw",
+   "show": [
+    "-IDAHO-L-0042- Teton Dam Flood - Sugar City (5875143854)"
+   ]
+  },
+  {
+   "quote": "Much of the evidence had washed away with it.",
+   "show": [
+    "The breached Teton Dam, seen from the air"
+   ]
+  },
+  {
+   "quote": "Water under the pressure of the reservoir could run through",
+   "show": [
+    "An open joint in the rock of the right abutment of Teton Dam, waiting to be grouted, November 1974"
+   ]
+  },
+  {
+   "quote": "The second was through the soil itself.",
+   "show": [
+    "Drawing of how water could work through the core of Teton Dam"
+   ]
+  },
+  {
+   "quote": "They knew the rock was cracked.",
+   "show": [
+    "An open joint in the rock of the right abutment of Teton Dam, waiting to be grouted, November 1974"
+   ]
+  },
+  {
+   "quote": "They grouted it.",
+   "show": [
+    "Grout leaking out of cracks in the rock of the right abutment of Teton Dam, July 1974"
    ]
   }
  ]

@@ -97,3 +97,12 @@ test("dated lines share one timeline with who and what; places make a route only
   const r = planGeneral(spoken("The flood reached Piru, Fillmore and Bardsdale. It went on to Santa Paula and Saticoy."), { topic: "flood" });
   assert.deepEqual(r[0].facts.g.stops.map((/** @type {any} */ s) => s.name), ["Piru", "Fillmore", "Bardsdale", "Santa Paula", "Saticoy"]);
 });
+
+test("a size named deep or high stands upright, as the drawing prompt says (not sideways)", async () => {
+  const { generalScenes } = await import("./explain-scenes-general.mjs");
+  const size = generalScenes({ W: 1600, H: 900, C: new Proxy({}, { get: () => "#fff" }) }).gSize;
+  const svg = (/** @type {string} */ dir) => size.svg({ g: { value: "sixty feet", feet: 60, dir, thing: "dam" } });
+  assert.equal(svg("deep"), svg("down"));
+  assert.equal(svg("high"), svg("up"));
+  assert.notEqual(svg("high"), svg("long"));
+});

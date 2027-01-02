@@ -8,7 +8,7 @@ When the plans finally moved forward in the nineteen thirties, the bridge would 
 
 A state engineer, Clark Eldridge, drew it first, with a deep steel truss under the road, twenty-five feet deep. A truss is a framework of steel triangles. It is very stiff, and it would have kept the deck rigid. But it was expensive. Keep that truss in mind when the bridge starts shaking.
 
-A famous New York bridge engineer, Leon Moisseiff, argued that it could be built for less. Moisseiff was one of the most respected designers in the country. He and a colleague had published an influential paper on how long suspension bridges behave. The theory said that a long bridge hung from heavy cables could be made lighter and more slender than anyone had thought. So instead of a deep truss, he stiffened the deck with solid steel plate girders, only eight feet deep. His design was cheaper. It was more elegant. It was accepted. Who would argue with an expert like that?
+A famous New York bridge engineer, Leon Moisseiff, argued that it could be built for less. Moisseiff was one of the most respected designers in the country. The theory of the day said that a long bridge hung from heavy cables could be made lighter and more slender than anyone had thought. So instead of a deep truss, he stiffened the deck with solid steel plate girders, only eight feet deep. His design was cheaper. It was more elegant. It was accepted. Who would argue with an expert like that?
 
 Construction began in November nineteen thirty-eight. Now look at what was built. A main span of two thousand eight hundred feet. The finished bridge carried just two lanes, on a deck only thirty-nine feet wide between the cables. Eight feet deep.
 
@@ -26,7 +26,7 @@ It moved before it ever opened. Workmen building forms on the deck had to suck l
 
 The bridge opened on July first, nineteen forty, with the nickname Galloping Gertie. On windy days, the deck rolled in long, slow waves. It rose and fell by several feet. For the public, it was a curiosity. For engineers, it was a warning.
 
-Professor Frederick Farquharson, of the University of Washington, built a scale model and tested it in a wind tunnel, looking for a cure. Meanwhile, engineers tried fixes on the bridge itself. They attached heavy tie-down cables, running from the plate girders to concrete blocks on shore. In October, crews added temporary tie-down cables on the side spans. On November first, one of them broke in a high wind.
+Professor Frederick Farquharson, of the University of Washington, built a scale model and tested it in a wind tunnel, looking for a cure. Meanwhile, engineers tried fixes on the bridge itself. In October, crews added temporary tie-down cables on the side spans. On November first, one of them broke in a high wind.
 
 Farquharson went on looking. The bridge was four months old. Would the cure come in time?
 

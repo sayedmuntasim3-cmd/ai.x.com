@@ -1185,7 +1185,7 @@
    ],
    "g": {
     "thing": "beams",
-    "load": "people"
+    "load": "walkway"
    }
   },
   {
@@ -1236,21 +1236,20 @@
   },
   {
    "quote": "built copies of the beams to break in the laboratory",
-   "scene": "gHang",
+   "scene": "gLoad",
    "actions": [
     {
-     "a": "load",
+     "a": "bear",
      "word": "built copies"
     },
     {
-     "a": "snap",
+     "a": "break",
      "word": "break"
     }
    ],
    "g": {
     "thing": "beams",
-    "roof": true,
-    "chain": false
+    "load": "Load"
    }
   },
   {
@@ -1300,6 +1299,451 @@
     "thing": "walkways",
     "roof": true,
     "chain": false
+   }
+  },
+  {
+   "quote": "One hundred fourteen people died.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "One hundred fourteen"
+    }
+   ],
+   "g": {
+    "n": 114,
+    "value": "One hundred fourteen"
+   }
+  },
+  {
+   "quote": "Follow it down from the roof, and watch where it",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "hang",
+     "word": "down from the roof"
+    }
+   ],
+   "g": {
+    "support": "rod",
+    "roof": true,
+    "chain": false
+   }
+  },
+  {
+   "quote": "The hotel was the Hyatt Regency Kansas City, at Crown",
+   "scene": "gPlace",
+   "actions": [
+    {
+     "a": "show",
+     "word": "Hyatt Regency"
+    }
+   ],
+   "g": {
+    "place": "Hyatt Regency",
+    "near": "Crown Center",
+    "river": false
+   }
+  },
+  {
+   "quote": "Nothing holds them from below.",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "hang",
+     "word": "from below"
+    }
+   ],
+   "g": {
+    "thing": "walkway",
+    "support": "rod",
+    "roof": true,
+    "chain": false
+   }
+  },
+  {
+   "quote": "Each walkway had to carry a crowd as well as",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "carry"
+    }
+   ],
+   "g": {
+    "thing": "walkway",
+    "load": "crowd"
+   }
+  },
+  {
+   "quote": "Engineers call that the live load.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "live load"
+    }
+   ],
+   "g": {
+    "thing": "walkway",
+    "load": "live load"
+   }
+  },
+  {
+   "quote": "A nut under the fourth-floor beam held the fourth-floor walkway.",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "load",
+     "word": "held"
+    }
+   ],
+   "g": {
+    "thing": "fourth-floor walkway",
+    "support": "rod",
+    "roof": true,
+    "chain": false
+   }
+  },
+  {
+   "quote": "Those drawings go back to the engineer for review.",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "go back"
+    }
+   ],
+   "g": {
+    "from": "Fabricator",
+    "to": "Engineer",
+    "what": "drawings"
+   }
+  },
+  {
+   "quote": "The review is the last gate before the steel is",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "review"
+    },
+    {
+     "a": "b",
+     "word": "steel is made"
+    }
+   ],
+   "g": {
+    "steps": [
+     "review",
+     "steel is made"
+    ]
+   }
+  },
+  {
+   "quote": "The walkways went up in the summer of nineteen seventy-nine.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "summer"
+    }
+   ],
+   "g": {
+    "year": 1979,
+    "day": "summer",
+    "who": "walkways",
+    "deed": "build"
+   }
+  },
+  {
+   "quote": "In June of nineteen seventy-nine, the roof of Kemper Arena,",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "caved in"
+    }
+   ],
+   "g": {
+    "year": 1979,
+    "day": "June",
+    "who": "Kemper Arena",
+    "deed": "fall"
+   }
+  },
+  {
+   "quote": "People began arriving at three in the afternoon.",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "three in the afternoon"
+    }
+   ],
+   "g": {
+    "h": 3,
+    "m": 0,
+    "value": "three in the afternoon",
+    "part": "pm"
+   }
+  },
+  {
+   "quote": "By seven fifty-two, more than one hundred firefighters and emergency",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "more than one hundred"
+    }
+   ],
+   "g": {
+    "n": 100,
+    "value": "more than one hundred"
+   }
+  },
+  {
+   "quote": "Rescuers broke into their cavity around two in the morning.",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "two in the morning"
+    }
+   ],
+   "g": {
+    "h": 2,
+    "m": 0,
+    "value": "two in the morning",
+    "part": "am"
+   }
+  },
+  {
+   "quote": "At four thirty, the last survivor was lifted out.",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "four thirty"
+    }
+   ],
+   "g": {
+    "h": 4,
+    "m": 30,
+    "value": "4:30",
+    "part": "am"
+   }
+  },
+  {
+   "quote": "At seven forty-five, when the last span came up, thirty-one",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "seven forty-five"
+    }
+   ],
+   "g": {
+    "h": 7,
+    "m": 45,
+    "value": "seven forty-five",
+    "part": "am"
+   }
+  },
+  {
+   "quote": "The one-rod plan was weak, at about sixty percent.",
+   "scene": "gBars",
+   "actions": [
+    {
+     "a": "a",
+     "word": "one-rod plan"
+    },
+    {
+     "a": "b",
+     "word": "sixty percent"
+    }
+   ],
+   "g": {
+    "items": [
+     {
+      "n": 100,
+      "value": "required",
+      "name": "code"
+     },
+     {
+      "n": 60,
+      "value": "sixty percent",
+      "name": "one-rod plan"
+     }
+    ]
+   }
+  },
+  {
+   "quote": "On the design drawings, each rod was one long piece,",
+   "scene": "gHang",
+   "actions": [
+    {
+     "a": "hang",
+     "word": "one long piece"
+    }
+   ],
+   "g": {
+    "support": "rod",
+    "roof": true,
+    "chain": false
+   }
+  },
+  {
+   "quote": "Those beams had been weak under one walkway.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "one walkway"
+    }
+   ],
+   "g": {
+    "thing": "beams",
+    "load": "one walkway"
+   }
+  },
+  {
+   "quote": "Now they carried two.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bend",
+     "word": "carried two"
+    }
+   ],
+   "g": {
+    "thing": "beams",
+    "load": "two"
+   }
+  },
+  {
+   "quote": "A technician did the first check; the licensed engineers signed",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "technician"
+    },
+    {
+     "a": "b",
+     "word": "licensed engineers"
+    }
+   ],
+   "g": {
+    "steps": [
+     "technician",
+     "licensed engineers"
+    ]
+   }
+  },
+  {
+   "quote": "In December nineteen eighty-three, a grand jury finished its investigation",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "December"
+    }
+   ],
+   "g": {
+    "year": 1983,
+    "day": "December",
+    "who": "grand jury",
+    "deed": "law"
+   }
+  },
+  {
+   "quote": "The hearing lasted twenty-seven days.",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "lasted"
+    }
+   ],
+   "g": {
+    "n": 27,
+    "unit": "day",
+    "value": "twenty-seven days",
+    "thing": "hearing"
+   }
+  },
+  {
+   "quote": "The findings ran to four hundred forty-two pages, and they",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "findings"
+    }
+   ],
+   "g": {
+    "kind": "Findings"
+   }
+  },
+  {
+   "quote": "On February second, nineteen eighty-six, the board revoked the engineering",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "revoked"
+    }
+   ],
+   "g": {
+    "year": 1986,
+    "day": "February second",
+    "who": "licenses",
+    "deed": "law"
+   }
+  },
+  {
+   "quote": "In nineteen eighty-eight, the Missouri Court of Appeals gave its",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "gave its answer"
+    }
+   ],
+   "g": {
+    "year": 1988,
+    "who": "Missouri Court of Appeals",
+    "deed": "law"
+   }
+  },
+  {
+   "quote": "The second-floor walkway was rebuilt on columns, standing on the",
+   "scene": "gColumns",
+   "actions": [
+    {
+     "a": "hold",
+     "word": "columns"
+    }
+   ],
+   "g": {
+    "thing": "second-floor walkway",
+    "support": "columns"
+   }
+  },
+  {
+   "quote": "Survivors and families had raised money for it for about",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "about a decade"
+    }
+   ],
+   "g": {
+    "n": 10,
+    "unit": "year",
+    "value": "about a decade"
    }
   }
  ],
@@ -1484,6 +1928,133 @@
    "quote": "There is a connection detail that was never calculated, a",
    "show": [
     "Elevation of typical box beam-hanger rod assembly (Figure 3.11)"
+   ]
+  },
+  {
+   "quote": "An engineer named Daniel Duncan had seen the drawings, and",
+   "show": [
+    "Fourth floor walkway framing plan - level 151 (Figure 3.7)"
+   ]
+  },
+  {
+   "quote": "The third-floor walkway was offset to the side, on its",
+   "show": [
+    "Third floor walkway framing plan - level 136 (Figure 3.6)"
+   ]
+  },
+  {
+   "quote": "Under each beam, a nut and a washer hold the",
+   "show": [
+    "Cross section of a Hyatt Regency skywalk deck: lightweight concrete on a steel deck over steel stringers, with the hanger rod at the box beam"
+   ]
+  },
+  {
+   "quote": "The owner and the architect asked Gillum's firm to look",
+   "show": [
+    "Plan of the Hyatt Regency Kansas City: the 40-story tower to the north, the atrium with its skywalks in the middle, and the function block to the south"
+   ]
+  },
+  {
+   "quote": "Gillum told the owner's representative that he would personally look",
+   "show": [
+    "Simplified drawing of a Hyatt Regency skywalk connection: a hanger rod passing through the steel box beam that carries the walkway stringers"
+   ]
+  },
+  {
+   "quote": "Not a rod.",
+   "show": [
+    "Fourth floor to ceiling hanger rods left hanging in the Hyatt Regency Kansas City atrium after the walkway collapse, seen from the fourth floor looking south"
+   ]
+  },
+  {
+   "quote": "For a moment, the nut caught on the top of",
+   "show": [
+    "A side view of a beam section from one of the collapsed walkways (Figure 5.7)"
+   ]
+  },
+  {
+   "quote": "Under all that steel and concrete, people were still alive.",
+   "show": [
+    "Kansas City Hyatt Regency Walkways Collapse 1"
+   ]
+  },
+  {
+   "quote": "One hundred fourteen people did not get out alive.",
+   "show": [
+    "Hyatt Kansas City Collapse"
+   ]
+  },
+  {
+   "quote": "The team tested the wreckage, and built copies of the",
+   "show": [
+    "A fallen Hyatt Regency second floor skywalk span in the warehouse before NBS cut out a segment of box beam 8L after the walkway collapse",
+    "NBS laboratory test of a full-length copy of a Hyatt Regency fourth floor skywalk box beam and hanger rod connection"
+   ]
+  },
+  {
+   "quote": "They found no sign of fatigue.",
+   "show": [
+    "Fracture along the upper flange weld between the hanger rod holes of a Hyatt Regency fourth floor box beam at location 9UE, after the walkway collapse"
+   ]
+  },
+  {
+   "quote": "The steel failed from overload, not from a slow crack",
+   "show": [
+    "Tear in the web of the Hyatt Regency fourth floor skywalk box beam at location 8UE after the walkway collapse"
+   ]
+  },
+  {
+   "quote": "It found differences from beam to beam, but those differences",
+   "show": [
+    "Cut section through the welded seam of a Hyatt Regency fourth floor skywalk box beam, where two steel channels were joined toe to toe"
+   ]
+  },
+  {
+   "quote": "A connection built to the Kansas City code should have",
+   "show": [
+    "NBS diagram of the Hyatt Regency fourth floor skywalk connections, comparing each box beam and hanger rod capacity with the loads acting at the time of the walkway collapse"
+   ]
+  },
+  {
+   "quote": "With so little margin, any one of the six could",
+   "show": [
+    "Diagram of the Hyatt Regency fourth floor skywalk framing, with its box beams and hanger rods labeled by location from 7 to 11"
+   ]
+  },
+  {
+   "quote": "The change appeared there.",
+   "show": [
+    "Hyatt Regency walkway hanger rod detail: as built on the left, with the rod split at the fourth floor box beam, and the original design on the right, with one continuous rod"
+   ]
+  },
+  {
+   "quote": "The two pieces would sit four inches apart on the",
+   "show": [
+    "Cross section of a Hyatt Regency skywalk deck: lightweight concrete on a steel deck over steel stringers, with the hanger rod at the box beam"
+   ]
+  },
+  {
+   "quote": "Nobody put the two rods and the doubled load together",
+   "show": [
+    "Hyatt Regency walkway hanger rod detail: as built on the left, with the rod split at the fourth floor box beam, and the original design on the right, with one continuous rod"
+   ]
+  },
+  {
+   "quote": "The third-floor walkway proved the point.",
+   "show": [
+    "Kansas City Hyatt Regency Walkways Collapse 13"
+   ]
+  },
+  {
+   "quote": "It hung on its own rods, and nothing had been",
+   "show": [
+    "The missing second and fourth floor walkways after their collapse into the lobby below (Figure 5.4)"
+   ]
+  },
+  {
+   "quote": "The mistake was small enough to fit on one sheet",
+   "show": [
+    "Hyatt Regency walkway hanger rod detail: as built on the left, with the rod split at the fourth floor box beam, and the original design on the right, with one continuous rod"
    ]
   }
  ]

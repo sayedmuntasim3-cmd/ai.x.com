@@ -3297,6 +3297,304 @@
     "to": "Pittsburgh",
     "what": "warning"
    }
+  },
+  {
+   "quote": "In eighteen seventy-nine, the South Fork Fishing and Hunting Club",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "seventy-nine"
+    }
+   ],
+   "g": {
+    "year": 1879,
+    "who": "South Fork Fishing and Hunting Club",
+    "deed": "paper"
+   }
+  },
+  {
+   "quote": "They called it Lake Conemaugh.",
+   "scene": "gPlace",
+   "actions": [
+    {
+     "a": "show",
+     "word": "Lake Conemaugh"
+    }
+   ],
+   "g": {
+    "place": "Lake Conemaugh",
+    "near": "Johnstown",
+    "far": "fourteen miles"
+   }
+  },
+  {
+   "quote": "Fulton found serious flaws.",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "found"
+    }
+   ],
+   "g": {
+    "kind": "Report",
+    "by": "Fulton",
+    "year": 1880
+   }
+  },
+  {
+   "quote": "The club's president, Benjamin Ruff, answered within a week.",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "answered"
+    }
+   ],
+   "g": {
+    "from": "Benjamin Ruff",
+    "to": "Morrell"
+   }
+  },
+  {
+   "quote": "The lake had not moved yet.",
+   "scene": "gBreach",
+   "actions": [
+    {
+     "a": "hold",
+     "word": "lake"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Lake",
+    "kind": "earth"
+   }
+  },
+  {
+   "quote": "Around eleven, Parke mounted a horse and rode to the",
+   "scene": "gStops",
+   "actions": [
+    {
+     "a": "go",
+     "word": "rode"
+    }
+   ],
+   "g": {
+    "stops": [
+     "dam",
+     "South Fork"
+    ]
+   }
+  },
+  {
+   "quote": "A man had ridden to the dam and seen water",
+   "scene": "gOver",
+   "actions": [
+    {
+     "a": "over",
+     "word": "running over"
+    }
+   ],
+   "g": {
+    "water": "Water",
+    "thing": "Dam"
+   }
+  },
+  {
+   "quote": "Another messenger had seen water cutting into the center of",
+   "scene": "gOver",
+   "actions": [
+    {
+     "a": "wear",
+     "word": "cutting"
+    }
+   ],
+   "g": {
+    "water": "Water",
+    "thing": "Dam"
+   }
+  },
+  {
+   "quote": "Messages did get through.",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "get through"
+    }
+   ],
+   "g": {
+    "from": "South Fork",
+    "to": "Johnstown",
+    "what": "Messages"
+   }
+  },
+  {
+   "quote": "A modern study puts it at more than an hour.",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "more than"
+    }
+   ],
+   "g": {
+    "n": 1,
+    "unit": "hour",
+    "value": "more than an hour"
+   }
+  },
+  {
+   "quote": "Three hundred and ninety-six of the dead were children.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "ninety-six"
+    }
+   ],
+   "g": {
+    "n": 396,
+    "value": "Three hundred and ninety-six"
+   }
+  },
+  {
+   "quote": "Still, typhoid broke out, with more than two hundred cases",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "two hundred"
+    }
+   ],
+   "g": {
+    "n": 200,
+    "value": "more than two hundred cases"
+   }
+  },
+  {
+   "quote": "The railroad let it break.",
+   "scene": "gBreach",
+   "actions": [
+    {
+     "a": "break",
+     "word": "break"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Lake",
+    "kind": "earth"
+   }
+  },
+  {
+   "quote": "The agent there, a man named Deckert, had a report",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "report"
+    }
+   ],
+   "g": {
+    "kind": "Report",
+    "warn": true
+   }
+  },
+  {
+   "quote": "She was on duty that day with orders to hold",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "orders"
+    },
+    {
+     "a": "b",
+     "word": "eastbound"
+    }
+   ],
+   "g": {
+    "steps": [
+     "washouts",
+     "hold all eastbound trains"
+    ]
+   }
+  },
+  {
+   "quote": "His company was even willing to help pay to make",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "willing"
+    }
+   ],
+   "g": {
+    "from": "Cambria Iron",
+    "to": "club",
+    "what": "help pay"
+   }
+  },
+  {
+   "quote": "On May thirtieth, eighteen eighty-nine, Johnstown held its Decoration Day",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "May thirtieth"
+    }
+   ],
+   "g": {
+    "year": 1889,
+    "day": "May thirtieth"
+   }
+  },
+  {
+   "quote": "Around the middle of the day, a man arrived, very",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "notify"
+    }
+   ],
+   "g": {
+    "from": "man",
+    "to": "Johnstown",
+    "what": "dam"
+   }
+  },
+  {
+   "quote": "By twelve o'clock, he said afterwards, everybody in the valley",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "twelve o'clock"
+    }
+   ],
+   "g": {
+    "h": 12,
+    "m": 0,
+    "value": "twelve o'clock",
+    "part": "pm"
+   }
+  },
+  {
+   "quote": "Canals run dry in summer, and boatmen would be stranded.",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "down",
+     "word": "run dry"
+    }
+   ],
+   "g": {
+    "water": "Canals"
+   }
   }
  ],
  "pictures": [
@@ -3332,12 +3630,6 @@
    ]
   },
   {
-   "quote": "They called it Lake Conemaugh.",
-   "show": [
-    "The lake behind the South Fork Dam before it broke"
-   ]
-  },
-  {
    "quote": "Johnstown lived on iron and steel, and Daniel Morrell ran",
    "show": [
     "The Cambria Iron Works in Johnstown"
@@ -3353,12 +3645,6 @@
    "quote": "In the Western Union office on Washington Street, the manager,",
    "show": [
     "Washington Street and the railroad, Johnstown, 1886"
-   ]
-  },
-  {
-   "quote": "The lake had not moved yet.",
-   "show": [
-    "The lake behind the South Fork Dam before it broke"
    ]
   },
   {
@@ -3406,12 +3692,6 @@
    ]
   },
   {
-   "quote": "Three hundred and ninety-six of the dead were children.",
-   "show": [
-    "Taking out the bodies of John Dibert's family, Johnstown, 1889"
-   ]
-  },
-  {
    "quote": "Churches and schools became morgues.",
    "show": [
     "Home of the dead, Johnstown, Pa., U.S.A."
@@ -3425,24 +3705,10 @@
    ]
   },
   {
-   "quote": "Clara Barton arrived on June fifth, with her young American",
-   "show": [
-    "American Red Cross (ARC) arrives in Johnstown, Clara Barton National Historic Park, 1889.",
-    "Clara Barton's headquarters, Johnstown, Pa. flood - 1889 LCCN2002707084"
-   ]
-  },
-  {
    "quote": "Carnegie paid for a new library.",
    "show": [
     "1st Carnegie Library Johnstown PA",
     "Carnegie Library P6210291"
-   ]
-  },
-  {
-   "quote": "The newspapers said plenty.",
-   "show": [
-    "Image 1 of The evening world (New York, N.Y.), June 3, 1889: “HORRORS DPI HORRORS.”",
-    "Image 1 of The evening world (New York, N.Y.), June 3, 1889, (LAST EDITION EXTRA)"
    ]
   },
   {
@@ -3515,6 +3781,38 @@
    "quote": "Every pipe removed, every foot lowered, every screen added changed",
    "show": [
     "The bridge and fish screens across the spillway of the South Fork Dam, 1889"
+   ]
+  },
+  {
+   "quote": "The owners were a private club of some of the",
+   "show": [
+    "Southfork Club P6220294"
+   ]
+  },
+  {
+   "quote": "Remember those five pipes.",
+   "show": [
+    "1980-04-18-07 South Fork Dam at Johnstown"
+   ]
+  },
+  {
+   "quote": "By the time it was ready, the canal was already",
+   "show": [
+    "PA Canal Aqueduct over Little Conemaugh River"
+   ]
+  },
+  {
+   "quote": "Clara Barton arrived on June fifth, with her young American",
+   "show": [
+    "Clara Barton's headquarters, Johnstown, Pa. flood - 1889 LCCN2002707084",
+    "Camp of relief corps, Johnstown Flood, May 31st, 1889 LCCN2008675501"
+   ]
+  },
+  {
+   "quote": "After the flood of nineteen thirty-six, the Army Corps of",
+   "show": [
+    "Little Conemaugh River PA1",
+    "Little Conemaugh River P6210288"
    ]
   }
  ]

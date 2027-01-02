@@ -53,7 +53,7 @@
        "y2": 34,
        "tone": "orange",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Break",
         "x": 40,
@@ -81,7 +81,7 @@
        "step": 2,
        "tone": "orange",
        "speed": 0.5,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -250,7 +250,7 @@
        "d": "M18,22 C60,24 62,50 92,48 C122,46 124,62 148,70",
        "tone": "cyan",
        "step": 1,
-       "w": 2.0,
+       "w": 2,
        "label": {
         "text": "Mississippi 300+ miles",
         "x": 96,
@@ -278,7 +278,7 @@
        "step": 2,
        "tone": "orange",
        "speed": 0.55,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -332,7 +332,7 @@
        "y2": 62,
        "tone": "paper",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "To the Atchafalaya",
         "x": 96,
@@ -347,7 +347,7 @@
        "step": 2,
        "tone": "orange",
        "speed": 0.55,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -693,7 +693,7 @@
        "step": 2,
        "tone": "cyan",
        "speed": 0.45,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -914,7 +914,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -924,7 +924,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -934,7 +934,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -944,7 +944,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -954,7 +954,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -964,7 +964,7 @@
        "y2": 70,
        "tone": "paper",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -1378,7 +1378,7 @@
        "y2": 32,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "River",
         "x": 16,
@@ -1443,7 +1443,7 @@
        "y2": 48,
        "tone": "orange",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Cement",
         "x": 58,
@@ -1459,7 +1459,7 @@
        "y2": 48,
        "tone": "orange",
        "step": 1,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "rect",
@@ -1675,14 +1675,14 @@
        "d": "M8,64 L152,64",
        "tone": "steel",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "path",
        "d": "M152,64 L152,34 L130,64 Z",
        "tone": "orange",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "to": {
         "d": "M152,64 L152,34 L24,64 Z",
         "step": 2
@@ -1719,7 +1719,7 @@
        "y2": 40,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0
+       "w": 1
       }
      ],
      "flows": []
@@ -1912,7 +1912,7 @@
        "step": 0,
        "tone": "cyan",
        "speed": 0.4,
-       "w": 1.0
+       "w": 1
       },
       {
        "d": "M8,56 L152,56",
@@ -2075,7 +2075,7 @@
        "y2": 40,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Mississippi",
         "x": 16,
@@ -2202,7 +2202,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -2212,7 +2212,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -2222,7 +2222,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -2232,7 +2232,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -2242,7 +2242,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "line",
@@ -2252,7 +2252,7 @@
        "y2": 72,
        "tone": "paper",
        "step": 0,
-       "w": 1.0
+       "w": 1
       },
       {
        "kind": "path",
@@ -2280,7 +2280,7 @@
        "y2": 44,
        "tone": "cyan",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "River",
         "x": 10,
@@ -2425,7 +2425,7 @@
        "y2": 42,
        "tone": "orange",
        "step": 1,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Keep open",
         "x": 14,
@@ -2441,7 +2441,7 @@
        "y2": 42,
        "tone": "red",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "Close it",
         "x": 124,
@@ -2509,7 +2509,7 @@
        "y2": 48,
        "tone": "orange",
        "step": 2,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "About 4 feet",
         "x": 126,
@@ -2738,7 +2738,7 @@
        "step": 2,
        "tone": "orange",
        "speed": 0.5,
-       "w": 1.0
+       "w": 1
       }
      ]
     }
@@ -3317,6 +3317,271 @@
     "dir": "long",
     "thing": "Wall"
    }
+  },
+  {
+   "quote": "At the mouth, new land pushes out into the sea,",
+   "scene": "gSilt",
+   "actions": [
+    {
+     "a": "carry",
+     "word": "mouth"
+    },
+    {
+     "a": "drop",
+     "word": "pushes"
+    }
+   ],
+   "g": {
+    "water": "River",
+    "stuff": "new land"
+   }
+  },
+  {
+   "quote": "They call it an avulsion.",
+   "scene": "gChannel",
+   "actions": [
+    {
+     "a": "take",
+     "word": "avulsion"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "The river would run straight across, and the boats would",
+   "scene": "gChannel",
+   "actions": [
+    {
+     "a": "short",
+     "word": "straight"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "In a great flood, the Atchafalaya could take a huge",
+   "scene": "gChannel",
+   "actions": [
+    {
+     "a": "flow",
+     "word": "flood"
+    },
+    {
+     "a": "short",
+     "word": "share"
+    }
+   ],
+   "g": {
+    "old": "New Orleans",
+    "new": "Atchafalaya"
+   }
+  },
+  {
+   "quote": "Below, the river was lifting the sand out from under",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "run",
+     "word": "river"
+    },
+    {
+     "a": "cut",
+     "word": "lifting"
+    }
+   ],
+   "g": {
+    "thing": "sand",
+    "water": "River",
+    "wall": "Wall"
+   }
+  },
+  {
+   "quote": "Years later, Gustin remembered the foreman's panicked radio call.",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "call"
+    }
+   ],
+   "g": {
+    "from": "foreman",
+    "to": "Gustin",
+    "what": "radio call"
+   }
+  },
+  {
+   "quote": "Close the Low Sill, and all that water would stay",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "stay"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "42 gates in all.",
+   "scene": "gGates",
+   "actions": [
+    {
+     "a": "open",
+     "word": "gates"
+    }
+   ],
+   "g": {
+    "thing": "Morganza",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "On the screen, where there should have been solid earth,",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "in",
+     "word": "earth"
+    }
+   ],
+   "g": {
+    "thing": "Dam",
+    "water": "Water"
+   }
+  },
+  {
+   "quote": "The structure gives way.",
+   "scene": "gBreach",
+   "actions": [
+    {
+     "a": "break",
+     "word": "gives"
+    }
+   ],
+   "g": {
+    "thing": "Structure",
+    "water": "River",
+    "kind": "concrete"
+   }
+  },
+  {
+   "quote": "Below Old River, the Mississippi would drop.",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "down",
+     "word": "drop"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "The mud it carried would settle in the ship channel.",
+   "scene": "gSilt",
+   "actions": [
+    {
+     "a": "carry",
+     "word": "carried"
+    },
+    {
+     "a": "drop",
+     "word": "settle"
+    }
+   ],
+   "g": {
+    "water": "River",
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "It simply refused to go down.",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "at",
+     "word": "refused"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "In 1839, some people burned some logs.",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "1839"
+    }
+   ],
+   "g": {
+    "year": 1839,
+    "deed": "fire"
+   }
+  },
+  {
+   "quote": "It is only heavy, and patient, and looking for the",
+   "scene": "gChannel",
+   "actions": [
+    {
+     "a": "short",
+     "word": "shortest"
+    }
+   ],
+   "g": {
+    "water": "River"
+   }
+  },
+  {
+   "quote": "On the lower Mississippi it has happened again and again,",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "thousand years"
+    }
+   ],
+   "g": {
+    "n": 1000,
+    "unit": "year",
+    "value": "thousand years",
+    "thing": "Mississippi"
+   }
+  },
+  {
+   "quote": "The winter that led into 1973 was wet across the",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "1973"
+    }
+   ],
+   "g": {
+    "year": 1973
+   }
+  },
+  {
+   "quote": "After 1973, the engineers decided that it could never be",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "1973"
+    }
+   ],
+   "g": {
+    "year": 1973
+   }
   }
  ],
  "pictures": [
@@ -3419,57 +3684,9 @@
    ]
   },
   {
-   "quote": "That is about 15,000 tons of water, every second, day",
-   "show": [
-    "Water breaking over the south downstream guide wall of the Old River Low Sill structure, April 1973"
-   ]
-  },
-  {
-   "quote": "When it does, it is telling you something about what",
-   "show": [
-    "Engineers recording the shaking of the Old River Low Sill structure from inside a van, April 1973"
-   ]
-  },
-  {
-   "quote": "At the entrance to the gates, long concrete walls reached",
-   "show": [
-    "The north upstream wing wall of the Old River Low Sill structure, April 1973"
-   ]
-  },
-  {
-   "quote": "The river was being pulled in from the side, hard.",
-   "show": [
-    "A standing wave along the south upstream wing wall of the Old River Low Sill structure, April 1973"
-   ]
-  },
-  {
-   "quote": "An eddy like that is a drill.",
-   "show": [
-    "Large vortices behind the south upstream wing wall of the Old River Low Sill structure, April 1973"
-   ]
-  },
-  {
-   "quote": "And they could not simply shut the gates.",
-   "show": [
-    "A gate of the Old River Low Sill structure hanging from the gantry crane's lifting beam"
-   ]
-  },
-  {
-   "quote": "The dam that was in danger was also the thing",
-   "show": [
-    "The Old River Low Sill structure seen across the water"
-   ]
-  },
-  {
    "quote": "It had never been opened.",
    "show": [
     "Morganza control structure - May 8"
-   ]
-  },
-  {
-   "quote": "42 gates in all.",
-   "show": [
-    "13562-16 Morganza Spillway open"
    ]
   },
   {
@@ -3613,6 +3830,128 @@
    "quote": "And tonight, somebody at Old River will check the level,",
    "show": [
     "The Old River Low Sill structure and its gantry crane in recent years"
+   ]
+  },
+  {
+   "quote": "His name was Perry Gustin, and he worked for the",
+   "show": [
+    "Old River Control tower sign"
+   ]
+  },
+  {
+   "quote": "We draw state borders along it.",
+   "show": [
+    "Map of the Old River Control project"
+   ]
+  },
+  {
+   "quote": "And water started to walk through it.",
+   "show": [
+    "Current in the Atchafalaya River"
+   ]
+  },
+  {
+   "quote": "The country already knew what this river could do in",
+   "show": [
+    "Melville under water from the air, 1927",
+    "Melville railroad bridge and crevasse, 1927"
+   ]
+  },
+  {
+   "quote": "More than 600,000 people were driven from their homes.",
+   "show": [
+    "People on the levee, Bayou des Glaises, 1927",
+    "Portable barbershop - Melville, LA."
+   ]
+  },
+  {
+   "quote": "In the late 1950s the work began, on the west",
+   "show": [
+    "Map of the Old River Control project"
+   ]
+  },
+  {
+   "quote": "It was not standing on rock.",
+   "show": [
+    "Low Sill control structure, cross section"
+   ]
+  },
+  {
+   "quote": "A building as heavy as this one is not supposed",
+   "show": [
+    "The Old River Low Sill structure seen across the water"
+   ]
+  },
+  {
+   "quote": "When it does, it is telling you something about what",
+   "show": [
+    "Low Sill control structure, cross section"
+   ]
+  },
+  {
+   "quote": "A wall had fallen, the dam was shaking, and the",
+   "show": [
+    "The stub of the collapsed wing wall at the Old River Low Sill structure, 19 April 1973"
+   ]
+  },
+  {
+   "quote": "The dam that was in danger was also the thing",
+   "show": [
+    "The Old River Low Sill structure seen across the water"
+   ]
+  },
+  {
+   "quote": "But the hole was still there.",
+   "show": [
+    "How deep the scour hole was in front of the gates of the Old River Low Sill structure, 1973"
+   ]
+  },
+  {
+   "quote": "They could not see where it landed.",
+   "show": [
+    "Building a protective rock dike beside the broken wing wall of the Old River Low Sill structure, April 1973"
+   ]
+  },
+  {
+   "quote": "Only then could they find out how close it had",
+   "show": [
+    "The limits of the scour hole under the Old River Low Sill structure, 1973"
+   ]
+  },
+  {
+   "quote": "The new river would cross everything laid across that swamp.",
+   "show": [
+    "IN THE SPRING OF 1973 THE MISSISSIPPI RIVER REACHED ITS HIGHEST LEVEL IN MORE THAN 150 YEARS. UNPRECEDENTED FLOODING OCCURRED THROUGHOUT THE RIVER BASIN. PARTICULARLY AFFECTED WERE THE MARSH AREA BELOW NEW ORLEANS AND THE ENTIRE ATCHAFALAYA RIVER BASIN AERIAL VIEW OF ATCHAFALAYA FLOOD AREA"
+   ]
+  },
+  {
+   "quote": "Highways, railroads, the bridges on Interstate 10, and pipelines that",
+   "show": [
+    "Melville railroad bridge and crevasse, 1927"
+   ]
+  },
+  {
+   "quote": "And the Corps had already started to pay it.",
+   "show": [
+    "Old River Control auxiliary structure, rendering"
+   ]
+  },
+  {
+   "quote": "Without what they built after 1973, that spring could have",
+   "show": [
+    "Old River Auxillary Control Structure Distance"
+   ]
+  },
+  {
+   "quote": "The managers who run the structures say they are sound,",
+   "show": [
+    "Old River Control Complex, Louisiana, 17 June 2024 - 5"
+   ]
+  },
+  {
+   "quote": "On one side, the Mississippi is wide and calm.",
+   "show": [
+    "A survey boat in front of the gates of the Old River Low Sill structure"
    ]
   }
  ]

@@ -746,8 +746,8 @@
     "rights": "NTSB report (US government work)",
     "year": "1970",
     "figures": [
-     [13, [0.36, 0.09, 0.82, 0.87], "Silver Bridge: how the truss met the eyebar chain at a joint (drawing)"],
-     [14, [0.25, 0.1, 0.86, 0.87], "Silver Bridge: the eyebar chain and hanger joint (drawing)"]
+     [13, [0.36, 0.09, 0.82, 0.87], "Silver Bridge: how the truss met the eyebar chain at a joint (drawing)", 90],
+     [14, [0.25, 0.1, 0.86, 0.87], "Silver Bridge: the eyebar chain and hanger joint (drawing)", 90]
     ]
    }
   ],

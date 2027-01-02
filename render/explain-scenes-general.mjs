@@ -178,12 +178,14 @@ const a=(tw*22+m*4)*Math.sin(t*2.4),y=m*30*Math.sin(t*2.4+1)+f*f*300;X('deck',{t
         const g = d.g ?? {}, feet = Number(g.feet) || 1, person = 5.75, thing = String(g.thing ?? "");
         const ring = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse class="who" cx="${x}" cy="${base - h / 2}" rx="${Math.max(30, h * .34)}" ry="${Math.max(38, h * .64)}" fill="none" stroke="${C.amber}" stroke-width="5" stroke-dasharray="12 10"/>`;
         const man = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse cx="${x + h * .2}" cy="${base}" rx="${h * .3}" ry="${h * .05}" fill="#000" opacity=".4"/><g transform="translate(${x} ${base}) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
-        if (g.dir === "down") {
+        // a named drawing says "deep" or "high" (docs/missions/any-story/VISUALS-PROMPT.md), the planner "down" or "up"
+        const dir = g.dir === "deep" ? "down" : g.dir === "high" ? "up" : g.dir;
+        if (dir === "down") {
           const u = 420 / Math.max(feet, person), depth = feet * u, h = person * u;
           return `${sky}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="720" y="300" width="300" height="${depth}" fill="#05101a" stroke="#c9a67f" stroke-width="6"/><path d="M720 300h50v${depth}h-50z" fill="#3c2a1c"/></g><path d="M0 300H720M1020 300H1600" stroke="#e0c39a" stroke-width="7"/>${man(560, 300, h)}${ring(560, 300, h)}
 <path id="dim" pathLength="1" d="M1060 300V${300 + depth}" stroke="${C.amber}" stroke-width="8" fill="none"/>${[0, .25, .5, .75, 1].map((q) => `<path class="tk" d="M1040 ${300 + depth * q}h40" stroke="${C.amber}" stroke-width="5"/>`).join("")}${tag("lV", 1110, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 870, 250, thing, "middle")}${tag("lM", 520, 240, "Person", "end")}`;
         }
-        const tall = g.dir === "up", k = tall ? 480 / Math.max(feet, person) : Math.min(1120 / feet, 300 / person), len = feet * k, ph = person * k, base = 680;
+        const tall = dir === "up", k = tall ? 480 / Math.max(feet, person) : Math.min(1120 / feet, 300 / person), len = feet * k, ph = person * k, base = 680;
         let bar;
         if (tall) {
           const w = /dam|wall|weir|spillway/i.test(thing) ? Math.min(520, len * .8) : Math.max(110, Math.min(260, len * .3)), x = 900 - w / 2, y = base - len;
