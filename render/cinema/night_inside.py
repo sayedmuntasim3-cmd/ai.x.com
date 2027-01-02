@@ -117,6 +117,18 @@ def cloth(name, x0, x1, y0, y1, z, mat, fold=0.05, seed=1, n=90, drop=0.0):
     return mesh(name, v.tolist(), f, mat, smooth=True)
 
 
+def bevel(o, width, segments=3):
+    m = o.modifiers.new("edge", "BEVEL"); m.width = width; m.segments = segments; m.limit_method = "ANGLE"
+    return o
+
+
+def round_off(objs):
+    """Tubes seen close: smooth their sides, keep their rims sharp."""
+    for o in objs:
+        o.data.polygons.foreach_set("use_smooth", np.ones(len(o.data.polygons), bool)); o.data.set_sharp_from_angle(angle=math.radians(40))
+    return objs
+
+
 def soft(name, at, size, mat, turn=0.0, power=4.0):
     """A pillow or cushion: a superellipsoid."""
     n, m = 40, 24; v = []
@@ -150,35 +162,72 @@ def cabin(sc, lib, shot):
     for x in np.arange(-0.9, 1.5, 0.6): box("seam", (x, 1.788, 0), (x + 0.012, 1.8, 2.4), steel)
     for y in np.arange(-1.6, 1.8, 0.6): box("seam", (-1.5, y, 0), (-1.488, y + 0.012, 2.4), steel)
     # bunk along the left wall
-    box("bunk", (-1.5, -0.9, 0.16), (-0.62, 1.2, 0.36), wood, 0.012)
-    box("mattress", (-1.48, -0.88, 0.36), (-0.65, 1.18, 0.50), sheet, 0.05)
-    cloth("blanket", -1.47, -0.56, -0.9, 0.55, 0.535, wool, fold=0.04, seed=3, drop=0.2)
-    soft("pillow", (-1.1, 0.87, 0.57), (0.62, 0.40, 0.17), sheet, 0.08)
+    box("bunk", (-1.5, -0.7, 0.16), (-0.6, 1.79, 0.36), wood, 0.012)
+    box("mattress", (-1.48, -0.68, 0.36), (-0.63, 1.77, 0.50), sheet, 0.05)
+    cloth("blanket", -1.46, -0.52, -0.7, 1.22, 0.6, wool, fold=0.085, seed=3, drop=0.3)
+    cloth("turned-back", -1.3, -0.55, 0.96, 1.34, 0.64, sheet, fold=0.08, seed=12, n=60, drop=0.2)
+    soft("pillow", (-1.08, 1.5, 0.59), (0.64, 0.42, 0.18), sheet, 0.3)
     box("upper", (-1.5, -0.9, 1.52), (-0.65, 1.2, 1.62), wood, 0.012); box("upper-m", (-1.47, -0.88, 1.62), (-0.68, 1.18, 1.75), sheet, 0.05)
-    for y in (-0.9, 1.2): box("post", (-0.66, y - 0.025, 0), (-0.61, y + 0.025, 2.4), steel, 0.01)
+    for y in (-0.9, 1.75): box("post", (-0.66, y - 0.025, 0), (-0.61, y + 0.025, 2.4), steel, 0.01)
     # bedside cabinet and the phone, against the back wall beside the bunk
     box("cabinet", (-0.52, 1.36, 0), (0.22, 1.79, 0.70), wood, 0.012)
     box("drawer", (-0.48, 1.348, 0.48), (0.18, 1.36, 0.66), wood, 0.006); box("knob", (-0.2, 1.33, 0.56), (-0.1, 1.35, 0.575), steel, 0.005)
-    px, py, pz = -0.17, 1.54, 0.70
-    base = box("base", (px - 0.105, py - 0.09, pz), (px + 0.105, py + 0.10, pz + 0.045), cream, 0.018)
-    hand = R.Builder("handset")
-    hand.tube(cream, (px - 0.075, py + 0.045, pz + 0.082), (px + 0.075, py + 0.045, pz + 0.082), 0.017, 16)
-    for s in (-1, 1): hand.tube(cream, (px + s * 0.085, py + 0.045, pz + 0.045), (px + s * 0.085, py + 0.045, pz + 0.10), 0.032, 20, r1=0.022, caps=True)
-    handset = hand.make()[0]
-    b = R.Builder("phone-bits")
+    px, py, pz = -0.2, 1.53, 0.70
+    wedge = mesh("base", [(x, y, z) for x, y, z in (
+        (px - 0.11, py - 0.095, pz), (px + 0.11, py - 0.095, pz), (px + 0.11, py + 0.1, pz), (px - 0.11, py + 0.1, pz),
+        (px - 0.104, py - 0.09, pz + 0.026), (px + 0.104, py - 0.09, pz + 0.026), (px + 0.104, py + 0.096, pz + 0.06), (px - 0.104, py + 0.096, pz + 0.06))],
+        [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], cream)
+    bevel(wedge, 0.012, 4)
+    slope = math.atan2(0.034, 0.186)
+    def on_top(y): return pz + 0.026 + (y - (py - 0.09)) * math.tan(slope)
     for i in range(3):
-        for j in range(4): b.tube(black, (px - 0.035 + i * 0.035, py - 0.065 + j * 0.022, pz + 0.045), (px - 0.035 + i * 0.035, py - 0.065 + j * 0.022, pz + 0.052), 0.008, 10, caps=True)
-    turns = 46; pts = []
-    for i in range(turns * 10 + 1):
-        f = i / (turns * 10); c = Vector((px - 0.105 - 0.09 * math.sin(math.pi * f), py + 0.04 - 0.22 * math.sin(math.pi * f), pz + 0.03 - 0.16 * math.sin(math.pi * f) ** 2 + 0.012 * (1 - f)))
-        a = i / 10 * 2 * math.pi; pts.append(tuple(c + Vector((0.009 * math.cos(a) * 0.4, 0.009 * math.cos(a), 0.009 * math.sin(a)))))
-    for p, q in zip(pts, pts[1:]): b.tube(black, p, q, 0.0026, 4)
-    b.make()
-    led = glow("led", (1.0, 0.16, 0.05), 40.0); box("led", (px + 0.055, py - 0.091, pz + 0.018), (px + 0.085, py - 0.088, pz + 0.032), led)
-    led_l = lamp("POINT", (px + 0.07, py - 0.12, pz + 0.035), (0, 0, 0), 0.0, (1.0, 0.15, 0.04), 0.008)
+        for j in range(4):
+            x, y = px - 0.038 + i * 0.03, py - 0.068 + j * 0.026
+            k_ = box("key", (x - 0.01, y - 0.008, on_top(y) - 0.003), (x + 0.01, y + 0.008, on_top(y) + 0.007), black, 0.003)
+    # the handset across the back, in its cradle
+    hy, hz = py + 0.056, on_top(py + 0.056) + 0.036
+    hb = R.Builder("handset")
+    n = 14
+    pts = [(px - 0.085 + 0.17 * i / n, hy, hz + 0.022 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for a_, b_ in zip(pts, pts[1:]): hb.tube(cream, a_, b_, 0.016, 20)
+    handset = round_off(hb.make())[0]
+    for side in (-1, 1):
+        cup = soft("cup", (px + side * 0.09, hy, hz - 0.012), (0.056, 0.062, 0.04), cream, 0.0, 3.0); cup.parent = handset
+        bevel(box("cradle", (px + side * 0.09 - 0.024, hy - 0.03, on_top(hy) - 0.005), (px + side * 0.09 + 0.024, hy + 0.028, on_top(hy) + 0.012), cream), 0.005)
+    b = R.Builder("cord")
+    turns = 40; start, end = Vector((px - 0.118, hy, hz - 0.012)), Vector((px - 0.075, py - 0.097, pz + 0.014))
+    way = [start, Vector((px - 0.19, py - 0.06, pz + 0.01)), Vector((px - 0.2, 1.325, pz - 0.17)), Vector((px - 0.1, 1.33, pz - 0.15)), end]
+    def bez(f):
+        q = list(way)
+        while len(q) > 1: q = [u.lerp(v, f) for u, v in zip(q, q[1:])]
+        return q[0]
+    pts = []
+    for i in range(turns * 12 + 1):
+        f = i / (turns * 12); c = bez(f); d = (bez(min(1, f + 0.002)) - bez(max(0, f - 0.002))).normalized()
+        u = d.orthogonal().normalized(); v = d.cross(u); a_ = i / 12 * 2 * math.pi
+        pts.append(tuple(c + (u * math.cos(a_) + v * math.sin(a_)) * 0.0085))
+    for a_, b_ in zip(pts, pts[1:]): b.tube(black, a_, b_, 0.0028, 6)
+    round_off(b.make())
+    led = glow("led", (1.0, 0.16, 0.05), 40.0)
+    lx, ly = px + 0.075, py - 0.055
+    bevel(box("led", (lx - 0.012, ly - 0.014, on_top(ly) - 0.002), (lx + 0.012, ly + 0.014, on_top(ly) + 0.009), led), 0.005)
+    led_l = lamp("POINT", (lx, ly - 0.01, on_top(ly) + 0.03), (0, 0, 0), 0.0, (1.0, 0.15, 0.04), 0.01)
     # a mug, boots, a jacket on its hook, a shelf
     b = R.Builder("things")
-    b.tube(cream, (0.08, 1.52, 0.70), (0.08, 1.52, 0.80), 0.038, 24, caps=True)
+    mugm = plain("cab-mug", (0.05, 0.09, 0.12), 0.18, coat=0.4)
+    mx, my = 0.08, 1.5
+    mb = R.Builder("mug")
+    mb.tube(mugm, (mx, my, 0.70), (mx, my, 0.80), 0.04, 40)
+    mb.tube(mugm, (mx, my, 0.708), (mx, my, 0.80), 0.034, 40)
+    mb.tube(mugm, (mx, my, 0.70), (mx, my, 0.708), 0.04, 40, caps=True)
+    mb.tube(plain("cab-coffee", (0.012, 0.006, 0.002), 0.08), (mx, my, 0.76), (mx, my, 0.765), 0.034, 40, caps=True)
+    for k_ in range(40):
+        a0, a1 = 2 * math.pi * k_ / 40, 2 * math.pi * (k_ + 1) / 40
+        mb.tube(mugm, (mx + 0.037 * math.cos(a0), my + 0.037 * math.sin(a0), 0.80), (mx + 0.037 * math.cos(a1), my + 0.037 * math.sin(a1), 0.80), 0.003, 8)
+    for k_ in range(12):
+        a0, a1 = -math.pi / 2 + math.pi * k_ / 12, -math.pi / 2 + math.pi * (k_ + 1) / 12
+        mb.tube(mugm, (mx + 0.038 + 0.03 * math.cos(a0), my - 0.002, 0.75 + 0.032 * math.sin(a0)), (mx + 0.038 + 0.03 * math.cos(a1), my - 0.002, 0.75 + 0.032 * math.sin(a1)), 0.0065, 12)
+    round_off(mb.make())
     for x, y in ((-0.5, -0.35), (-0.46, -0.13)):
         b.tube(leather, (x, y, 0.0), (x, y, 0.24), 0.066, 16, r1=0.06, caps=True)
     b.box(wood, (1.32, -0.55, 1.45), (1.5, 0.25, 1.48)); b.tube(steel, (1.5, 0.8, 1.72), (1.42, 0.8, 1.72), 0.012, 8, caps=True)
@@ -201,7 +250,7 @@ def cabin(sc, lib, shot):
     lamp("AREA", (0.74, -2.1, 1.1), (-0.3, 1.5, 0.6), 4.0, (1.0, 0.72, 0.42), 0.08)
     lamp("AREA", (0.1, -0.2, 2.35), (-0.3, 1.5, 0.5), 4.0, (0.45, 0.6, 1.0), 0.8)
     haze = smoke((-1.49, -1.9, 0.02), (1.49, 1.79, 2.38), 0.035, size=0.9, low=0.45, drift=(0.02, 0.01, 0.01))
-    dust = specks(220, (-0.9, 0.2, 0.5), (1.2, 1.6, 1.7), size=0.0009, strength=0.09, fall=0.004)
+    dust = specks(80, (-0.9, 0.2, 0.5), (1.2, 1.6, 1.7), size=0.0008, strength=0.04, fall=0.004)
     N.glare(sc, 1.5, 6, -0.6)
 
     def alive(t, f):
@@ -273,21 +322,21 @@ def corridor(sc, lib, shot):
         chunk(g, (x, y, s * 0.25), (s, s * g.uniform(0.5, 1.6), s * g.uniform(0.15, 0.5)), mats[int(g.integers(len(mats)))])
     for i in range(1400):
         chunk(g, (g.uniform(-1.2, 1.2), g.uniform(-0.2, 8), 0.008), (g.uniform(0.008, 0.035), g.uniform(0.008, 0.035), 0.01), mats[int(g.integers(len(mats)))])
-    torch = lamp("SPOT", (-0.42, 0.35, 1.25), (0, 6, 0.6), 1500, TORCH, 0.012, 27, 0.5)
-    spill = lamp("SPOT", (-0.42, 0.35, 1.25), (0, 6, 0.6), 30, TORCH, 0.02, 85, 1.0)
+    torch = lamp("SPOT", (-0.42, 0.35, 1.25), (0, 6, 0.6), 2600, TORCH, 0.01, 21, 0.25)
+    spill = lamp("SPOT", (-0.42, 0.35, 1.25), (0, 6, 0.6), 22, TORCH, 0.02, 80, 1.0)
     lamp("AREA", (0.9, 13.0, 0.4), (0, 8, 1.2), 60.0, FIRE, 0.5)  # something burns far off behind the wreck
-    haze = smoke((-1.24, -0.4, 0.01), (1.24, 13.3, 2.72), 0.17, size=0.55, low=0.44, drift=(0.05, -0.16, 0.05))
-    dust = specks(700, (-0.9, 0.6, 0.15), (0.9, 5.5, 2.2), size=0.0017, strength=0.22, fall=0.05)
+    haze = smoke((-1.24, 1.7, 0.01), (1.24, 13.3, 2.72), 0.2, size=0.5, low=0.44, drift=(0.05, -0.16, 0.05))
+    dust = specks(220, (-0.9, 1.4, 0.15), (0.9, 5.5, 2.2), size=0.0013, strength=0.07, fall=0.05)
     N.glare(sc, 1.5, 6, -0.6)
 
     def alive(t, f):
         haze(t); dust(t)
         # a hand holds it: it searches left, down to the rubble, then up the passage
-        k = np.array([[0, -0.75, 4.6, 0.25], [2.2, -0.15, 5.0, 0.55], [4.3, 0.65, 6.5, 0.45], [7, -0.05, 7.5, 1.15]])
+        k = np.array([[0, -0.9, 3.4, 0.1], [1.3, -0.5, 4.0, 0.15], [2.8, 0.25, 3.8, 0.2], [4.0, -0.45, 6.4, 0.85], [5.2, -0.45, 6.4, 0.95], [6.2, 0.6, 7.4, 1.1], [7, 0.55, 7.6, 1.3]])
         from scipy.interpolate import PchipInterpolator
         aim = Vector(PchipInterpolator(k[:, 0], k[:, 1:])(min(t, k[-1, 0])))
         aim += Vector((0.06 * math.sin(t * 3.1), 0, 0.045 * math.sin(t * 4.7 + 1)))
-        at = (-0.75, -0.45 + 0.2 * t, 1.05 + 0.015 * math.sin(t * 5.2))
+        at = (-0.95, 0.25 + 0.17 * t, 1.5 + 0.015 * math.sin(t * 5.2))
         look(torch, at, aim); look(spill, at, aim)
     return alive
 
@@ -350,13 +399,16 @@ def boats(sc, lib, shot):
         b = R.Builder("davit")
         for x in (cx - 2.9, cx + 2.9):
             for a, z_, r in (((x, 0.6, 0), (x, 0.9, 3.1), 0.16), ((x, 0.9, 3.1), (x, 2.4, 4.1), 0.14), ((x, 2.4, 4.1), (x, 3.55, 3.9), 0.12), ((x, -0.6, 0), (x, 0.9, 3.0), 0.10)):
-                b.tube(white, a, z_, r, 12, caps=True)
+                b.tube(white, a, z_, r, 24, caps=True)
+                b.tube(steel, Vector(a).lerp(Vector(z_), 0.0), Vector(a).lerp(Vector(z_), 0.03), r * 1.35, 24, caps=True)
+                b.tube(steel, Vector(a).lerp(Vector(z_), 0.965), z_, r * 1.3, 24, caps=True)
             b.tube(trim, (x - 0.1, 3.55, 3.9), (x + 0.1, 3.55, 3.9), 0.17, 16, caps=True)
             b.box(steel, (x - 0.35, 0.2, 0), (x + 0.35, 1.2, 0.08))
+            for dy in (-0.16, 0.16): b.tube(steel, (x - 0.02, 3.55 + dy * 0.2, 3.9 + dy), (x + 0.02, 3.55 + dy * 0.2, 3.9 + dy), 0.05, 12, caps=True)
         b.tube(steel, (cx - 2.9, 0.9, 3.1), (cx + 2.9, 0.9, 3.1), 0.08, 10)
         b.tube(trim, (cx - 1.0, 0.25, 0.65), (cx + 1.0, 0.25, 0.65), 0.34, 20, caps=True)  # the winch drum
         b.box(steel, (cx - 1.25, -0.15, 0), (cx - 1.05, 0.65, 0.95)); b.box(steel, (cx + 1.05, -0.15, 0), (cx + 1.25, 0.65, 0.95))
-        b.make()
+        round_off(b.make())
         hull = lifeboat(f"boat{cx:+.0f}", (cx, 3.55, 1.35), orange, trim, glass)
         craft.append(hull)
         b = R.Builder("falls-boat")
@@ -379,14 +431,14 @@ def boats(sc, lib, shot):
     # fire from beyond the left end of the deck, and what it puts on the sea
     fires = [lamp("AREA", at, aim, e, FIRE, s) for at, aim, e, s in (
         ((-15, -1.5, 3.5), (0, 1, 0.5), 2600, 2.0), ((-13, 6, 1.0), (0, 3, 2), 900, 1.5), ((-4, 2, 11), (-1, 2, 0), 700, 4.0), ((16, 30, -14), (0, 5, -18), 9000, 10.0))]
-    lamp("AREA", (3, -2.5, 6.5), (0, 2, 1), 90, (0.4, 0.55, 1.0), 3.0)
+    cool = lamp("AREA", (3, -2.5, 6.5), (0, 2, 1), 90, (0.4, 0.55, 1.0), 3.0)
     p = Plume((56, 48, 88), [[28, 24, 7, 10], [18, 30, 6, 7], [38, 20, 6, 6]], seed=31, buoy=0.045, weight=0.008, jet=(0.05, 0.0, 0.7), wind=(0.06, 0.0), swirl=0.55, burn=0.11, cool=0.955, fade=0.992, soot=1.6, rough=1.0)
     gas = Gas("lbfire", p, {"d": smoke_mat("smoke-lb", thick=0.5, low=0.08, grain=0.5, size=1.2), "t": fire_mat("fire-lb", 7.0, low=0.16, high=2.2, grain=0.9, size=0.8)}, at=(-20.5, -5.5, -0.5), cell=0.2)
     over = smoke((-16, -5.9, 3.6), (16, 9, 9.5), 0.05, colour=(0.35, 0.3, 0.27), size=2.4, low=0.47, drift=(0.9, 0.1, 0.18))
-    embers_g = np.random.default_rng(9); em = glow("ember", (1.0, 0.3, 0.03), 14.0)
+    embers_g = np.random.default_rng(9); em = glow("ember", (1.0, 0.3, 0.03), 5.0)
     b = R.Builder("ember"); b.box(em, (-0.006, -0.006, -0.006), (0.006, 0.006, 0.016)); proto = b.make()[0]; proto.location = (0, 0, -99)
     embers = []
-    for i in range(170):
+    for i in range(55):
         o = proto.copy(); sc.collection.objects.link(o); o.scale = (embers_g.uniform(0.4, 1.3),) * 3
         embers.append((o, embers_g.uniform((-18, -4, 0), (9, 6, 7)), embers_g.uniform((0.5, -0.2, 0.1), (2.0, 0.2, 0.9)), embers_g.uniform(0, 6.28)))
     N.glare(sc, 2.0, 7, -0.55)
@@ -396,14 +448,15 @@ def boats(sc, lib, shot):
         sea_at(t); over(t)
         p.to(40 + f); gas.show()
         jit = 1 + 0.13 * math.sin(t * 11.3) + 0.09 * math.sin(t * 23.7 + 1) + 0.06 * math.sin(t * 5.1)
-        for l, e in zip(fires, (2600, 900, 700, 9000)): l.data.energy = e * jit
         gone = t >= empty
+        for l, e, less in zip(fires, (2600, 900, 700, 9000), (0.07, 0.1, 0.08, 1.6)): l.data.energy = e * jit * (less if gone else 1)
+        cool.data.energy = 750 if gone else 90
         for o in craft: o.hide_render = gone
         for o in craft:
             for c in o.children: c.hide_render = gone
         for o, parts_, ph in hooks:
             for q in parts_: q.hide_render = not gone
-            o.rotation_euler = (0.055 * math.sin(t * 2.1 + ph), 0.04 * math.sin(t * 1.7 + ph * 2), 0)
+            o.rotation_euler = (0.11 * math.sin(t * 1.35 + ph), 0.075 * math.sin(t * 1.1 + ph * 2), 0)
         for o, q, v, ph in embers:
             x = (q[0] + v[0] * t + 18) % 27 - 18
             o.location = (x, q[1] + v[1] * t + 0.25 * math.sin(t * 2 + ph), (q[2] + v[2] * t) % 7 + 0.1 * math.sin(t * 3 + ph))
@@ -481,31 +534,25 @@ def genroom(sc, lib, shot):
         b.tube(steel, (x, y, 1.40), (x, y - 0.012, 1.40), 0.027, 20, caps=True); b.tube(glass_l, (x, y - 0.012, 1.40), (x, y - 0.026, 1.40), 0.019, 20, r1=0.012, caps=True)
         b.box(face, (x - 0.035, y - 0.004, 1.33), (x + 0.035, y, 1.355))  # blank label plates
     b.tube(steel, (0.16, y, 1.15), (0.16, y - 0.018, 1.15), 0.055, 32, caps=True)  # the switch's plate
-    b.tube(steel, (0.47, y, 1.15), (0.47, y - 0.018, 1.15), 0.06, 32, caps=True)  # the start button's collar
-    b.tube(yellow, (0.47, y - 0.018, 1.15), (0.47, y - 0.036, 1.15), 0.052, 32)
+    b.tube(steel, (0.52, y, 1.12), (0.52, y - 0.018, 1.12), 0.095, 48, caps=True)  # the start button's collar
+    b.tube(yellow, (0.52, y - 0.018, 1.12), (0.52, y - 0.04, 1.12), 0.082, 48)
     for x in (-0.06, 0.86):
         for z in (0.19, 1.84): b.tube(steel, (x, y, z), (x, y - 0.008, z), 0.012, 10, caps=True)
     for z in np.arange(0.3, 0.62, 0.05): b.box(black, (0.15, y - 0.004, z), (0.65, y, z + 0.014))
-    b.make()
+    round_off(b.make())
     sw = bpy.data.objects.new("switch", None); sc.collection.objects.link(sw); sw.location = (0.16, y - 0.018, 1.15)
     b = R.Builder("knob"); b.tube(black, (0, 0, 0), (0, -0.022, 0), 0.034, 28, caps=True); b.box(black, (-0.011, -0.048, -0.046), (0.011, -0.022, 0.046)); b.box(face, (-0.003, -0.05, 0.02), (0.003, -0.048, 0.043)); b.make(sw, bevel=(black.name,))
-    b = R.Builder("button"); b.tube(green, (0, -0.02, 0), (0, -0.052, 0), 0.032, 32, caps=True); b.tube(green, (0, -0.052, 0), (0, -0.062, 0), 0.042, 40, r1=0.03, caps=True)
-    btn = bpy.data.objects.new("start", None); sc.collection.objects.link(btn); btn.location = (0.47, y, 1.15); b.make(btn)
-    torch = lamp("SPOT", (1.0, -1.6, 1.55), (0.3, 0.55, 1.2), 55, TORCH, 0.02, 34, 0.8)
-    spill = lamp("SPOT", (1.0, -1.6, 1.55), (0.0, 0.55, 1.0), 22, TORCH, 0.02, 100, 1.0)
-    lamp("AREA", (-3.3, 0.2, 2.2), (-1.5, 0.2, 1.0), 55, FIRE, 0.7)  # fire seen through a louvre
-    lamp("AREA", (-0.4, 1.9, 3.0), (-1.8, 0.2, 1.0), 30, (0.4, 0.55, 1.0), 1.0)
+    b = R.Builder("button"); b.tube(green, (0, -0.02, 0), (0, -0.05, 0), 0.05, 48, caps=True); b.tube(green, (0, -0.05, 0), (0, -0.066, 0), 0.068, 56, r1=0.062, caps=True); b.tube(green, (0, -0.066, 0), (0, -0.074, 0), 0.062, 56, r1=0.035, caps=True)
+    btn = bpy.data.objects.new("start", None); sc.collection.objects.link(btn); btn.location = (0.52, y, 1.12); round_off(b.make(btn))
+    torch = lamp("SPOT", (1.0, -1.6, 1.55), (0.3, 0.55, 1.2), 90, TORCH, 0.02, 34, 0.6)
+    spill = lamp("SPOT", (1.0, -1.6, 1.55), (0.0, 0.55, 1.0), 14, TORCH, 0.02, 100, 1.0)
     haze = smoke((-3.45, -3.0, 0.02), (3.45, 2.55, 3.18), 0.045, size=0.9, low=0.45, drift=(0.06, -0.02, 0.03))
-    dust = specks(260, (-0.2, -0.6, 0.7), (1.0, 0.45, 1.7), size=0.0011, strength=0.25, fall=0.01)
+    dust = specks(90, (-0.2, -0.6, 0.7), (1.0, 0.45, 1.7), size=0.0009, strength=0.07, fall=0.01)
     N.glare(sc, 1.5, 6, -0.65)
-    presses = shot.get("press", [2.9, 4.9])
+    sw.rotation_euler = (0, math.radians(-40), 0)
 
     def alive(t, f):
         haze(t); dust(t)
-        turn = min(1.0, max(0.0, (t - 1.6) / 0.25))
-        sw.rotation_euler = (0, math.radians(-40 + 80 * turn), 0)
-        press = max((min(1.0, max(0.0, min(t - p, p + d - t) / 0.12)) for p, d in zip(presses, (0.6, 1.3))), default=0.0)
-        btn.location = (0.47, y + 0.016 * press, 1.15)
         k = min(1.0, t / 3.0); k = k * k * (3 - 2 * k)
         aim = (Vector((-1.5, 0.3, 0.9)).lerp(Vector((0.36, 0.55, 1.22)), k)) + Vector((0.012 * math.sin(t * 2.9), 0, 0.01 * math.sin(t * 4.1)))
         at = (1.0, -1.6, 1.55 + 0.01 * math.sin(t * 3.7))
@@ -565,13 +612,13 @@ def under_rig(sc, lib, shot):
     glows = [R.lamp("POINT", p, 0, FIRE, s) for p, s in (((-10, -4, floor + 26), 8), ((-8, 22, top + 26), 10), ((-60, 30, 6), 8), ((-10, 48, 6), 8), ((30, 44, 6), 8), ((2, -34, top + 20), 9))]
     orange = paint("raft-orange", (0.65, 0.12, 0.008), 0.35, wear=0.08, scale=1.5)
     black = paint("raft-black", (0.018, 0.018, 0.018), 0.3, wear=0.05, scale=2)
-    where = Vector(shot.get("raft", (97, -17, 0.15)))
+    where = Vector(shot.get("raft", (108, -18, 0.15)))
     rf = raft(where, orange, black)
     R.lamp("AREA", where + Vector((10, -8, 7)), 420, FIRE, 3.0, aim=where)  # the light off the burning water
-    line_m = plain("line", (0.35, 0.28, 0.16), 0.7, bump=0.4, scale=60)
+    line_m = plain("line", (0.75, 0.62, 0.40), 0.6, bump=0.4, scale=60)
     line = []
     lb = R.Builder("line")
-    for i in range(16): lb.tube(line_m, (0, 0, i), (0, 0, i + 1), 0.06, 6)
+    for i in range(16): lb.tube(line_m, (0, 0, i), (0, 0, i + 1), 0.085, 8)
     lb.make()
     for o in [o for o in sc.collection.objects if o.name.startswith("line-")]: line.append(o)
     end = Vector((56.5, -18, top - 1.0))
@@ -601,7 +648,7 @@ def under_rig(sc, lib, shot):
         u = rest[:, 2] / 16.0
         off = rest.copy(); off[:, 2] = 0
         pts = np.array(a)[None] + np.array(d)[None] * u[:, None] + off
-        pts[:, 2] -= 2.2 * np.sin(np.pi * u) * (1 + 0.12 * math.sin(t * 2.2))
+        pts[:, 2] -= 0.18 * np.sin(np.pi * u) * (1 + 0.8 * math.sin(t * 5.0))  # taut: it only hums
         me.vertices.foreach_set("co", pts.astype(np.float32).ravel()); me.update()
         s = t - T
         z = drop_from.z - 4.9 * max(0.0, s) ** 2
