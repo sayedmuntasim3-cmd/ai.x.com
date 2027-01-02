@@ -10,11 +10,11 @@ def parts(spec, shots, step, runners):
     chosen = [s for s in spec["shots"] if not want or s["id"] in want]
     if want and len(chosen) != len(set(want)):
         raise SystemExit(f"unknown shot in {want}")
-    total = sum(round(s["seconds"] * FPS) for s in chosen)
+    total = sum(round(s["seconds"] * s.get("fps", FPS)) for s in chosen)
     size = max(1, -(-total // runners))
     out = []
     for s in chosen:
-        n = round(s["seconds"] * FPS)
+        n = round(s["seconds"] * s.get("fps", FPS))
         k = max(1, round(n / size))
         edges = [round(i * n / k / step) * step for i in range(k)] + [n]
         out += [{"shot": s["id"], "from": a, "to": b, "step": step} for a, b in zip(edges, edges[1:]) if b > a]

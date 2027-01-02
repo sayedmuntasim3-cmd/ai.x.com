@@ -6,6 +6,10 @@
  "skies": ["qwantani_moonrise_puresky", "kloofendal_48d_partly_cloudy_puresky"],
  "facts": "National Commission report (2011): rig p.1 (four decks, four columns, pontoons, derrick over 20 storeys), p.3 (4,992 ft of water), p.92-93 (preventer, 400 tons, two annulars, five rams), p.114 (mud, ignition 9:49 pm), p.130-133 (sinking 22 April, riser broken). Chemical Safety Board executive summary (2016): pipe buckled off centre, blind shear ram could not seal. Rig 396 x 256 ft and 21 in riser: rig specification. Depth below the sea floor: the film script (13,000 ft).",
  "shots": [
+  {"id": "night-rig", "scene": "night-wide", "seconds": 7, "fps": 30, "say": ["the rig had gone seven years"], "camera": [[0, 150, -276, 11, -8, 0, 33, 53], [7, 118, -280, 13, -8, 0, 34, 57]]},
+  {"id": "night-gas", "scene": "night-gas", "seconds": 6, "fps": 30, "say": ["the separator was quickly overwhelmed"], "camera": [[0, -142, -150, 66, -18, -6, 25, 58], [6, -122, -164, 60, -17, -6, 25, 61]]},
+  {"id": "night-blast", "scene": "night-blast", "seconds": 8, "fps": 30, "say": ["it ignited"], "at": 1.0, "dark": 2.1, "shake": [[0, 0], [1.0, 0], [1.12, 0.9], [2.2, 0.12], [8, 0.05]], "camera": [[0, -122, -292, 14, 0, 0, 40, 50], [8, -106, -262, 16, 0, 0, 48, 49]]},
+  {"id": "night-sinking", "scene": "sinking", "seconds": 8, "fps": 30, "cited": true, "prewarm": 170, "say": ["for two days,? fireboats"], "camera": [[0, -62, -318, 40, 10, 0, 38, 40], [8, -6, -296, 28, 12, 0, 32, 43]]},
   {"id": "burning", "sound": "AUTO-AMB-FLOOD", "scene": "burning", "seconds": 6, "opens": true, "say": ["we are on fire", "the water around them was on fire"], "prewarm": 150,
    "camera": [[0, 228, -262, 24, 0, 0, 62, 38], [6, 170, -272, 36, 4, 0, 72, 38]]},
   {"id": "blowout", "sound": "AUTO-AMB-FLOOD", "scene": "blowout", "seconds": 6, "say": ["mud began shooting out", "mud began shooting"], "shake": [[0, 0], [4.3, 0], [4.45, 0.6], [6, 0.12]],
