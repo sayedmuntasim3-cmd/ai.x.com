@@ -114,7 +114,7 @@ export function fromBank(bank, line, used) {
     .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
-    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
+    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, caption: b.caption, year: b.year, categories: b.categories }));
 }
 
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
@@ -150,7 +150,7 @@ export function eventInstead(v, bank, video, ok = () => true) {
   const own = (bank ?? []).filter((b) => b.still && b.url && !b.document && b.ai !== true && b.aiGenerated !== true);
   if (own.some((b) => b.url === v.url)) return null; // already the event itself: only its line is weak
   const far = (/** @type {string} */ url) => Math.min(Infinity, ...video.filter((x) => x !== v && x.url === url).map((x) => Math.max(Number(x.start) - Number(v.end), Number(v.start) - Number(x.end))));
-  const best = own.map((b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, far: far(b.url) }))
+  const best = own.map((b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, caption: b.caption, year: b.year, categories: b.categories, far: far(b.url) }))
     .filter((c) => c.far >= AGAIN && ok(v, c)).sort((a, b) => (a.far === b.far ? 0 : b.far - a.far))[0];
   if (!best) return null;
   const { far: _, ...c } = best;

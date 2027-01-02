@@ -303,3 +303,12 @@ test("the last check takes off a protest, a press line-up and a map the line doe
   assert.deepEqual(tt.changed.map((c) => `${c.id} ${c.why}`).sort(), ["m flood-map", "p protest", "q press"]);
   assert.equal(video[4].url, "https://x/w.jpg");
 });
+
+test("a bank picture keeps its caption on the way to a shot, so a protest its title does not name is still seen", async () => {
+  const { offLineSweep } = await import("./last-look.mjs");
+  const video = [{ id: "s", type: "clip", url: "https://x/slick.mp4", sourceTitle: "Oil spill clean-up boats", start: 100, end: 104 }];
+  const captions = [{ start: 100, end: 104, text: "He swam to the rescue boat and cut the raft free." }];
+  const bank = [{ url: "https://x/art.jpg", title: "Think Outside The Barrel rescue boat raft", caption: "BP Oil Flood Protest, Jackson Square", still: true }];
+  const r = offLineSweep({ video, captions }, { bank });
+  assert.deepEqual(r.swaps.map((s) => s.to.url), []);
+});
