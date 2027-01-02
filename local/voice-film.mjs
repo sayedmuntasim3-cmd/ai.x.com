@@ -1424,7 +1424,13 @@ async function main() {
   const factsTable = typeof args.facts === "string" ? args.facts : beside !== args.script && existsSync(beside) ? beside : undefined;
   // Its planned drawings, the same way (render/visual-plan.mjs): copied into the run folder for the renderer.
   const visuals = typeof args.script === "string" ? args.script.replace(/(-read)?\.txt$/, ".visuals.json") : "";
-  if (visuals !== args.script && existsSync(visuals)) { await mkdir(out, { recursive: true }); await writeFile(join(out, "visual-plan.json"), await readFile(visuals, "utf8")); }
+  if (visuals !== args.script && existsSync(visuals)) {
+    await mkdir(out, { recursive: true });
+    let text = await readFile(visuals, "utf8");
+    // Drawings named per sentence are checked against the facts where the film is drawn: the table travels with the plan.
+    try { const plan = JSON.parse(text); if (plan?.drawings?.length && factsTable) text = JSON.stringify({ ...plan, factsText: await readFile(factsTable, "utf8") }); } catch { /* a broken file stays as it is: the renderer reports it */ }
+    await writeFile(join(out, "visual-plan.json"), text);
+  }
   if (slice && args.script) { console.error("--slice cannot be used with --script (the script is the whole film's words)."); process.exit(2); }
   if (slice && transcriptOnly) { console.error("--slice needs --audio (there is no recording to cut)."); process.exit(2); }
   if (slice && !(await hasFfmpeg())) { console.error(msg("voice.noFfmpeg")[lang]); process.exit(1); }
@@ -1611,7 +1617,9 @@ async function main() {
     // brain never does that stage, and a free day can be used up) the drawings that code can read from the words are planned by rule
     // (draw-rules.mjs: lists, a thing's steps, the dated events of a stretch); the drawings of spoken numbers come too
     // (render/said-drawings.mjs). It never stops a film.
-    if (understanding.kind !== "quran" && !existsSync(join(out, "visual-plan.json"))) {
+    // A file with only named drawings still gets its card plan from the voice.
+    const written = existsSync(join(out, "visual-plan.json")) ? JSON.parse(await readFile(join(out, "visual-plan.json"), "utf8")) : null;
+    if (understanding.kind !== "quran" && (!written || written.drawings?.length && !written.moments)) {
       const said = (step2.words ?? []).map((/** @type {any} */ w) => String(w.text ?? w.word ?? "")).join(" ");
       /** @type {{ moments: any[], kept: any[], refused: string[], gaps?: any[] } | null} */ let plan = null;
       if (vb.model) {
@@ -1628,7 +1636,7 @@ async function main() {
         console.log(`- Drawings planned from the voice after combining model and rule plans: ${plan.moments.length} (${plan.refused.length} refused)`);
       } catch (e) { console.log(`- No drawings planned by rule: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
       const gaps = plan?.gaps ?? [];
-      if (plan?.moments.length || gaps.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan?.moments ?? [], gaps }, null, 1));
+      if (plan?.moments.length || gaps.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ ...written, moments: plan?.moments ?? [], gaps }, null, 1));
     }
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).

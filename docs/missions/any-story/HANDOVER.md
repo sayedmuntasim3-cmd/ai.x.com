@@ -41,3 +41,12 @@ Lead's order (2 Jan), not started:
 4. Merge; then the Old River @4-8 film if its replay is 30 % or more and the full Deepwater film is not being judged.
 
 Where things are: rules and planGeneral in render/explain-general.mjs (STILL is exported, the scene/action list is its keys with SCENES from render/explain-scenes.mjs); a sequence is {scene, start, end, holes, cues, marks, text, general, facts:{g, visit}}; the film joins them in render/render-film.mjs near "planGeneral(spoken". Replay: words at 0.4 s each, 5 s plain photos, planSequences + planGeneral through applySequences with perFilm GENERAL.perFilm. Experiment: local/draw-choose-bench.mjs.
+
+## Visuals files (2 Jan, the lead's order 1 to 3)
+
+A script's `<name>.visuals.json` may now carry `drawings`: one entry per sentence (general scene, actions on words of that sentence, what is
+written on it; `"scene": "none"` keeps the photograph). The film takes them before the word rules after `render/named-drawings.mjs` refuses
+whatever is not in the sentence or the facts. Prompt for a new script: VISUALS-PROMPT.md; check: `node scripts/check-visuals.mjs <script>.txt --list`.
+Replay before -> after: old river v5 20.1 -> 30.5 %, i35w v6 15.2 -> 30.7 %, molasses v6 15.2 -> 32.6 % (0 refused). i35w and molasses have no
+facts file, so only their own sentences count. Still open: the other saved scripts, weakest first; gFlood shows houses, so do not name it for
+water over empty land; gCut looks plain.
