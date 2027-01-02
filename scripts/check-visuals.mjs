@@ -36,6 +36,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const named = (plan.drawings ?? []).filter((/** @type {any} */ d) => d.scene !== "none").length;
   for (const r of after.refused) console.log(`REFUSED ${r.scene} "${r.quote.slice(0, 60)}": ${r.why}`);
   console.log(`${named} named, ${after.refused.length} refused. Share of the film as drawings (replay): ${(before.share * 100).toFixed(1)} % -> ${(after.share * 100).toFixed(1)} %`);
-  if (process.argv.includes("--list")) for (const p of after.placed) console.log(`${p.at.toFixed(0)} s ${p.scene} ${p.seconds.toFixed(0)} s | ${after.general.find((g) => g.scene === p.scene && Math.abs(g.start - p.at) < 2)?.text?.slice(0, 160) ?? "(prepared scene)"}`);
+  if (process.argv.includes("--list")) for (const p of after.placed) console.log(`${p.at.toFixed(0)} s ${p.scene} ${p.seconds.toFixed(0)} s${after.video.find((v) => v.sequence === p.id)?.graphic?.data?.failure ? ` [3D ${after.video.find((v) => v.sequence === p.id).graphic.data.failure.shot}]` : ""} | ${after.general.find((g) => g.scene === p.scene && Math.abs(g.start - p.at) < 2)?.text?.slice(0, 160) ?? "(prepared scene)"}`);
   process.exit(after.refused.length ? 1 : 0);
 }
